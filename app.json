@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Emlak CRM",
+    "slug": "emlak-crm-mobil",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E7E4DF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.emlakcrm.mobil",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#C8371E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.emlakcrm.mobil"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Emlak CRM",
+      "shortName": "Emlak CRM",
+      "themeColor": "#C8371E",
+      "backgroundColor": "#E7E4DF"
+    },
+    "plugins": [
+      ["expo-router", { "asyncRoutes": false }],
+      "expo-font",
+      ["expo-image-picker", { "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor." }]
+    ],
+    "scheme": "emlakcrm",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

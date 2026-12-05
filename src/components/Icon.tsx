@@ -1,0 +1,70 @@
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+export type IconName =
+  | 'dash' | 'home' | 'users' | 'cal' | 'check' | 'link' | 'gear' | 'back' | 'plus' | 'close'
+  | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron';
+
+export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
+  const c = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no">
+      {name === 'dash' && (
+        <>
+          <Rect x={3} y={3} width={7} height={9} rx={1} {...c} />
+          <Rect x={14} y={3} width={7} height={5} rx={1} {...c} />
+          <Rect x={14} y={12} width={7} height={9} rx={1} {...c} />
+          <Rect x={3} y={16} width={7} height={5} rx={1} {...c} />
+        </>
+      )}
+      {name === 'home' && <Path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" {...c} />}
+      {name === 'users' && (
+        <>
+          <Circle cx={9} cy={8} r={4} {...c} />
+          <Path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.5" {...c} />
+        </>
+      )}
+      {name === 'cal' && (
+        <>
+          <Rect x={3} y={5} width={18} height={16} rx={2} {...c} />
+          <Path d="M3 10h18M8 3v4M16 3v4" {...c} />
+        </>
+      )}
+      {name === 'check' && <Path d="M4 12l5 5L20 6" {...c} />}
+      {name === 'link' && <Path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1" {...c} />}
+      {name === 'gear' && (
+        <>
+          <Circle cx={12} cy={12} r={3} {...c} />
+          <Path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" {...c} />
+        </>
+      )}
+      {name === 'back' && <Path d="M15 6l-6 6 6 6" {...c} />}
+      {name === 'chevron' && <Path d="M9 6l6 6-6 6" {...c} />}
+      {name === 'plus' && <Path d="M12 5v14M5 12h14" {...c} />}
+      {name === 'close' && <Path d="M6 6l12 12M18 6L6 18" {...c} />}
+      {name === 'phone' && <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" {...c} />}
+      {name === 'chat' && <Path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" {...c} />}
+      {name === 'share' && (
+        <>
+          <Circle cx={18} cy={5} r={2.5} {...c} />
+          <Circle cx={6} cy={12} r={2.5} {...c} />
+          <Circle cx={18} cy={19} r={2.5} {...c} />
+          <Path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6" {...c} />
+        </>
+      )}
+      {name === 'edit' && <Path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" {...c} />}
+      {name === 'trash' && <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...c} />}
+      {name === 'search' && (
+        <>
+          <Circle cx={11} cy={11} r={7} {...c} />
+          <Path d="M20 20l-4-4" {...c} />
+        </>
+      )}
+      {name === 'camera' && (
+        <>
+          <Path d="M3 8h4l2-3h6l2 3h4v12H3z" {...c} />
+          <Circle cx={12} cy={13} r={4} {...c} />
+        </>
+      )}
+    </Svg>
+  );
+}
