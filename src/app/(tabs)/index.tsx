@@ -9,7 +9,7 @@ import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
 export default function Panel() {
-  const { state } = useStore();
+  const { state, syncError, retrySync } = useStore();
   const t = today();
   const active = state.listings.filter((l) => l.status === 'Aktif');
   const todays = state.appts.filter((a) => a.date === t).sort((a, b) => a.time.localeCompare(b.time));
@@ -33,6 +33,13 @@ export default function Panel() {
         <Button label="Müşteri" icon="plus" style={{ flex: 1 }} onPress={() => router.push('/musteri-formu')} />
         <Button label="Randevu" icon="plus" style={{ flex: 1 }} onPress={() => router.push('/randevu')} />
       </View>
+
+      {syncError ? (
+        <Card style={s.warn}>
+          <Text style={[ui.body16, { fontSize: 15, color: colors.warn }]}>{syncError}</Text>
+          <Button small label="Tekrar dene" onPress={retrySync} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
+        </Card>
+      ) : null}
 
       <View style={s.kpis}>
         <Kpi n={active.length} label={`Aktif portföy / ${state.listings.length}`} onPress={() => router.push('/portfoy')} />
@@ -62,7 +69,7 @@ export default function Panel() {
           {state.log.slice(0, 6).map((x, i) => (
             <View key={x.t + ':' + i} style={s.log}>
               <Text style={[ui.body16, { flex: 1, fontSize: 15 }]}>{x.text}</Text>
-              <Text style={ui.meta}>{ago(x.t)}</Text>
+              <Text style={ui.meta}>{x.by ? `${x.by} · ` : ''}{ago(x.t)}</Text>
             </View>
           ))}
           {!state.log.length && <Empty text="Henüz hareket yok." />}
@@ -84,6 +91,7 @@ function Kpi({ n, label, hot, onPress }: { n: number; label: string; hot?: boole
 }
 
 const s = StyleSheet.create({
+  warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBg, marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kpi: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 14 },

@@ -40,3 +40,7 @@ yarn-error.*
 /ios
 /android
 
+
+# uçtan uca test derlemesi
+e2e/dist-cloud/
+e2e/*.png

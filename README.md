@@ -12,7 +12,20 @@ Emlak ofisleri için portföy, müşteri, randevu ve görev takibi yapan Expo / 
 - **Görevler:** Son tarihli yapılacaklar; gecikenler kırmızı.
 - **Ayarlar:** Ofis bilgileri (paylaşılan ilan metnine eklenir), yedeği paylaşma ve geri yükleme, örnek verileri yükleme, tümünü silme.
 
-Veriler telefonda (AsyncStorage) saklanır. İlk açılışta örnek kayıtlar gelir.
+## Ortak veritabanı (Supabase)
+
+`src/config.ts` dosyasında Supabase adresi ve anahtarı varsa uygulama ortak veritabanıyla çalışır:
+
+- Danışmanlar e-posta ve şifreyle hesap açar. Ofis sahibi ofisi kurar, diğerleri 6 karakterlik davet koduyla katılır.
+- Ofisteki herkes aynı portföyü, müşterileri, takvimi ve görevleri görür. Değişiklikler diğer telefonlara anında düşer.
+- Son hareketlerde işlemi kimin yaptığı görünür. Ofis sahibi davet kodunu yenileyebilir ve danışmanı ofisten çıkarabilir.
+- İlan fotoğrafları Supabase Storage'a yüklenir.
+- Telefonda bir kopya tutulur. İnternet yokken de son hal görünür; o sırada yapılan değişiklikler bağlantı gelince gönderilir.
+- Önceden telefonda tutulan kayıtlar, ofis kurulurken tek dokunuşla ortak veritabanına aktarılabilir.
+
+Kurulum adımları: [supabase/KURULUM.md](supabase/KURULUM.md). Veritabanı şeması ve erişim kuralları: [supabase/schema.sql](supabase/schema.sql).
+
+Adres ve anahtar boşsa uygulama eskisi gibi çalışır: kayıtlar yalnızca o telefonda (AsyncStorage) tutulur ve ilk açılışta örnek kayıtlar gelir.
 
 ## Çalıştırma
 
@@ -22,7 +35,10 @@ npx expo start          # Expo Go ile QR kodu okutun
 npm run web             # tarayıcıda
 npm test                # birim testleri
 npm run typecheck
+npm run e2e             # sahte Supabase ile iki danışmanlı uçtan uca test (Playwright gerekir)
 ```
+
+Erişim kurallarının testi (PostgreSQL gerekir): boş bir veritabanında sırayla `supabase/test/stub.sql`, `supabase/schema.sql` ve `supabase/test/rls.sql` dosyalarını çalıştırın.
 
 ## Mağaza derlemesi (EAS)
 
@@ -38,6 +54,10 @@ npx eas-cli@latest submit --platform android|ios
 ## Klasörler
 
 - `src/app/` ekranlar (Expo Router). `(tabs)/` alt sekmeler.
-- `src/state/Store.tsx` uygulama durumu ve kayıt.
+- `src/state/Store.tsx` uygulama durumu; giriş, ofis ve eşitleme akışı.
+- `src/state/sync.ts` yerel durum ile sunucu arasındaki farkı bulur; `src/state/cloud.ts` Supabase istekleri.
+- `src/lib/rows.ts` uygulama nesneleri ile veritabanı satırları arasında çeviri.
+- `src/screens/` giriş ve ofis kurma ekranları.
+- `supabase/` şema, erişim kuralları ve testleri.
 - `src/lib/match.ts` eşleştirme puanı, `src/lib/share.ts` ilan metni, `src/lib/format.ts` tarih ve para biçimi.
 - `src/data/` veri tipleri ve örnek veriler.

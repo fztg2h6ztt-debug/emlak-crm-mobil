@@ -71,8 +71,11 @@ export interface Task {
 }
 
 export interface LogEntry {
+  id: string;
   t: number;
   text: string;
+  /** Ortak kullanımda işlemi yapan danışmanın adı. */
+  by?: string;
 }
 
 export interface Office {

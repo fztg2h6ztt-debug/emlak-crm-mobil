@@ -1,0 +1,11 @@
+// Supabase bağlantısı. İkisi de doluysa uygulama ortak veritabanını kullanır;
+// boşsa kayıtlar yalnızca bu telefonda tutulur.
+// Değerler Supabase panelinde: Project Settings > API (Project URL ve publishable/anon key).
+// Bu anahtar uygulamaya gömülmek için tasarlanmıştır; veriyi veritabanındaki erişim kuralları korur.
+// .env dosyasındaki EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_KEY bunların yerine geçer.
+const FALLBACK_URL = '';
+const FALLBACK_KEY = '';
+
+export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || FALLBACK_URL;
+export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || FALLBACK_KEY;
+export const CLOUD = !!(SUPABASE_URL && SUPABASE_KEY);

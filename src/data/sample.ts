@@ -51,5 +51,5 @@ export function sampleState(now = new Date(), office: Office = defaultOffice): C
     { id: uid(), text: 'Kiralık dükkan için yetki belgesi imzalat', due: d(3), done: false },
     { id: uid(), text: 'Göztepe kira sözleşmesini arşivle', due: d(-3), done: true },
   ];
-  return { office, listings, clients, appts, tasks, log: [{ t: now.getTime(), text: 'Örnek veriler yüklendi' }], sample: true };
+  return { office, listings, clients, appts, tasks, log: [{ id: uid(), t: now.getTime(), text: 'Örnek veriler yüklendi' }], sample: true };
 }

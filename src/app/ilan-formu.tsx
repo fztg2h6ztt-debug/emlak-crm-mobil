@@ -18,7 +18,7 @@ const str = (n?: number) => (n == null ? '' : String(n));
 
 export default function ListingForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, dispatch } = useStore();
+  const { state, dispatch, cloud, uploadPhoto } = useStore();
   const existing = id ? state.listings.find((l) => l.id === id) : undefined;
   const [f, setF] = useState<Listing>(
     existing ?? {
@@ -28,18 +28,36 @@ export default function ListingForm() {
   );
   const [price, setPrice] = useState(existing ? String(existing.price) : '');
   const [error, setError] = useState('');
+  const [mime, setMime] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
 
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 10], quality: 0.6 });
-    if (!r.canceled && r.assets[0]) set('photo', r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) {
+      set('photo', r.assets[0].uri);
+      setMime(r.assets[0].mimeType ?? undefined);
+    }
   };
 
-  const save = () => {
+  const save = async () => {
     const p = num(price);
     if (!f.title.trim()) return setError('İlan başlığı gerekli.');
     if (!p) return setError('Fiyat gerekli.');
-    dispatch({ type: 'saveListing', listing: { ...f, title: f.title.trim(), price: p } });
+    let photo = f.photo;
+    // Ortak ofiste fotoğraf, diğer telefonlarda da görünsün diye sunucuya yüklenir.
+    if (cloud && photo && !/^https?:/.test(photo)) {
+      setBusy(true);
+      setError('');
+      try {
+        photo = await uploadPhoto(f.id, photo, mime);
+      } catch {
+        setBusy(false);
+        return setError('Fotoğraf yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin ya da fotoğrafı kaldırıp kaydedin.');
+      }
+      setBusy(false);
+    }
+    dispatch({ type: 'saveListing', listing: { ...f, title: f.title.trim(), price: p, photo } });
     router.back();
   };
 
@@ -56,7 +74,7 @@ export default function ListingForm() {
       footer={
         <>
           {existing ? <Button label="Sil" icon="trash" kind="danger" onPress={remove} /> : null}
-          <Button label="Kaydet" kind="primary" style={{ flex: 1 }} onPress={save} />
+          <Button label={busy ? 'Fotoğraf yükleniyor…' : 'Kaydet'} kind="primary" style={{ flex: 1 }} onPress={save} disabled={busy} />
         </>
       }
     >

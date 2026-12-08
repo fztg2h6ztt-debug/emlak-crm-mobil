@@ -63,8 +63,12 @@ export function Button({ label, onPress, kind = 'default', icon, small, style, d
       accessibilityRole="button"
       style={({ pressed }) => [st.btn, small && st.btnSm, primary && st.btnP, pressed && st.pressed, disabled && { opacity: 0.5 }, style]}
     >
-      {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
-      <Text style={[st.btnText, small && { fontSize: 14 }, { color: fg }]}>{label}</Text>
+      {icon ? (
+        <View style={{ flexShrink: 0 }}>
+          <Icon name={icon} size={small ? 16 : 18} color={fg} />
+        </View>
+      ) : null}
+      <Text style={[st.btnText, small && { fontSize: 14 }, { color: fg }, { flexShrink: 1 }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -171,14 +175,14 @@ export function ScoreBar({ score }: { score: number }) {
 }
 
 /** Silme gibi geri alınamayan işlemler için onay. Web'de Alert düğmeleri çalışmadığından confirm kullanılır. */
-export function confirmDelete(message: string, onYes: () => void) {
+export function confirmDelete(message: string, onYes: () => void, yesLabel = 'Sil') {
   if (Platform.OS === 'web') {
     if (globalThis.confirm?.(message)) onYes();
     return;
   }
   Alert.alert('Emin misiniz?', message, [
     { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: onYes },
+    { text: yesLabel, style: 'destructive', onPress: onYes },
   ]);
 }
 

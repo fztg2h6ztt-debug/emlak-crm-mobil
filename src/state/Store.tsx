@@ -1,9 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
+import { CLOUD } from '../config';
 import { emptyState, sampleState } from '../data/sample';
-import type { Appointment, Client, CrmState, Listing, Office } from '../data/types';
+import type { Appointment, Client, CrmState, Listing, LogEntry, Office } from '../data/types';
 import { fdate, today, uid } from '../lib/format';
+import { fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
+import { isNetworkError, supabase, trError } from '../lib/supabase';
+import { fetchAll, loadMembers, loadMembership, push, uploadPhoto, type Me, type Member } from './cloud';
+import { diff, isEmpty, markSynced, snapshot, TABLES, type Synced } from './sync';
 
 export type Action =
   | { type: 'hydrate'; state: CrmState }
@@ -21,12 +28,22 @@ export type Action =
   | { type: 'setOffice'; office: Office }
   | { type: 'loadSample' }
   | { type: 'clearAll' }
-  | { type: 'import'; state: CrmState };
+  | { type: 'import'; state: CrmState }
+  | { type: 'merge'; state: CrmState }
+  // Sunucudan gelen değişiklikler: bunlar geri gönderilmez.
+  | { type: 'remoteUpsert'; table: Table; row: { id: string } }
+  | { type: 'remoteDelete'; table: Table; id: string }
+  | { type: 'remoteLog'; entry: LogEntry }
+  | { type: 'remoteOffice'; name: string; tel: string };
 
-const STORAGE_KEY = 'emlak-crm/state/v1';
+const LOCAL_KEY = 'emlak-crm/state/v1';
+const officeKey = (id: string) => `emlak-crm/office/${id}/v1`;
 const LOG_MAX = 50;
 
-const withLog = (s: CrmState, text: string): CrmState => ({ ...s, log: [{ t: Date.now(), text }, ...s.log].slice(0, LOG_MAX) });
+const withLog = (s: CrmState, text: string): CrmState => ({
+  ...s,
+  log: [{ id: uid(), t: Date.now(), text, ...(s.office.agent ? { by: s.office.agent } : {}) }, ...s.log].slice(0, LOG_MAX),
+});
 const upsert = <T extends { id: string }>(arr: T[], item: T) => (arr.some((x) => x.id === item.id) ? arr.map((x) => (x.id === item.id ? item : x)) : [item, ...arr]);
 
 export function reducer(s: CrmState, a: Action): CrmState {
@@ -99,6 +116,27 @@ export function reducer(s: CrmState, a: Action): CrmState {
       return withLog(emptyState(s.office), 'Tüm veriler silindi');
     case 'import':
       return withLog({ ...a.state, sample: false }, 'Yedek yüklendi');
+    case 'merge': {
+      // Var olan kayıtlara dokunmadan yalnızca yenileri ekler (ortak ofise aktarım için).
+      const add = <T extends { id: string }>(cur: T[], inc: T[]) => {
+        const ids = new Set(cur.map((x) => x.id));
+        return [...inc.filter((x) => !ids.has(x.id)), ...cur];
+      };
+      return withLog(
+        { ...s, listings: add(s.listings, a.state.listings), clients: add(s.clients, a.state.clients), appts: add(s.appts, a.state.appts), tasks: add(s.tasks, a.state.tasks) },
+        `Kayıtlar aktarıldı: ${a.state.listings.length} ilan, ${a.state.clients.length} müşteri`,
+      );
+    }
+    case 'remoteUpsert': {
+      const cur = s[a.table] as { id: string }[];
+      return { ...s, [a.table]: upsert(cur, a.row) };
+    }
+    case 'remoteDelete':
+      return { ...s, [a.table]: (s[a.table] as { id: string }[]).filter((x) => x.id !== a.id) };
+    case 'remoteLog':
+      return s.log.some((e) => e.id === a.entry.id) ? s : { ...s, log: [a.entry, ...s.log].sort((x, y) => y.t - x.t).slice(0, LOG_MAX) };
+    case 'remoteOffice':
+      return { ...s, office: { ...s.office, name: a.name, tel: a.tel } };
   }
 }
 
@@ -114,45 +152,369 @@ export function parseBackup(text: string): CrmState | null {
       clients: o.clients,
       appts: Array.isArray(o.appts) ? o.appts : [],
       tasks: Array.isArray(o.tasks) ? o.tasks : [],
-      log: Array.isArray(o.log) ? o.log : [],
-      sample: false,
+      // Eski sürümlerin hareket kayıtlarında kimlik yoktu.
+      log: Array.isArray(o.log) ? o.log.map((e: LogEntry) => ({ ...e, id: e.id || uid() })) : [],
+      sample: o.sample === true,
     };
   } catch {
     return null;
   }
 }
 
+export type Status = 'loading' | 'signedOut' | 'noOffice' | 'ready' | 'error';
+
 interface Ctx {
   state: CrmState;
   dispatch: (a: Action) => void;
   ready: boolean;
+  /** Ortak veritabanı kullanılıyor mu. */
+  cloud: boolean;
+  status: Status;
+  me: Me | null;
+  members: Member[];
+  /** Kaydedilemeyen değişiklik varsa kullanıcıya gösterilecek açıklama. */
+  syncError: string;
+  /** Bu telefonda, ortak ofise aktarılabilecek kayıtlar (örnek veriler hariç). */
+  localData: CrmState | null;
+  createOffice: (name: string, memberName: string, importLocal: boolean) => Promise<void>;
+  joinOffice: (code: string, memberName: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  refreshMembers: () => Promise<void>;
+  newJoinCode: () => Promise<void>;
+  removeMember: (userId: string) => Promise<void>;
+  uploadPhoto: (listingId: string, uri: string, mime?: string) => Promise<string>;
+  retrySync: () => void;
+  /** Açılışta sunucuya ulaşılamadıysa yeniden dener. */
+  reconnect: () => void;
 }
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => sampleState());
-  const [ready, setReady] = useState(false);
-  const hydrated = useRef(false);
+  const [state, dispatch] = useReducer(reducer, undefined, () => (CLOUD ? emptyState() : sampleState()));
+  const [status, setStatus] = useState<Status>('loading');
+  const [me, setMe] = useState<Me | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [syncError, setSyncError] = useState('');
+  const [localData, setLocalData] = useState<CrmState | null>(null);
+  const [tick, setTick] = useState(0);
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
+  const synced = useRef<Synced | null>(null);
+  const hydrated = useRef(false);
+  const running = useRef(false);
+  const again = useRef(false);
+  const channel = useRef<RealtimeChannel | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const namesRef = useRef<Record<string, string>>({});
+  namesRef.current = Object.fromEntries(members.map((m) => [m.userId, m.name]));
+
+  // ------------------------------------------------ yalnızca bu telefonda
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    if (CLOUD) return;
+    AsyncStorage.getItem(LOCAL_KEY)
       .then((raw) => {
         const saved = raw ? parseBackup(raw) : null;
-        if (saved) dispatch({ type: 'hydrate', state: { ...saved, sample: JSON.parse(raw!).sample === true } });
+        if (saved) dispatch({ type: 'hydrate', state: saved });
       })
       .catch(() => {})
       .finally(() => {
         hydrated.current = true;
-        setReady(true);
+        setStatus('ready');
       });
   }, []);
 
-  useEffect(() => {
-    if (!hydrated.current) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-  }, [state]);
+  // ------------------------------------------------ ortak veritabanı
+  const stopRealtime = () => {
+    if (channel.current && supabase) supabase.removeChannel(channel.current);
+    channel.current = null;
+  };
 
-  const value = useMemo(() => ({ state, dispatch, ready }), [state, ready]);
+  const startRealtime = useCallback((officeId: string) => {
+    if (!supabase) return;
+    stopRealtime();
+    const ch = supabase.channel(`office-${officeId}`);
+    for (const t of TABLES) {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, (p) => {
+        const sy = synced.current;
+        if (!sy) return;
+        if (p.eventType === 'DELETE') {
+          const id = String((p.old as Row).id ?? '');
+          if (!id) return;
+          sy.rows[t].delete(id);
+          dispatch({ type: 'remoteDelete', table: t, id });
+          return;
+        }
+        const row = fromRow[t](p.new as Row);
+        // Kendi gönderdiğimiz değişikliğin yankısı veya aynı içerik: dokunma.
+        const known = sy.rows[t].get(row.id) as typeof row | undefined;
+        const local = (stateRef.current[t] as { id: string }[]).find((x) => x.id === row.id) as typeof row | undefined;
+        if ((known && sameRecord(t, known, row)) || (local && sameRecord(t, local, row))) {
+          if (local) sy.rows[t].set(row.id, local);
+          return;
+        }
+        sy.rows[t].set(row.id, row);
+        dispatch({ type: 'remoteUpsert', table: t, row });
+      });
+    }
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, (p) => {
+      const e = rowToLog(p.new as Row, namesRef.current);
+      synced.current?.log.add(e.id);
+      dispatch({ type: 'remoteLog', entry: e });
+    });
+    ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'offices' }, (p) => {
+      const r = p.new as Row;
+      const name = String(r.name ?? ''), tel = String(r.tel ?? '');
+      if (synced.current?.office) synced.current.office = { ...synced.current.office, name, tel };
+      dispatch({ type: 'remoteOffice', name, tel });
+      setMe((m) => (m ? { ...m, joinCode: String(r.join_code ?? m.joinCode) } : m));
+    });
+    ch.subscribe();
+    channel.current = ch;
+  }, []);
+
+  /** Sunucudaki son hali yükler; yereldeki her şeyin yerine geçer. */
+  const reload = useCallback(async (m: Me, officeName: string, officeTel: string) => {
+    if (!supabase) return;
+    const { state: s, members: mem } = await fetchAll(supabase, m, officeName, officeTel);
+    synced.current = snapshot(s);
+    setMembers(mem);
+    dispatch({ type: 'hydrate', state: s });
+  }, []);
+
+  const enterOffice = useCallback(
+    async (session: Session) => {
+      if (!supabase) return;
+      const u = session.user;
+      const meKey = `emlak-crm/me/${u.id}/v1`;
+      let got: Awaited<ReturnType<typeof loadMembership>>;
+      try {
+        got = await loadMembership(supabase, u.id, u.email ?? '');
+        if (got) AsyncStorage.setItem(meKey, JSON.stringify(got)).catch(() => {});
+        else AsyncStorage.removeItem(meKey).catch(() => {});
+      } catch (e) {
+        // İnternetsiz açılış: son bilinen üyelikle telefondaki kopyayı göster.
+        const raw = isNetworkError(e) ? await AsyncStorage.getItem(meKey).catch(() => null) : null;
+        if (!raw) throw e;
+        got = JSON.parse(raw);
+      }
+      if (!got) {
+        stopRealtime();
+        synced.current = null;
+        setMe(null);
+        setStatus('noOffice');
+        return;
+      }
+      setMe(got.me);
+      // Önce telefondaki son kopyayı göster, sonra sunucudan tazele.
+      const raw = await AsyncStorage.getItem(officeKey(got.me.officeId)).catch(() => null);
+      const cached = raw ? parseBackup(raw) : null;
+      if (cached) {
+        const s = { ...cached, office: { name: got.officeName, tel: got.officeTel, agent: got.me.name }, sample: false };
+        synced.current = snapshot(s);
+        dispatch({ type: 'hydrate', state: s });
+        setStatus('ready');
+      }
+      try {
+        await reload(got.me, got.officeName, got.officeTel);
+        setSyncError('');
+      } catch (e) {
+        if (!cached) throw e;
+        setSyncError('İnternet bağlantısı yok. Telefondaki son kopya gösteriliyor.');
+      }
+      startRealtime(got.me.officeId);
+      setStatus('ready');
+    },
+    [reload, startRealtime],
+  );
+
+  useEffect(() => {
+    if (!supabase) return;
+    const sb = supabase;
+    // Yerelde kalmış kayıtları ortak ofise aktarma seçeneği için oku.
+    AsyncStorage.getItem(LOCAL_KEY)
+      .then((raw) => {
+        const s = raw ? parseBackup(raw) : null;
+        if (s && !s.sample && (s.listings.length || s.clients.length)) setLocalData(s);
+      })
+      .catch(() => {});
+
+    // İlk çağrıda oturum yoksa da giriş ekranına geçilsin diye başlangıç değeri boş dizgi değil.
+    let current: string | null = null;
+    const handle = (session: Session | null) => {
+      sessionRef.current = session;
+      const key = session ? session.user.id : '';
+      if (key === current) return;
+      current = key;
+      if (!session) {
+        stopRealtime();
+        synced.current = null;
+        setMe(null);
+        setMembers([]);
+        dispatch({ type: 'hydrate', state: emptyState() });
+        setStatus('signedOut');
+        return;
+      }
+      setStatus('loading');
+      enterOffice(session).catch((e) => {
+        setSyncError(trError(e));
+        setStatus('error');
+      });
+    };
+    sb.auth.getSession().then(({ data }) => handle(data.session));
+    const { data } = sb.auth.onAuthStateChange((_ev, session) => handle(session));
+    return () => {
+      data.subscription.unsubscribe();
+      stopRealtime();
+    };
+  }, [enterOffice]);
+
+  // Değişiklikleri gönder: aynı anda tek gönderim; sırada değişiklik varsa ardından tekrar.
+  const runSync = useCallback(async () => {
+    const sb = supabase, m = meRef.current, sy = synced.current;
+    if (!sb || !m || !sy) return;
+    if (running.current) {
+      again.current = true;
+      return;
+    }
+    running.current = true;
+    try {
+      for (let i = 0; i < 5; i++) {
+        again.current = false;
+        const ops = diff(sy, stateRef.current);
+        if (isEmpty(ops)) break;
+        await push(sb, m, ops);
+        markSynced(sy, ops);
+        setSyncError('');
+        if (!again.current) break;
+      }
+    } catch (e) {
+      if (isNetworkError(e)) {
+        setSyncError('İnternet bağlantısı yok. Değişiklikler bağlantı gelince kaydedilecek.');
+      } else {
+        setSyncError(`Bir değişiklik kaydedilemedi (${trError(e)}). Ofisteki son hal yüklendi.`);
+        const o = stateRef.current.office;
+        await reload(m, o.name, o.tel).catch(() => {});
+      }
+    } finally {
+      running.current = false;
+    }
+  }, [reload]);
+
+  useEffect(() => {
+    if (CLOUD && status === 'ready') runSync();
+  }, [state, status, tick, runSync]);
+
+  // Bağlantı gelmediyse 20 saniyede bir ve uygulama öne geldiğinde yeniden dene.
+  useEffect(() => {
+    if (!CLOUD || !syncError) return;
+    const t = setInterval(() => setTick((x) => x + 1), 20000);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setTick((x) => x + 1));
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
+  }, [syncError]);
+
+  // Telefona kopya: yerel modda tek kayıt yeri, ortak modda hızlı açılış ve bağlantısız görüntüleme için.
+  useEffect(() => {
+    if (!CLOUD) {
+      if (hydrated.current) AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(state)).catch(() => {});
+      return;
+    }
+    if (status === 'ready' && me) AsyncStorage.setItem(officeKey(me.officeId), JSON.stringify(state)).catch(() => {});
+  }, [state, status, me]);
+
+  // ------------------------------------------------ ofis işlemleri
+  const afterJoin = useCallback(
+    async (importLocal: boolean) => {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      await enterOffice(data.session);
+      if (importLocal && localData) {
+        dispatch({ type: 'merge', state: localData });
+        setLocalData(null);
+        await AsyncStorage.removeItem(LOCAL_KEY).catch(() => {});
+      }
+    },
+    [enterOffice, localData],
+  );
+
+  const createOffice = useCallback(
+    async (name: string, memberName: string, importLocal: boolean) => {
+      if (!supabase) return;
+      const { error } = await supabase.rpc('create_office', { p_name: name, p_member_name: memberName });
+      if (error) throw new Error(trError(error));
+      await afterJoin(importLocal);
+    },
+    [afterJoin],
+  );
+
+  const joinOffice = useCallback(
+    async (code: string, memberName: string) => {
+      if (!supabase) return;
+      const { error } = await supabase.rpc('join_office', { p_code: code, p_member_name: memberName });
+      if (error) throw new Error(trError(error));
+      await afterJoin(false);
+    },
+    [afterJoin],
+  );
+
+  const signOut = useCallback(async () => {
+    await supabase?.auth.signOut();
+  }, []);
+
+  const refreshMembers = useCallback(async () => {
+    if (supabase) setMembers(await loadMembers(supabase));
+  }, []);
+
+  const newJoinCode = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('new_join_code');
+    if (error) throw new Error(trError(error));
+    setMe((m) => (m ? { ...m, joinCode: String(data) } : m));
+  }, []);
+
+  const removeMember = useCallback(
+    async (userId: string) => {
+      if (!supabase) return;
+      const { error } = await supabase.from('members').delete().eq('user_id', userId);
+      if (error) throw new Error(trError(error));
+      await refreshMembers();
+    },
+    [refreshMembers],
+  );
+
+  const upload = useCallback(async (listingId: string, uri: string, mime?: string) => {
+    const m = meRef.current;
+    if (!supabase || !m) return uri;
+    return uploadPhoto(supabase, m.officeId, listingId, uri, mime);
+  }, []);
+
+  const retrySync = useCallback(() => setTick((x) => x + 1), []);
+
+  const reconnect = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    setStatus('loading');
+    enterOffice(session)
+      .then(() => setSyncError(''))
+      .catch((e) => {
+        setSyncError(trError(e));
+        setStatus('error');
+      });
+  }, [enterOffice]);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      state, dispatch, ready: status === 'ready', cloud: CLOUD, status, me, members, syncError, localData,
+      createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, uploadPhoto: upload, retrySync, reconnect,
+    }),
+    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, upload, retrySync, reconnect],
+  );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 

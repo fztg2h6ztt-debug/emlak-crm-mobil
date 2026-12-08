@@ -7,9 +7,12 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Button, st as ui } from '../components/ui';
+import { AuthScreen } from '../screens/AuthScreen';
+import { OfficeSetup } from '../screens/OfficeSetup';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -42,13 +45,33 @@ export default function RootLayout() {
   );
 }
 
-/** Kayıtlı veriler okunana kadar ekran çizilmez; örnek verilerin bir an görünüp kaybolmasını önler. */
+/**
+ * Kayıtlı veriler okunana kadar ekran çizilmez; örnek verilerin bir an görünüp kaybolmasını önler.
+ * Ortak veritabanında önce giriş, sonra ofis seçimi istenir.
+ */
 function WhenReady({ children }: { children: ReactNode }) {
-  const { ready } = useStore();
-  return ready ? <>{children}</> : null;
+  const { status, syncError, reconnect, signOut } = useStore();
+  if (status === 'ready') return <>{children}</>;
+  if (status === 'signedOut') return <AuthScreen />;
+  if (status === 'noOffice') return <OfficeSetup />;
+  if (status === 'error')
+    return (
+      <View style={st.center}>
+        <Text style={[ui.h2, { textAlign: 'center' }]}>Ofis verilerine ulaşılamadı</Text>
+        <Text style={[ui.meta, { textAlign: 'center', marginVertical: 12 }]}>{syncError}</Text>
+        <Button label="Tekrar dene" kind="primary" onPress={reconnect} style={{ alignSelf: 'stretch' }} />
+        <Button label="Çıkış yap" onPress={signOut} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+      </View>
+    );
+  return (
+    <View style={st.center}>
+      <ActivityIndicator color={colors.brick} size="large" />
+    </View>
+  );
 }
 
 const st = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: colors.background },
   // Web'de geniş ekranlarda uygulamayı telefon genişliğinde ortala.
   outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#D4CFC7' : colors.background, alignItems: 'center' },
   frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, backgroundColor: colors.background, overflow: 'hidden' },
