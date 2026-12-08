@@ -154,6 +154,14 @@ grant update (name) on public.members to authenticated;
 revoke update on public.offices from anon, authenticated;
 grant update (name, tel) on public.offices to authenticated;
 
+-- Yeni Supabase projelerinde tablolar Data API'ye kendiliğinden açılmıyor;
+-- giriş yapmış kullanıcıya gereken yetkiler açıkça verilir (satırları RLS süzer).
+grant usage on schema public to authenticated;
+grant select on public.offices, public.members to authenticated;
+grant delete on public.members to authenticated;
+grant select, insert, update, delete on public.listings, public.clients, public.appts, public.tasks to authenticated;
+grant select, insert on public.activity to authenticated;
+
 drop policy if exists members_read on public.members;
 create policy members_read on public.members for select to authenticated using (office_id = public.my_office_id());
 -- Kişi kendi adını değiştirebilir.
