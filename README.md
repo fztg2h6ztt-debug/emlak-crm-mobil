@@ -61,3 +61,11 @@ npx eas-cli@latest submit --platform android|ios
 - `supabase/` şema, erişim kuralları ve testleri.
 - `src/lib/match.ts` eşleştirme puanı, `src/lib/share.ts` ilan metni, `src/lib/format.ts` tarih ve para biçimi.
 - `src/data/` veri tipleri ve örnek veriler.
+
+## Telefona Mac'siz kurulum (web sürümü)
+
+`npm run build:pages` web sürümünü `docs/` klasörüne derler. GitHub'da
+**Settings → Pages → Branch** olarak bu dalı ve `/docs` klasörünü seçince uygulama
+`https://<kullanıcı>.github.io/emlak-crm-mobil/` adresinde açılır. iPhone'da Safari →
+Paylaş → **Ana Ekrana Ekle** ile simgesiyle kurulur. Kodda değişiklik yapınca
+`npm run build:pages` tekrar çalıştırılıp `docs/` gönderilir.
