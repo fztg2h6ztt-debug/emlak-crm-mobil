@@ -29,6 +29,7 @@ if (supabase && Platform.OS !== 'web') {
 export function trError(e: unknown): string {
   const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
   const map: [RegExp, string][] = [
+    [/schema cache|does not exist|PGRST205|PGRST202|42P01/i, 'Veritabanı tabloları kurulmamış. Supabase SQL Editor\'de supabase/schema.sql dosyasını çalıştırın.'],
     [/invalid login credentials/i, 'E-posta veya şifre hatalı.'],
     [/already registered|already been registered/i, 'Bu e-posta zaten kayıtlı. Giriş yapın.'],
     [/password should be at least|weak password/i, 'Şifre en az 6 karakter olmalı.'],
