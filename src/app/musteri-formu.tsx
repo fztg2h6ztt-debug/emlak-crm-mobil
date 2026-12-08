@@ -2,9 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Chips, Field, Screen, confirmDelete, st as ui } from '../components/ui';
-import { CLIENT_HEAT, CLIENT_KINDS, DISTRICTS, LISTING_TYPES, ROOMS, type Client } from '../data/types';
-import { today, tl, uid } from '../lib/format';
+import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
+import { CURRENCIES, CURRENCY_LABELS, CLIENT_HEAT, CLIENT_KINDS, DISTRICTS, LISTING_TYPES, ROOMS, type Client } from '../data/types';
+import { budget, curSymbol, today, uid } from '../lib/format';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -18,7 +18,7 @@ export default function ClientForm() {
   const { state, dispatch } = useStore();
   const existing = id ? state.clients.find((c) => c.id === id) : undefined;
   const [f, setF] = useState<Client>(
-    existing ?? { id: uid(), name: '', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', note: '', created: today(), last: today() },
+    existing ?? { id: uid(), name: '', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', currency: 'TRY', note: '', created: today(), last: today() },
   );
   const [error, setError] = useState('');
   const set = <K extends keyof Client>(k: K, v: Client[K]) => setF((o) => ({ ...o, [k]: v }));
@@ -53,14 +53,15 @@ export default function ClientForm() {
       <Chips label="Durum" options={CLIENT_HEAT} value={f.heat} onChange={(v) => v && set('heat', v)} />
       <Chips label={seeker ? 'Aradığı tip' : 'Emlak tipi'} options={LISTING_TYPES} value={f.type as never} onChange={(v) => set('type', v)} allowEmpty />
       <Chips label="Oda" options={ROOMS} value={f.rooms as never} onChange={(v) => set('rooms', v)} allowEmpty />
-      <Chips label="İlçe" options={DISTRICTS} value={f.district as never} onChange={(v) => set('district', v)} allowEmpty />
+      <SearchSelect label="İlçe" options={DISTRICTS} value={f.district} onChange={(v) => set('district', v)} allowEmpty placeholder="Fark etmez" />
       {seeker && (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Field label="Bütçe en az (₺)" value={f.budMin ? String(f.budMin) : ''} onChangeText={(v) => set('budMin', num(v))} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Bütçe en çok (₺)" value={f.budMax ? String(f.budMax) : ''} onChangeText={(v) => set('budMax', num(v))} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={`Bütçe en az (${curSymbol(f.currency)})`} value={f.budMin ? String(f.budMin) : ''} onChangeText={(v) => set('budMin', num(v))} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={`Bütçe en çok (${curSymbol(f.currency)})`} value={f.budMax ? String(f.budMax) : ''} onChangeText={(v) => set('budMax', num(v))} keyboardType="number-pad" /></View>
           </View>
-          {f.budMax ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{tl(f.budMin ?? 0)} – {tl(f.budMax)}</Text> : null}
+          {f.budMax ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{budget(f.budMin, f.budMax, f.currency)}</Text> : null}
+          <Chips label="Para birimi" options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
         </>
       )}
       <Field label="Notlar" value={f.note} onChangeText={(v) => set('note', v)} multiline />

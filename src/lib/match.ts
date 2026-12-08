@@ -4,7 +4,7 @@ import type { Client, Listing } from '../data/types';
  * Müşteri talebi ile ilan arasındaki uyum, 0–100.
  * İşlem türü uymuyorsa (alıcı–satılık, kiracı–kiralık) veya ilan aktif ya da opsiyonlu değilse 0.
  * Bütçe 40 puan (±%10 tolerans yarım puan), tip, oda ve ilçe 20'şer puan.
- * Müşterinin belirtmediği kriter hesaba katılmaz.
+ * Müşterinin belirtmediği kriter hesaba katılmaz. Para birimleri farklıysa bütçe tutmuş sayılmaz.
  */
 export function matchScore(c: Client, l: Listing): number {
   const want = c.kind === 'Alıcı' ? 'Satılık' : c.kind === 'Kiracı' ? 'Kiralık' : null;
@@ -14,7 +14,9 @@ export function matchScore(c: Client, l: Listing): number {
   const p = l.price;
   const mn = c.budMin ?? 0;
   const mx = c.budMax || Infinity;
-  if (p >= mn && p <= mx) s += 40;
+  const sameCur = (c.currency || 'TRY') === (l.currency || 'TRY') || (!c.budMin && !c.budMax);
+  if (!sameCur) s += 0;
+  else if (p >= mn && p <= mx) s += 40;
   else if (p >= mn * 0.9 && p <= mx * 1.1) s += 20;
   if (c.type) {
     max += 20;

@@ -133,6 +133,10 @@ end $$;
 -- ---------------------------------------------------------------- erişim kuralları (RLS)
 -- Her kullanıcı yalnızca kendi ofisinin kayıtlarını görür ve değiştirir.
 
+-- Para birimi (sonradan eklendi; eski kurulumlarda da çalışsın diye ayrı).
+alter table public.listings add column if not exists currency text not null default 'TRY';
+alter table public.clients  add column if not exists currency text not null default 'TRY';
+
 alter table public.offices  enable row level security;
 alter table public.members  enable row level security;
 alter table public.listings enable row level security;

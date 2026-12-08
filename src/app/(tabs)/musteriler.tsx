@@ -71,7 +71,7 @@ function ClientRow({ c }: { c: Client }) {
           <Pill label={c.heat} />
         </View>
         <Text style={ui.meta} numberOfLines={1}>{[c.kind, wants].filter(Boolean).join(' · ')}</Text>
-        <Text style={ui.meta} numberOfLines={1}>{[budget(c.budMin, c.budMax), c.last && `Son görüşme ${fdate(c.last)}`].filter(Boolean).join(' · ')}</Text>
+        <Text style={ui.meta} numberOfLines={1}>{[budget(c.budMin, c.budMax, c.currency), c.last && `Son görüşme ${fdate(c.last)}`].filter(Boolean).join(' · ')}</Text>
       </View>
       {n > 0 && (
         <View style={s.badge}>

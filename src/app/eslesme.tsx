@@ -25,7 +25,7 @@ export default function Matching() {
             <View style={{ flex: 1 }} />
             <Button small label="Kart" onPress={() => router.push(`/musteri/${c.id}`)} />
           </View>
-          <Text style={[ui.meta, { marginTop: 4, marginBottom: 4 }]}>{[c.kind, c.type, c.rooms, c.district, budget(c.budMin, c.budMax)].filter(Boolean).join(' · ')}</Text>
+          <Text style={[ui.meta, { marginTop: 4, marginBottom: 4 }]}>{[c.kind, c.type, c.rooms, c.district, budget(c.budMin, c.budMax, c.currency)].filter(Boolean).join(' · ')}</Text>
           {ms.length ? ms.map((m) => <MatchRow key={m.listing.id} m={m} side="listing" />) : <Empty text="Uygun ilan yok. Kriterleri genişletmeyi önerin." />}
         </Card>
       ))}

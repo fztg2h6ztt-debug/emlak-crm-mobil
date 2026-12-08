@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Appointment, Client, Listing, Task } from '../data/types';
-import { budget, fdate, tl, today } from '../lib/format';
+import { budget, fdate, money, today } from '../lib/format';
 import type { Match } from '../lib/match';
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
@@ -12,7 +12,7 @@ import { IconButton, Pill, ScoreBar, st as ui } from './ui';
 
 export function ListingCard({ l }: { l: Listing }) {
   return (
-    <Pressable onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.card, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, ${tl(l.price)}`}>
+    <Pressable onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.card, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, ${money(l.price, l.currency)}`}>
       <View>
         <ListingPhoto listing={l} height={170} />
         <View style={[s.tag, l.deal === 'Kiralık' && { backgroundColor: colors.brick }]}>
@@ -22,7 +22,7 @@ export function ListingCard({ l }: { l: Listing }) {
       </View>
       <View style={{ padding: 14, gap: 3 }}>
         <Text style={s.price}>
-          {tl(l.price)}
+          {money(l.price, l.currency)}
           {l.deal === 'Kiralık' ? <Text style={s.perMonth}> /ay</Text> : null}
         </Text>
         <Text style={s.title} numberOfLines={2}>{l.title}</Text>
@@ -92,7 +92,7 @@ export function MatchRow({ m, side }: { m: Match; side: 'both' | 'listing' | 'cl
 }
 
 const matchMeta = (c: Client, l: Listing, side: string) =>
-  side === 'client' ? [c.tel, budget(c.budMin, c.budMax)].filter(Boolean).join('  ·  ') : [tl(l.price), l.rooms, l.district].filter(Boolean).join('  ·  ');
+  side === 'client' ? [c.tel, budget(c.budMin, c.budMax, c.currency)].filter(Boolean).join('  ·  ') : [money(l.price, l.currency), l.rooms, l.district].filter(Boolean).join('  ·  ');
 
 const s = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 14 },

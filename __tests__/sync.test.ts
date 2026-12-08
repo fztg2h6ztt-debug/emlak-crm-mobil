@@ -12,7 +12,9 @@ describe('satır çevirisi', () => {
   it.each(['listings', 'clients', 'appts', 'tasks'] as Table[])('%s gidip geri gelince aynı', (t) => {
     for (const x of s[t]) {
       const row = (toRow[t] as (v: unknown) => Row)(x);
-      expect(fromRow[t](JSON.parse(JSON.stringify(row)))).toEqual(x);
+      // Para birimi olmayan eski kayıtlar TL olarak geri gelir.
+      const want = t === 'listings' || t === 'clients' ? { ...x, currency: (x as { currency?: string }).currency ?? 'TRY' } : x;
+      expect(fromRow[t](JSON.parse(JSON.stringify(row)))).toEqual(want);
     }
   });
   it('boş tarih ve bağlantılar null yazılır', () => {

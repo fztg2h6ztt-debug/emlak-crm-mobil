@@ -30,8 +30,19 @@ export const dayLabel = (s: string) => {
 };
 
 const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
-export const tl = (n?: number) => (n || n === 0 ? `${nf.format(n)} ₺` : '—');
-export const budget = (min?: number, max?: number) => (max ? `${tl(min ?? 0)} – ${tl(max)}` : '');
+const SYMBOL: Record<string, string> = { TRY: 'TL', USD: '$', EUR: '€', GBP: '£', CHF: 'CHF', RUB: '₽', AED: 'AED', SAR: 'SAR' };
+export const curSymbol = (cur?: string) => SYMBOL[cur || 'TRY'] ?? cur ?? 'TL';
+/** Tutar ve para birimi: 14.750.000 TL, 250.000 €. */
+export const money = (n?: number, cur?: string) => (n || n === 0 ? `${nf.format(n)} ${curSymbol(cur)}` : '—');
+export const tl = (n?: number) => money(n, 'TRY');
+export const budget = (min?: number, max?: number, cur?: string) => (max ? `${money(min ?? 0, cur)} – ${money(max, cur)}` : '');
+/** Farklı para birimlerindeki tutarları ayrı ayrı toplar: "14.750.000 TL · 450.000 €". */
+export const moneyTotals = (items: { price: number; currency?: string }[]) => {
+  const sums = new Map<string, number>();
+  for (const i of items) sums.set(i.currency || 'TRY', (sums.get(i.currency || 'TRY') ?? 0) + (i.price || 0));
+  if (!sums.size) return money(0);
+  return [...sums].sort((a, b) => (a[0] === 'TRY' ? -1 : b[0] === 'TRY' ? 1 : a[0].localeCompare(b[0]))).map(([c, n]) => money(n, c)).join(' · ');
+};
 
 export const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 

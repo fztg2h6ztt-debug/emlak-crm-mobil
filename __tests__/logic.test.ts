@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import { sampleState } from '../src/data/sample';
 import type { Client, Listing } from '../src/data/types';
-import { addDays, intlPhone, isTime, parseDay, today, ymd } from '../src/lib/format';
+import { addDays, intlPhone, isTime, money, moneyTotals, parseDay, today, ymd } from '../src/lib/format';
 import { matchScore, matchesForClient, topMatches } from '../src/lib/match';
 import { listingShareText } from '../src/lib/share';
 import { parseBackup, reducer } from '../src/state/Store';
@@ -17,6 +17,10 @@ const client = (o: Partial<Client> = {}): Client => ({
 
 describe('eşleştirme puanı', () => {
   it('tüm kriterler uyunca 100', () => expect(matchScore(client(), listing())).toBe(100));
+  it('para birimi farklıysa bütçe puanı verilmez', () => {
+    expect(matchScore(client({ currency: 'EUR' }), listing())).toBeLessThan(100);
+    expect(matchScore(client({ currency: 'EUR' }), listing({ currency: 'EUR' }))).toBe(100);
+  });
   it('kiracı satılık ilanla eşleşmez', () => expect(matchScore(client({ kind: 'Kiracı' }), listing())).toBe(0));
   it('satıcı hiçbir ilanla eşleşmez', () => expect(matchScore(client({ kind: 'Satıcı' }), listing())).toBe(0));
   it('satılmış ilan eşleşmez', () => expect(matchScore(client(), listing({ status: 'Satıldı' }))).toBe(0));
@@ -89,6 +93,11 @@ describe('durum', () => {
 });
 
 describe('biçim', () => {
+  it('para birimiyle yazar ve ayrı toplar', () => {
+    expect(money(14750000)).toBe('14.750.000 TL');
+    expect(money(250000, 'EUR')).toBe('250.000 €');
+    expect(moneyTotals([{ price: 100, currency: 'USD' }, { price: 5 }, { price: 50, currency: 'USD' }])).toBe('5 TL · 150 $');
+  });
   it('yerel tarih', () => expect(ymd(parseDay('2026-03-01'))).toBe('2026-03-01'));
   it('gün ekleme ay sonunu geçer', () => expect(addDays(1, new Date(2026, 0, 31))).toBe('2026-02-01'));
   it('saat doğrulama', () => {

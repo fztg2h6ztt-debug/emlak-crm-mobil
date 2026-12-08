@@ -5,7 +5,7 @@ import { call, shareText, whatsapp } from '../../components/contact';
 import { ListingPhoto } from '../../components/HouseArt';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, st as ui } from '../../components/ui';
-import { fdate, tl } from '../../lib/format';
+import { fdate, money } from '../../lib/format';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText } from '../../lib/share';
 import { useStore } from '../../state/Store';
@@ -42,13 +42,13 @@ export default function ListingDetail() {
       </View>
       <View style={s.priceRow}>
         <Text style={s.price}>
-          {tl(l.price)}
+          {money(l.price, l.currency)}
           {l.deal === 'Kiralık' ? <Text style={{ fontSize: 15, fontFamily: fonts.medium }}> /ay</Text> : null}
         </Text>
         <Pill label={l.deal} />
         <Pill label={l.status} />
       </View>
-      {l.gross && l.deal === 'Satılık' && l.type !== 'Arsa' ? <Text style={ui.meta}>m² başına {tl(Math.round(l.price / l.gross))} (brüt)</Text> : null}
+      {l.gross && l.deal === 'Satılık' && l.type !== 'Arsa' ? <Text style={ui.meta}>m² başına {money(Math.round(l.price / l.gross), l.currency)} (brüt)</Text> : null}
 
       <Card style={{ marginTop: 14 }}>
         <View style={s.facts}>

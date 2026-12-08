@@ -18,7 +18,7 @@ export default function ClientDetail() {
   const matches = matchesForClient(c, state.listings);
   const appts = state.appts.filter((a) => a.clientId === c.id).sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
   const facts: [string, string][] = [
-    ['Tür', c.kind], ['Aradığı', [c.type, c.rooms].filter(Boolean).join(' ')], ['İlçe', c.district], ['Bütçe', budget(c.budMin, c.budMax)],
+    ['Tür', c.kind], ['Aradığı', [c.type, c.rooms].filter(Boolean).join(' ')], ['İlçe', c.district], ['Bütçe', budget(c.budMin, c.budMax, c.currency)],
     ['Son görüşme', c.last === today() ? 'Bugün' : fdate(c.last)], ['Kayıt', fdate(c.created)],
   ];
 

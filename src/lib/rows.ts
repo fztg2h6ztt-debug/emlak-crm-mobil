@@ -11,14 +11,14 @@ const num = (v: unknown) => (v == null || v === '' ? undefined : Number(v));
 
 export function listingToRow(l: Listing): Row {
   return {
-    id: l.id, title: l.title, deal: l.deal, type: l.type, price: l.price, gross: l.gross ?? null, net: l.net ?? null, rooms: l.rooms, floor: l.floor,
+    id: l.id, title: l.title, deal: l.deal, type: l.type, price: l.price, currency: l.currency || 'TRY', gross: l.gross ?? null, net: l.net ?? null, rooms: l.rooms, floor: l.floor,
     age: l.age ?? null, heat: l.heat, city: l.city, district: l.district, hood: l.hood, owner: l.owner, owner_tel: l.ownerTel, status: l.status,
     descr: l.desc, photo: l.photo, created: l.created,
   };
 }
 export function rowToListing(r: Row): Listing {
   return {
-    id: str(r.id), title: str(r.title), deal: str(r.deal) as Listing['deal'], type: str(r.type), price: Number(r.price ?? 0), gross: num(r.gross), net: num(r.net),
+    id: str(r.id), title: str(r.title), deal: str(r.deal) as Listing['deal'], type: str(r.type), price: Number(r.price ?? 0), currency: (str(r.currency) || 'TRY') as Listing['currency'], gross: num(r.gross), net: num(r.net),
     rooms: str(r.rooms), floor: str(r.floor), age: num(r.age), heat: str(r.heat), city: str(r.city), district: str(r.district), hood: str(r.hood),
     owner: str(r.owner), ownerTel: str(r.owner_tel), status: str(r.status) as Listing['status'], desc: str(r.descr), photo: str(r.photo), created: str(r.created),
   };
@@ -27,13 +27,13 @@ export function rowToListing(r: Row): Listing {
 export function clientToRow(c: Client): Row {
   return {
     id: c.id, name: c.name, tel: c.tel, kind: c.kind, heat: c.heat, type: c.type, rooms: c.rooms, district: c.district, bud_min: c.budMin ?? null,
-    bud_max: c.budMax ?? null, note: c.note, created: c.created, last: nul(c.last),
+    bud_max: c.budMax ?? null, currency: c.currency || 'TRY', note: c.note, created: c.created, last: nul(c.last),
   };
 }
 export function rowToClient(r: Row): Client {
   return {
     id: str(r.id), name: str(r.name), tel: str(r.tel), kind: str(r.kind) as Client['kind'], heat: str(r.heat) as Client['heat'], type: str(r.type),
-    rooms: str(r.rooms), district: str(r.district), budMin: num(r.bud_min), budMax: num(r.bud_max), note: str(r.note), created: str(r.created), last: str(r.last),
+    rooms: str(r.rooms), district: str(r.district), budMin: num(r.bud_min), budMax: num(r.bud_max), currency: (str(r.currency) || 'TRY') as Client['currency'], note: str(r.note), created: str(r.created), last: str(r.last),
   };
 }
 

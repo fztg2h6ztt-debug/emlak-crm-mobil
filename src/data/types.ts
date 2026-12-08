@@ -1,7 +1,18 @@
 export const DEALS = ['Satılık', 'Kiralık'] as const;
 export const LISTING_TYPES = ['Daire', 'Villa', 'Müstakil ev', 'Rezidans', 'Arsa', 'İşyeri', 'Dükkan'] as const;
 export const ROOMS = ['1+0', '1+1', '2+1', '3+1', '4+1', '5+1', '6+'] as const;
-export const DISTRICTS = ['Kadıköy', 'Ataşehir', 'Üsküdar', 'Maltepe', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Bakırköy', 'Beylikdüzü', 'Çekmeköy'] as const;
+/** İstanbul'un 39 ilçesi, alfabetik. */
+export const DISTRICTS = [
+  'Adalar', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'Bahçelievler', 'Bakırköy', 'Başakşehir',
+  'Bayrampaşa', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu', 'Büyükçekmece', 'Çatalca', 'Çekmeköy',
+  'Esenler', 'Esenyurt', 'Eyüpsultan', 'Fatih', 'Gaziosmanpaşa', 'Güngören', 'Kadıköy', 'Kağıthane',
+  'Kartal', 'Küçükçekmece', 'Maltepe', 'Pendik', 'Sancaktepe', 'Sarıyer', 'Silivri', 'Sultanbeyli',
+  'Sultangazi', 'Şile', 'Şişli', 'Tuzla', 'Ümraniye', 'Üsküdar', 'Zeytinburnu',
+] as const;
+/** Para birimleri; TRY varsayılan. Eski kayıtlarda alan yoksa TL sayılır. */
+export const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP', 'CHF', 'RUB', 'AED', 'SAR'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+export const CURRENCY_LABELS: Record<Currency, string> = { TRY: 'TL', USD: 'Dolar $', EUR: 'Euro €', GBP: 'Sterlin £', CHF: 'Frank CHF', RUB: 'Ruble ₽', AED: 'Dirhem AED', SAR: 'Riyal SAR' };
 export const HEATING = ['Kombi', 'Merkezi', 'Yerden ısıtma', 'Klima', 'Soba'] as const;
 export const LISTING_STATUS = ['Aktif', 'Opsiyonlu', 'Satıldı', 'Kiralandı', 'Pasif'] as const;
 export const CLIENT_KINDS = ['Alıcı', 'Kiracı', 'Satıcı', 'Ev sahibi'] as const;
@@ -19,6 +30,7 @@ export interface Listing {
   deal: Deal;
   type: string;
   price: number;
+  currency?: Currency;
   gross?: number;
   net?: number;
   rooms: string;
@@ -47,6 +59,7 @@ export interface Client {
   district: string;
   budMin?: number;
   budMax?: number;
+  currency?: Currency;
   note: string;
   created: string;
   last: string;

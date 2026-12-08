@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ApptRow, MatchRow, TaskRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
-import { DAYS, MONTHS, ago, tl, today } from '../../lib/format';
+import { DAYS, MONTHS, ago, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
@@ -17,7 +17,7 @@ export default function Panel() {
   const urgent = open.filter((x) => x.due && x.due <= t).length;
   const late = open.filter((x) => x.due && x.due < t).length;
   const hot = state.clients.filter((c) => c.heat === 'Sıcak').length;
-  const value = active.filter((l) => l.deal === 'Satılık').reduce((s, l) => s + (l.price || 0), 0);
+  const value = moneyTotals(active.filter((l) => l.deal === 'Satılık'));
   const best = topMatches(state.clients, state.listings);
   const d = new Date();
   const pending = todays.filter((a) => !a.done).length;
@@ -48,7 +48,7 @@ export default function Panel() {
         <Kpi n={open.length} label={late ? `Açık görev, ${late} gecikmiş` : 'Açık görev'} hot={late > 0} onPress={() => router.push('/gorevler')} />
       </View>
       <Card style={{ marginTop: 10 }}>
-        <Text style={s.value}>{tl(value)}</Text>
+        <Text style={s.value}>{value}</Text>
         <Text style={ui.meta}>Aktif satılık portföy değeri</Text>
       </Card>
 

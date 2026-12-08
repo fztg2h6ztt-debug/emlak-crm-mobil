@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
-import { Button, Chips, Field, Screen, confirmDelete, st as ui } from '../components/ui';
-import { DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, ROOMS, type Listing } from '../data/types';
-import { today, tl, uid } from '../lib/format';
+import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
+import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, ROOMS, type Listing } from '../data/types';
+import { curSymbol, money, today, uid } from '../lib/format';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -22,8 +22,8 @@ export default function ListingForm() {
   const existing = id ? state.listings.find((l) => l.id === id) : undefined;
   const [f, setF] = useState<Listing>(
     existing ?? {
-      id: uid(), title: '', deal: 'Satılık', type: 'Daire', price: 0, rooms: '', floor: '', heat: '', city: 'İstanbul', district: DISTRICTS[0], hood: '',
-      owner: '', ownerTel: '', status: 'Aktif', desc: '', photo: '', created: today(),
+      id: uid(), title: '', deal: 'Satılık', type: 'Daire', price: 0, rooms: '', floor: '', heat: '', city: 'İstanbul', district: '', hood: '',
+      owner: '', ownerTel: '', status: 'Aktif', currency: 'TRY', desc: '', photo: '', created: today(),
     },
   );
   const [price, setPrice] = useState(existing ? String(existing.price) : '');
@@ -43,6 +43,7 @@ export default function ListingForm() {
   const save = async () => {
     const p = num(price);
     if (!f.title.trim()) return setError('İlan başlığı gerekli.');
+    if (!f.district) return setError('İlçe seçin.');
     if (!p) return setError('Fiyat gerekli.');
     let photo = f.photo;
     // Ortak ofiste fotoğraf, diğer telefonlarda da görünsün diye sunucuya yüklenir.
@@ -93,8 +94,9 @@ export default function ListingForm() {
       <Field label="İlan başlığı" value={f.title} onChangeText={(v) => set('title', v)} placeholder="Örn. Moda'da deniz manzaralı 3+1" />
       <Chips label="İşlem" options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
       <Chips label="Emlak tipi" options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
-      <Field label={f.deal === 'Kiralık' ? 'Aylık kira (₺)' : 'Fiyat (₺)'} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
-      {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{tl(num(price))}</Text> : null}
+      <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
+      {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}</Text> : null}
+      <Chips label="Para birimi" options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
       <Chips label="Durum" options={LISTING_STATUS} value={f.status} onChange={(v) => v && set('status', v)} />
 
       <View style={s.two}>
@@ -107,7 +109,7 @@ export default function ListingForm() {
         <View style={{ flex: 1 }}><Field label="Bina yaşı" value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
       </View>
       {f.type !== 'Arsa' && <Chips label="Isıtma" options={HEATING} value={f.heat as never} onChange={(v) => set('heat', v)} allowEmpty />}
-      <Chips label="İlçe" options={DISTRICTS} value={f.district as never} onChange={(v) => v && set('district', v)} />
+      <SearchSelect label="İlçe" options={DISTRICTS} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin" />
       <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
       <Field label="Mal sahibi" value={f.owner} onChangeText={(v) => set('owner', v)} />
       <Field label="Mal sahibi telefonu" value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />

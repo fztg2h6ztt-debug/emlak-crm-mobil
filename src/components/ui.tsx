@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DAYS_SHORT, addDays, parseDay } from '../lib/format';
+import { DAYS_SHORT, addDays, lower, parseDay } from '../lib/format';
 import { colors, fonts, radius, statusTone } from '../theme';
 import { Icon, type IconName } from './Icon';
 
@@ -140,6 +140,44 @@ export function Chips<T extends string>({ label, options, value, onChange, allow
   );
 }
 
+/** Uzun seçenek listesi için açılır, aranabilir seçici (ör. 39 ilçe). */
+export function SearchSelect({ label, options, value, onChange, allowEmpty, placeholder = 'Seçin' }: {
+  label: string; options: readonly string[]; value: string; onChange: (v: string) => void; allowEmpty?: boolean; placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const k = lower(q.trim());
+  const shown = k ? options.filter((o) => lower(o).includes(k)) : options;
+  const pick = (v: string) => { onChange(v); setOpen(false); setQ(''); };
+  return (
+    <View style={st.field}>
+      <Text style={st.label}>{label}</Text>
+      <Pressable onPress={() => setOpen((o) => !o)} style={[st.select, open && { borderColor: colors.ink }]} accessibilityRole="button" accessibilityLabel={`${label}: ${value || placeholder}`}>
+        <Text style={[st.selectText, !value && { color: colors.muted }]} numberOfLines={1}>{value || placeholder}</Text>
+        <Text style={st.selectHint}>{open ? 'Kapat' : 'Değiştir'}</Text>
+      </Pressable>
+      {open && (
+        <View style={st.selectList}>
+          <TextInput value={q} onChangeText={setQ} placeholder="Ara…" placeholderTextColor={colors.muted} style={st.selectSearch} autoCorrect={false} accessibilityLabel={`${label} ara`} />
+          {allowEmpty && value ? (
+            <Pressable onPress={() => pick('')} style={st.selectItem}>
+              <Text style={[st.chipText, { color: colors.brick }]}>Seçimi kaldır</Text>
+            </Pressable>
+          ) : null}
+          <ScrollView style={{ maxHeight: 280 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {shown.map((o) => (
+              <Pressable key={o} onPress={() => pick(o)} accessibilityRole="radio" accessibilityState={{ selected: o === value }} style={({ pressed }) => [st.selectItem, o === value && { backgroundColor: colors.lineSoft }, pressed && st.pressed]}>
+                <Text style={[st.chipText, o === value && { fontFamily: fonts.medium }]}>{o}</Text>
+              </Pressable>
+            ))}
+            {shown.length === 0 && <Text style={[st.chipText, { padding: 12, color: colors.muted }]}>Sonuç yok</Text>}
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** Yatay kaydırılan gün seçici: dünden itibaren 45 gün; seçili gün listede yoksa başa eklenir. */
 export function DayPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const days = Array.from({ length: 46 }, (_, i) => addDays(i - 1));
@@ -212,6 +250,12 @@ export const st = StyleSheet.create({
   label: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink, marginBottom: 6 },
   input: { fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 11, minHeight: 46 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  select: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface },
+  selectText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
+  selectHint: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
+  selectList: { marginTop: 6, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, overflow: 'hidden' },
+  selectSearch: { minHeight: 44, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, borderBottomWidth: 1, borderBottomColor: colors.line },
+  selectItem: { paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   chip: { paddingHorizontal: 12, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },

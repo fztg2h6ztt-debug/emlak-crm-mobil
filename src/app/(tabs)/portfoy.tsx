@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
 import { ListingCard } from '../../components/rows';
-import { Chips, Empty, IconButton, st as ui } from '../../components/ui';
+import { Chips, Empty, IconButton, SearchSelect, st as ui } from '../../components/ui';
 import { DEALS, DISTRICTS, LISTING_STATUS, LISTING_TYPES } from '../../data/types';
 import { lower } from '../../lib/format';
 import { useStore } from '../../state/Store';
@@ -68,7 +68,7 @@ export default function Portfolio() {
               <View style={{ marginTop: 12 }}>
                 <Chips label="İşlem" options={DEALS} value={deal as never} onChange={setDeal} allowEmpty />
                 <Chips label="Tip" options={LISTING_TYPES} value={type as never} onChange={setType} allowEmpty />
-                <Chips label="İlçe" options={DISTRICTS} value={dist as never} onChange={setDist} allowEmpty />
+                <SearchSelect label="İlçe" options={DISTRICTS} value={dist} onChange={setDist} allowEmpty placeholder="Tümü" />
                 <Chips label="Durum" options={LISTING_STATUS} value={status as never} onChange={setStatus} allowEmpty />
                 <Chips label="Sıralama" options={SORTS} value={sort} onChange={(v) => setSort(v || 'yeni')} labels={SORT_LABELS} />
               </View>

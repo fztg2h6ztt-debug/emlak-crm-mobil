@@ -15,7 +15,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.emlakcrm.mobil",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -36,9 +38,19 @@
       "backgroundColor": "#E7E4DF"
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": false }],
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
       "expo-font",
-      ["expo-image-picker", { "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor." }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor."
+        }
+      ]
     ],
     "scheme": "emlakcrm",
     "experiments": {
