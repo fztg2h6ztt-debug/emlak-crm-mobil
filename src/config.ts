@@ -3,8 +3,8 @@
 // Değerler Supabase panelinde: Project Settings > API (Project URL ve publishable/anon key).
 // Bu anahtar uygulamaya gömülmek için tasarlanmıştır; veriyi veritabanındaki erişim kuralları korur.
 // .env dosyasındaki EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_KEY bunların yerine geçer.
-const FALLBACK_URL = '';
-const FALLBACK_KEY = '';
+const FALLBACK_URL = 'https://wbqhewfysavzhswcodmn.supabase.co';
+const FALLBACK_KEY = 'sb_publishable_2aUpbZbTvrPpXYBzG2E1SQ_lry_-ovW';
 
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || FALLBACK_URL;
 export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || FALLBACK_KEY;
