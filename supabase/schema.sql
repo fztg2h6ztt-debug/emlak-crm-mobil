@@ -240,8 +240,29 @@ begin
   return c;
 end $$;
 
-revoke all on function public.create_office(text, text), public.join_office(text, text), public.new_join_code() from public, anon;
-grant execute on function public.create_office(text, text), public.join_office(text, text), public.new_join_code() to authenticated;
+-- Hesabı silme (App Store ve Google Play bunu uygulama içinde ister).
+-- Ofis sahibi ayrılırken ofiste başka danışman varsa sahiplik en eski üyeye geçer;
+-- tek kişiyse ofis ve tüm kayıtları silinir. Kişinin eklediği kayıtlar ofiste kalır.
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare m public.members; heir uuid;
+begin
+  if auth.uid() is null then raise exception 'Giriş yapılmamış'; end if;
+  select * into m from public.members where user_id = auth.uid();
+  if found and m.role = 'owner' then
+    select user_id into heir from public.members where office_id = m.office_id and user_id <> auth.uid() order by joined_at limit 1;
+    if heir is null then
+      delete from public.offices where id = m.office_id;
+    else
+      update public.members set role = 'owner' where user_id = heir;
+    end if;
+  end if;
+  delete from public.members where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+
+revoke all on function public.create_office(text, text), public.join_office(text, text), public.new_join_code(), public.delete_account() from public, anon;
+grant execute on function public.create_office(text, text), public.join_office(text, text), public.new_join_code(), public.delete_account() to authenticated;
 
 -- ---------------------------------------------------------------- canlı güncelleme
 -- Ofisteki biri kayıt değiştirince diğer telefonlar anında görür.
@@ -263,6 +284,9 @@ insert into storage.buckets (id, name, public) values ('photos', 'photos', true)
 drop policy if exists photos_upload on storage.objects;
 create policy photos_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_office_id()::text);
+drop policy if exists photos_list on storage.objects;
+create policy photos_list on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_office_id()::text);
 drop policy if exists photos_delete on storage.objects;
 create policy photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_office_id()::text);

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ApptRow, MatchRow, TaskRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
@@ -19,6 +19,11 @@ export default function Panel() {
   const hot = state.clients.filter((c) => c.heat === 'Sıcak').length;
   const value = moneyTotals(active.filter((l) => l.deal === 'Satılık'));
   const best = topMatches(state.clients, state.listings);
+  // Küçük telefonlarda (360 px ve altı) üç düğmeye yer açmak için artı simgesi kalkar.
+  const width = useWindowDimensions().width;
+  const narrow = width < 400;
+  const tiny = width < 340;
+  const act = narrow ? { flex: 1, paddingHorizontal: 6 } : { flex: 1 };
   const d = new Date();
   const pending = todays.filter((a) => !a.done).length;
 
@@ -29,9 +34,9 @@ export default function Panel() {
       right={<IconButton name="gear" label="Ayarlar" color={colors.ink} onPress={() => router.push('/ayarlar')} />}
     >
       <View style={s.actions}>
-        <Button label="Portföy" icon="plus" kind="primary" style={{ flex: 1 }} onPress={() => router.push('/ilan-formu')} />
-        <Button label="Müşteri" icon="plus" style={{ flex: 1 }} onPress={() => router.push('/musteri-formu')} />
-        <Button label="Randevu" icon="plus" style={{ flex: 1 }} onPress={() => router.push('/randevu')} />
+        <Button label={narrow ? '+ Portföy' : 'Portföy'} icon={narrow ? undefined : 'plus'} kind="primary" small={tiny} style={act} onPress={() => router.push('/ilan-formu')} />
+        <Button label={narrow ? '+ Müşteri' : 'Müşteri'} icon={narrow ? undefined : 'plus'} small={tiny} style={act} onPress={() => router.push('/musteri-formu')} />
+        <Button label={narrow ? '+ Randevu' : 'Randevu'} icon={narrow ? undefined : 'plus'} small={tiny} style={act} onPress={() => router.push('/randevu')} />
       </View>
 
       {syncError ? (

@@ -9,3 +9,6 @@ const FALLBACK_KEY = 'sb_publishable_2aUpbZbTvrPpXYBzG2E1SQ_lry_-ovW';
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || FALLBACK_URL;
 export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || FALLBACK_KEY;
 export const CLOUD = !!(SUPABASE_URL && SUPABASE_KEY);
+
+/** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
+export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';

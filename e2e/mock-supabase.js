@@ -75,7 +75,25 @@ const server = http.createServer((req, res) => {
       return send(res, 200, { Key: `photos/${path}` });
     }
 
+    if (p === '/storage/v1/object/list/photos') return send(res, 200, db.uploads.filter((u) => me && u.path.startsWith(me.office_id + '/')).map((u) => ({ name: u.path.split('/')[1] })));
+    if (p === '/storage/v1/object/photos' && req.method === 'DELETE') {
+      const pre = JSON.parse(buf.toString() || '{}').prefixes || [];
+      db.uploads = db.uploads.filter((u) => !pre.includes(u.path));
+      return send(res, 200, pre.map((name) => ({ name })));
+    }
+
     // ---- rpc
+    if (p === '/rest/v1/rpc/delete_account') {
+      if (!uid) return send(res, 401, { message: 'Giriş yapılmamış' });
+      if (me && me.role === 'owner') {
+        const heir = db.members.filter((x) => x.office_id === me.office_id && x.user_id !== uid).sort((a, b) => a.joined_at.localeCompare(b.joined_at))[0];
+        if (heir) heir.role = 'owner';
+        else for (const k of ['offices', 'members', 'listings', 'clients', 'appts', 'tasks', 'activity']) db[k] = db[k].filter((r) => (k === 'offices' ? r.id : r.office_id) !== me.office_id);
+      }
+      db.members = db.members.filter((x) => x.user_id !== uid);
+      db.users = db.users.filter((x) => x.id !== uid);
+      return send(res, 204);
+    }
     if (p === '/rest/v1/rpc/create_office' || p === '/rest/v1/rpc/join_office') {
       if (!uid) return send(res, 401, { message: 'Giriş yapılmamış' });
       if (me) return send(res, 400, { code: 'P0001', message: 'Zaten bir ofise üyesiniz' });

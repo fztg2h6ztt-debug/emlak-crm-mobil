@@ -69,3 +69,7 @@ npx eas-cli@latest submit --platform android|ios
 `https://<kullanıcı>.github.io/emlak-crm-mobil/` adresinde açılır. iPhone'da Safari →
 Paylaş → **Ana Ekrana Ekle** ile simgesiyle kurulur. Kodda değişiklik yapınca
 `npm run build:pages` tekrar çalıştırılıp `docs/` gönderilir.
+
+## Mağazalara yükleme
+
+Adım adım anlatım: [MAGAZA.md](MAGAZA.md).

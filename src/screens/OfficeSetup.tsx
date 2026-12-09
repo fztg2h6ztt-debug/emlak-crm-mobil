@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
-import { Button, Card, Field, st as ui } from '../components/ui';
+import { Button, Card, Field, confirmDelete, st as ui } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
@@ -11,7 +11,7 @@ import { colors, fonts } from '../theme';
 /** Hesap açıldı ama henüz ofis yok: yeni ofis kur ya da davet koduyla katıl. */
 export function OfficeSetup() {
   const insets = useSafeAreaInsets();
-  const { createOffice, joinOffice, signOut, localData, syncError } = useStore();
+  const { createOffice, joinOffice, signOut, deleteAccount, localData, syncError } = useStore();
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [office, setOffice] = useState('');
   const [name, setName] = useState('');
@@ -76,7 +76,15 @@ export function OfficeSetup() {
         <Button label={busy ? 'Bekleyin…' : mode === 'create' ? 'Ofisi kur' : 'Ofise katıl'} kind="primary" onPress={go} disabled={busy} />
         <Card style={{ marginTop: 24 }}>
           <Text style={ui.meta}>Yanlış hesapla mı girdiniz?</Text>
-          <Button small label="Çıkış yap" onPress={signOut} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Button small label="Çıkış yap" onPress={signOut} />
+            <Button
+              small
+              label="Hesabımı sil"
+              kind="danger"
+              onPress={() => confirmDelete('Hesabınız kalıcı olarak silinecek. Bu işlem geri alınamaz.', () => deleteAccount().catch((e) => setError(e instanceof Error ? e.message : String(e))), 'Hesabı sil')}
+            />
+          </View>
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>

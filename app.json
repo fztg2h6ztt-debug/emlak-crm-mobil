@@ -27,7 +27,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.emlakcrm.mobil"
+      "package": "com.emlakcrm.mobil",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -48,7 +54,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor."
+          "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

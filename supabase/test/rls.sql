@@ -78,3 +78,20 @@ set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-11111111
 delete from public.clients where id='C1';
 select pg_temp.ok((select client_id from public.appts where id='A1') is null, 'silinen müşterinin randevusu kalır');
 select pg_temp.ok(length(public.new_join_code())=6, 'A yeni davet kodu üretir');
+
+-- Hesap silme: A (sahip) çıkınca sahiplik B'ye geçer, ofis ve kayıtları kalır.
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.delete_account();
+reset role;
+select pg_temp.ok(not exists (select 1 from auth.users where id='11111111-1111-1111-1111-111111111111'), 'A hesabı silindi');
+select pg_temp.ok((select role from public.members where user_id='22222222-2222-2222-2222-222222222222')='owner', 'sahiplik B''ye geçti');
+select pg_temp.ok((select count(*) from public.listings where id='L1')=1, 'ofisin ilanı kaldı');
+-- C ofisinde tek kişi: ofis ve kayıtları silinir.
+set role authenticated; select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select public.delete_account();
+reset role;
+select pg_temp.ok(not exists (select 1 from public.offices where name='Kara Emlak'), 'tek kişilik ofis silindi');
+select pg_temp.ok(not exists (select 1 from auth.users where id='33333333-3333-3333-3333-333333333333'), 'C hesabı silindi');
+set role anon;
+do $$ begin begin perform public.delete_account(); raise exception 'FAIL'; exception when insufficient_privilege then raise notice 'ok: girişsiz hesap silinemez'; end; end $$;
+reset role;

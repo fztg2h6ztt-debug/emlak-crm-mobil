@@ -182,6 +182,8 @@ interface Ctx {
   refreshMembers: () => Promise<void>;
   newJoinCode: () => Promise<void>;
   removeMember: (userId: string) => Promise<void>;
+  /** Hesabı kalıcı olarak siler (mağazaların istediği uygulama içi silme). */
+  deleteAccount: () => Promise<void>;
   uploadPhoto: (listingId: string, uri: string, mime?: string) => Promise<string>;
   retrySync: () => void;
   /** Açılışta sunucuya ulaşılamadıysa yeniden dener. */
@@ -488,6 +490,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [refreshMembers],
   );
 
+  const deleteAccount = useCallback(async () => {
+    if (!supabase) return;
+    const m = meRef.current;
+    const alone = !!m && m.role === 'owner' && members.length <= 1;
+    // Tek kişilik ofis tamamen silineceği için fotoğrafları da kaldırılır.
+    if (m && alone) {
+      const { data } = await supabase.storage.from('photos').list(m.officeId, { limit: 1000 });
+      const paths = (data ?? []).map((f) => `${m.officeId}/${f.name}`);
+      if (paths.length) await supabase.storage.from('photos').remove(paths);
+    }
+    const { error } = await supabase.rpc('delete_account');
+    if (error) throw new Error(trError(error));
+    if (m) {
+      await AsyncStorage.multiRemove([officeKey(m.officeId), `emlak-crm/me/${m.userId}/v1`]).catch(() => {});
+    }
+    await supabase.auth.signOut({ scope: 'local' });
+  }, [members]);
+
   const upload = useCallback(async (listingId: string, uri: string, mime?: string) => {
     const m = meRef.current;
     if (!supabase || !m) return uri;
@@ -511,9 +531,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       state, dispatch, ready: status === 'ready', cloud: CLOUD, status, me, members, syncError, localData,
-      createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, uploadPhoto: upload, retrySync, reconnect,
+      createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, uploadPhoto: upload, retrySync, reconnect,
     }),
-    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, upload, retrySync, reconnect],
+    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, upload, retrySync, reconnect],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

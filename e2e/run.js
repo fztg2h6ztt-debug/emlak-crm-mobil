@@ -172,6 +172,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(true, 'yanlış şifre uyarısı Türkçe');
   await shot(B, 'e7-giris');
 
+  // A hesabını siler: sahiplik B'ye geçer, ofis kalır, A artık giremez
+  await A.goto('http://localhost:8767/ayarlar');
+  await A.getByText('Hesabımı sil', { exact: true }).click();
+  await wait(2000);
+  ok(!db.users.some((u) => u.email === 'ali@ofis.com'), 'hesap silindi');
+  ok(db.members.length === 1 && db.members[0].role === 'owner' && db.offices.length === 1, 'sahiplik ekipteki danışmana geçti, ofis kaldı');
+  ok(await A.getByText('Hesap aç', { exact: true }).count() >= 1, 'silince giriş ekranına dönüldü');
+  ok(await A.getByText('Gizlilik politikası').count() === 0, 'giriş ekranında ayar yok');
+
   ok(errs.length === 0, `sayfa hatası yok ${errs.slice(0, 3).join(' | ')}`);
   console.log(results.join('\n'));
   await b.close();

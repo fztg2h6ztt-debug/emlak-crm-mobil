@@ -1,18 +1,38 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { shareText } from '../components/contact';
 import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
+import { PRIVACY_URL } from '../config';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
 export default function Settings() {
-  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut } = useStore();
+  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount } = useStore();
   const [office, setOffice] = useState(state.office);
   const [saved, setSaved] = useState(false);
   const [backup, setBackup] = useState('');
   const [msg, setMsg] = useState('');
   const [teamMsg, setTeamMsg] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const alone = me?.role === 'owner' && members.length <= 1;
+  const askDelete = () =>
+    confirmDelete(
+      alone
+        ? 'Hesabınız ve ofisinizin tüm kayıtları (ilanlar, müşteriler, randevular, görevler, fotoğraflar) kalıcı olarak silinecek. Bu işlem geri alınamaz.'
+        : me?.role === 'owner'
+          ? 'Hesabınız kalıcı olarak silinecek. Ofis sahipliği ekipteki en eski danışmana geçer; ofisin kayıtları kalır. Bu işlem geri alınamaz.'
+          : 'Hesabınız kalıcı olarak silinecek ve ofisten çıkarılacaksınız. Eklediğiniz kayıtlar ofiste kalır. Bu işlem geri alınamaz.',
+      () => {
+        setDeleting(true);
+        setTeamMsg('');
+        deleteAccount().catch((e) => {
+          setDeleting(false);
+          setTeamMsg(e instanceof Error ? e.message : String(e));
+        });
+      },
+      'Hesabı sil',
+    );
   const owner = !cloud || me?.role === 'owner';
 
   useEffect(() => {
@@ -87,7 +107,10 @@ export default function Settings() {
             {teamMsg ? <Text style={[ui.bold, { color: colors.brick, marginTop: 8 }]}>{teamMsg}</Text> : null}
             <View style={[ui.sep, { marginVertical: 14 }]} />
             <Text style={ui.meta}>{me.email} ile giriş yapıldı</Text>
-            <Button small label="Çıkış yap" onPress={signOut} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              <Button small label="Çıkış yap" onPress={signOut} />
+              <Button small label={deleting ? 'Siliniyor…' : 'Hesabımı sil'} kind="danger" icon="trash" onPress={askDelete} disabled={deleting} />
+            </View>
           </Card>
         </Section>
       )}
@@ -115,6 +138,8 @@ export default function Settings() {
           </Card>
         </Section>
       )}
+
+      <Button small label="Gizlilik politikası" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ alignSelf: 'center', marginTop: 18 }} />
     </Screen>
   );
 }
