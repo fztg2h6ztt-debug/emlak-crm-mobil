@@ -72,4 +72,4 @@ Paylaş → **Ana Ekrana Ekle** ile simgesiyle kurulur. Kodda değişiklik yapı
 
 ## Mağazalara yükleme
 
-Adım adım anlatım: [MAGAZA.md](MAGAZA.md).
+Adım adım anlatım: [MAGAZA.md](MAGAZA.md). Mağazasız, yalnızca ofis içi kurulum: [OFIS-ICI.md](OFIS-ICI.md).
