@@ -152,6 +152,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(db.tasks.some((t) => t.text === 'Bağlantısızken eklenen'), 'bağlantı gelince görev sunucuya yazıldı');
   ok(await A.getByText(/İnternet bağlantısı yok/).count() === 0, 'uyarı kalktı');
 
+  // A ilanı detay ekranındaki çöp kutusuyla siler
+  await A.goto(`http://localhost:8767/portfoy/${db.listings[0].id}`);
+  await A.getByLabel('Sil', { exact: true }).click();
+  await wait(1500);
+  ok(db.listings.length === 0, 'ilan detay ekranından silindi');
+  ok(await A.getByText('Moda deniz manzaralı 3+1').count() === 0, 'silinen ilan listede yok');
+
   // Çıkış
   await B.goto('http://localhost:8767/ayarlar');
   await B.getByText('Çıkış yap', { exact: true }).click();

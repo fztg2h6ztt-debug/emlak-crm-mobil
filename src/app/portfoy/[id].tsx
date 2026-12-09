@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { call, shareText, whatsapp } from '../../components/contact';
 import { ListingPhoto } from '../../components/HouseArt';
 import { MatchRow } from '../../components/rows';
-import { Button, Card, Empty, IconButton, Pill, Screen, Section, st as ui } from '../../components/ui';
+import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { fdate, money } from '../../lib/format';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText } from '../../lib/share';
@@ -13,7 +13,7 @@ import { colors, fonts } from '../../theme';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const l = state.listings.find((x) => x.id === id);
   if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
 
@@ -24,12 +24,22 @@ export default function ListingDetail() {
     ['Isıtma', l.heat], ['Konum', [l.district, l.hood].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
   ];
   const text = listingShareText(l, state.office);
+  const remove = () =>
+    confirmDelete(`"${l.title}" silinecek. Bu ilana bağlı randevular kalır, yalnızca ilanla bağlantıları kalkar.`, () => {
+      dispatch({ type: 'deleteListing', id: l.id });
+      router.dismissTo('/portfoy');
+    });
 
   return (
     <Screen
       title={l.title}
       back
-      right={<IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/ilan-formu', params: { id: l.id } })} />}
+      right={
+        <View style={{ flexDirection: 'row' }}>
+          <IconButton name="trash" label="Sil" color={colors.brick} onPress={remove} />
+          <IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/ilan-formu', params: { id: l.id } })} />
+        </View>
+      }
       footer={
         <>
           <Button label="Paylaş" icon="share" style={{ flex: 1 }} onPress={() => shareText(text)} />

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { call, whatsapp } from '../../components/contact';
 import { MatchRow } from '../../components/rows';
-import { Button, Card, Empty, IconButton, Pill, Screen, Section, st as ui } from '../../components/ui';
+import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { budget, fdate, today } from '../../lib/format';
 import { matchesForClient } from '../../lib/match';
 import { useStore } from '../../state/Store';
@@ -21,12 +21,22 @@ export default function ClientDetail() {
     ['Tür', c.kind], ['Aradığı', [c.type, c.rooms].filter(Boolean).join(' ')], ['İlçe', c.district], ['Bütçe', budget(c.budMin, c.budMax, c.currency)],
     ['Son görüşme', c.last === today() ? 'Bugün' : fdate(c.last)], ['Kayıt', fdate(c.created)],
   ];
+  const remove = () =>
+    confirmDelete(`"${c.name}" silinecek. Randevuları kalır, yalnızca müşteriyle bağlantıları kalkar.`, () => {
+      dispatch({ type: 'deleteClient', id: c.id });
+      router.dismissTo('/musteriler');
+    });
 
   return (
     <Screen
       title={c.name}
       back
-      right={<IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/musteri-formu', params: { id: c.id } })} />}
+      right={
+        <View style={{ flexDirection: 'row' }}>
+          <IconButton name="trash" label="Sil" color={colors.brick} onPress={remove} />
+          <IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/musteri-formu', params: { id: c.id } })} />
+        </View>
+      }
       footer={
         <>
           <Button label="Görüşüldü" icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'called', id: c.id })} disabled={c.last === today()} />
