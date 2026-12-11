@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+# Web derlemesinin yazı tipleri ve simgeleri docs/assets/node_modules altına çıkar; yayında gerekli.
+!docs/assets/node_modules/
 
 # Expo
 .expo/

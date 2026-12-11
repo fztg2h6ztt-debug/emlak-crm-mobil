@@ -14,12 +14,13 @@ const out = brand ? path.join(docs, brand) : docs;
 const brandDir = brand ? path.join(__dirname, '..', 'assets', 'brands', brand) : '';
 if (brand && !fs.existsSync(brandDir)) throw new Error(`assets/brands/${brand} yok`);
 
+// Standart derleme docs/ içini yeniler ama firma klasörlerini (docs/<firma>/) korur.
+// expo export çıktı klasörünü tümüyle sildiği için firma klasörleri derleme süresince kenara alınır.
+const keep = brand ? [] : (fs.existsSync(path.join(__dirname, '..', 'assets', 'brands')) ? fs.readdirSync(path.join(__dirname, '..', 'assets', 'brands')) : []).filter((f) => fs.existsSync(path.join(docs, f)));
+const aside = keep.length ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'pages-')) : '';
+for (const f of keep) fs.cpSync(path.join(docs, f), path.join(aside, f), { recursive: true });
 if (brand) fs.rmSync(out, { recursive: true, force: true });
-else {
-  // Standart derleme docs/ içini yeniler ama firma klasörlerini (docs/<firma>/) korur.
-  const keep = fs.existsSync(path.join(__dirname, '..', 'assets', 'brands')) ? fs.readdirSync(path.join(__dirname, '..', 'assets', 'brands')) : [];
-  if (fs.existsSync(docs)) for (const f of fs.readdirSync(docs)) if (!keep.includes(f)) fs.rmSync(path.join(docs, f), { recursive: true, force: true });
-}
+else if (fs.existsSync(docs)) for (const f of fs.readdirSync(docs)) fs.rmSync(path.join(docs, f), { recursive: true, force: true });
 // Taban adres yalnızca bu derleme için app.json'a yazılır, sonra eski haline döner.
 // (app.config.js kullanılmıyor: EAS proje kimliğini app.json'a kendisi yazabilsin diye.)
 const appJson = path.join(__dirname, '..', 'app.json');
@@ -31,6 +32,11 @@ try {
   execSync(`npx expo export --platform web --output-dir ${path.relative(path.join(__dirname, '..'), out)}`, { stdio: 'inherit' });
 } finally {
   fs.writeFileSync(appJson, original);
+  for (const f of keep) {
+    fs.rmSync(path.join(docs, f), { recursive: true, force: true });
+    fs.cpSync(path.join(aside, f), path.join(docs, f), { recursive: true });
+  }
+  if (aside) fs.rmSync(aside, { recursive: true, force: true });
 }
 
 const index = path.join(out, 'index.html');
