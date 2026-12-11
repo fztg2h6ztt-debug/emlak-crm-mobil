@@ -44,9 +44,23 @@ export interface Listing {
   ownerTel: string;
   status: ListingStatus;
   desc: string;
+  /** Kapak fotoğrafı; photos varsa ilkiyle aynıdır (eski sürümler bunu okur). */
   photo: string;
+  /** Tüm fotoğraflar, ilki kapak. En çok PHOTO_MAX. */
+  photos?: string[];
   created: string; // YYYY-MM-DD
+  /** Satış ya da kira kapanışı. */
+  closedAt?: string;
+  closedPrice?: number;
+  /** Alan ya da kiralayan müşteri. */
+  buyerId?: string;
+  commission?: number;
+  commissionPaid?: boolean;
+  /** Yetki belgesinin bitiş tarihi, YYYY-MM-DD. */
+  authUntil?: string;
 }
+
+export const PHOTO_MAX = 15;
 
 export interface Client {
   id: string;

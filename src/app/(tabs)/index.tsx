@@ -5,9 +5,9 @@ import { BRAND } from '../../brand';
 
 import { ApptRow, FollowRow, MatchRow, TaskRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
-import { DAYS, MONTHS, ago, moneyTotals, today } from '../../lib/format';
+import { DAYS, MONTHS, ago, fdate, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
-import { followUps } from '../../lib/office';
+import { authExpiring, authLeftText, commissionSummary, followUps } from '../../lib/office';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -23,6 +23,8 @@ export default function Panel() {
   const value = moneyTotals(active.filter((l) => l.deal === 'Satılık'));
   const best = topMatches(state.clients, state.listings);
   const calls = followUps(state.clients, t);
+  const expiring = authExpiring(state.listings, t);
+  const com = commissionSummary(state.listings, t);
   // Küçük telefonlarda (360 px ve altı) üç düğmeye yer açmak için artı simgesi kalkar.
   const width = useWindowDimensions().width;
   const narrow = width < 400;
@@ -67,6 +69,22 @@ export default function Panel() {
         <Text style={s.value}>{value}</Text>
         <Text style={ui.meta}>Aktif satılık portföy değeri</Text>
       </Card>
+      {com.monthCount || com.unpaidCount ? (
+        <View style={[s.kpis, { marginTop: 10 }]}>
+          <View style={s.kpi}>
+            <Text style={s.value}>{com.month || '0'}</Text>
+            <Text style={ui.meta}>{`Bu ay komisyon, ${com.monthCount} kapanış`}</Text>
+          </View>
+          <Pressable
+            style={({ pressed }) => [s.kpi, pressed && ui.pressed]}
+            accessibilityRole="button"
+            onPress={() => com.unpaidList[0] && router.push(`/portfoy/${com.unpaidList[0].id}`)}
+          >
+            <Text style={[s.value, com.unpaidCount ? { color: colors.brick } : null]}>{com.unpaid || '0'}</Text>
+            <Text style={ui.meta}>{com.unpaidCount ? `Tahsil edilmemiş, ${com.unpaidCount} iş` : 'Tahsil edilmemiş komisyon yok'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Section title="Bugünün programı" right={<Button small label="Takvim" onPress={() => router.push('/takvim')} />}>
         <Card>{todays.length ? todays.map((a) => <ApptRow key={a.id} a={a} />) : <Empty text="Bugün randevu yok." />}</Card>
@@ -75,6 +93,22 @@ export default function Panel() {
       {calls.length > 0 && (
         <Section title={`Aranacak müşteriler (${calls.length})`} right={calls.length > 5 ? <Button small label="Tümü" onPress={() => router.push({ pathname: '/musteriler', params: { takip: '1' } })} /> : undefined}>
           <Card style={{ paddingVertical: 4 }}>{calls.slice(0, 5).map((f) => <FollowRow key={f.client.id} f={f} />)}</Card>
+        </Section>
+      )}
+
+      {expiring.length > 0 && (
+        <Section title={`Yetkisi bitiyor (${expiring.length})`}>
+          <Card style={{ paddingVertical: 4 }}>
+            {expiring.slice(0, 5).map(({ listing: l, left }) => (
+              <Pressable key={l.id} onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.log, pressed && ui.pressed]} accessibilityRole="button">
+                <View style={{ flex: 1 }}>
+                  <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{l.title}</Text>
+                  <Text style={ui.meta}>{[l.owner, `${fdate(l.authUntil)} bitiş`].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Text style={[ui.meta, { color: left < 0 ? colors.brick : colors.warn }]}>{authLeftText(left)}</Text>
+              </Pressable>
+            ))}
+          </Card>
         </Section>
       )}
 

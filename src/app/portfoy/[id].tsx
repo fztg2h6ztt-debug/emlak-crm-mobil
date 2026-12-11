@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { call, shareText, whatsapp } from '../../components/contact';
 import { ListingPhoto } from '../../components/HouseArt';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
-import { fdate, money } from '../../lib/format';
+import { fdate, money, today } from '../../lib/format';
+import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office';
+import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText } from '../../lib/share';
 import { useStore } from '../../state/Store';
@@ -24,6 +26,10 @@ export default function ListingDetail() {
     ['Isıtma', l.heat], ['Konum', [l.hood, l.district, l.city].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
   ];
   const text = listingShareText(l, state.office);
+  const pics = listingPhotos(l);
+  const left = authLeft(l, today());
+  const authWarn = left != null && left <= AUTH_WARN_DAYS && !CLOSED(l) && l.status !== 'Pasif';
+  const buyer = l.buyerId ? state.clients.find((c) => c.id === l.buyerId) : undefined;
   const shownTo = new Set(state.appts.filter((a) => a.listingId === l.id && a.done && a.kind === 'Yer gösterme').map((a) => a.clientId));
   const remove = () =>
     confirmDelete(`"${l.title}" silinecek. Bu ilana bağlı randevular kalır, yalnızca ilanla bağlantıları kalkar.`, () => {
@@ -48,9 +54,18 @@ export default function ListingDetail() {
         </>
       }
     >
-      <View style={s.photo}>
-        <ListingPhoto listing={l} height={220} />
-      </View>
+      {pics.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginTop: 6 }}>
+          {pics.map((u, i) => (
+            <Image key={u + i} source={{ uri: u }} style={s.galleryImg} accessibilityLabel={`${l.title}, fotoğraf ${i + 1}/${pics.length}`} />
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={s.photo}>
+          <ListingPhoto listing={l} height={220} />
+        </View>
+      )}
+      {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} fotoğraf, kaydırarak bakın</Text> : null}
       <View style={s.priceRow}>
         <Text style={s.price}>
           {money(l.price, l.currency)}
@@ -72,6 +87,40 @@ export default function ListingDetail() {
         </View>
         {l.desc ? <Text style={[ui.body16, { marginTop: 12 }]}>{l.desc}</Text> : null}
       </Card>
+
+      {CLOSED(l) && (l.closedAt || l.closedPrice || buyer || l.commission) ? (
+        <Section title={l.status === 'Kiralandı' ? 'Kira kapanışı' : 'Satış kapanışı'}>
+          <Card>
+            <View style={s.facts}>
+              {l.closedAt ? <View style={s.fact}><Text style={ui.meta}>Tarih</Text><Text style={[ui.bold, { fontSize: 15 }]}>{fdate(l.closedAt)} {l.closedAt.slice(0, 4)}</Text></View> : null}
+              {l.closedPrice ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{money(l.closedPrice, l.currency)}</Text></View> : null}
+              {buyer ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Kiracı' : 'Alıcı'}</Text><Text style={[ui.bold, { fontSize: 15 }]} onPress={() => router.push(`/musteri/${buyer.id}`)}>{buyer.name}</Text></View> : null}
+              {l.commission ? (
+                <View style={s.fact}>
+                  <Text style={ui.meta}>Komisyon</Text>
+                  <Text style={[ui.bold, { fontSize: 15 }]}>{money(l.commission, l.currency)}</Text>
+                  <Text style={[ui.meta, { color: l.commissionPaid ? colors.ok : colors.warn }]}>{l.commissionPaid ? 'Tahsil edildi' : 'Tahsil edilmedi'}</Text>
+                </View>
+              ) : null}
+            </View>
+            {l.commission && !l.commissionPaid ? (
+              <View style={s.contactRow}>
+                <Button small label="Komisyon tahsil edildi" icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'saveListing', listing: { ...l, commissionPaid: true } })} />
+              </View>
+            ) : null}
+          </Card>
+        </Section>
+      ) : null}
+
+      {l.authUntil ? (
+        <Card style={[{ marginTop: 14 }, authWarn ? { borderColor: colors.brick } : null]}>
+          <Text style={ui.meta}>Yetki belgesi</Text>
+          <Text style={[ui.bold, { fontSize: 15 }]}>
+            {fdate(l.authUntil)} {l.authUntil.slice(0, 4)} tarihine kadar{left != null && !CLOSED(l) ? `, ${authLeftText(left)}` : ''}
+          </Text>
+          {authWarn ? <Text style={[ui.meta, { color: colors.brick, marginTop: 4 }]}>Mal sahibiyle yenilemeyi konuşmanın zamanı.</Text> : null}
+        </Card>
+      ) : null}
 
       {(l.owner || l.ownerTel) && (
         <Section title="Mal sahibi">
@@ -132,6 +181,7 @@ export default function ListingDetail() {
 
 const s = StyleSheet.create({
   photo: { borderRadius: 12, overflow: 'hidden', marginTop: 6 },
+  galleryImg: { width: 300, height: 220, borderRadius: 12, backgroundColor: colors.lineSoft },
   priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   price: { fontFamily: fonts.heavy, fontSize: 28, letterSpacing: -0.6, color: colors.ink, marginRight: 4 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },

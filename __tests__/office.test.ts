@@ -82,3 +82,61 @@ describe('ilan metni', () => {
     expect(listingShareText(listing(), o)).toContain('📍 Kadıköy / Moda');
   });
 });
+
+import { addMonths, authExpiring, commissionSummary, fromDmy, toDmy } from '../src/lib/office';
+import { listingPhotos, listingToRow, rowToListing } from '../src/lib/rows';
+
+describe('tarih yazımı', () => {
+  it('GG.AA.YYYY çevirisi', () => {
+    expect(fromDmy('5.3.2027')).toBe('2027-03-05');
+    expect(fromDmy('31.02.2027')).toBe('');
+    expect(fromDmy('abc')).toBe('');
+    expect(toDmy('2027-03-05')).toBe('05.03.2027');
+  });
+  it('ay ekleme ay sonunu taşırmaz', () => {
+    expect(addMonths(1, '2027-01-31')).toBe('2027-02-28');
+    expect(addMonths(6, '2026-12-11')).toBe('2027-06-11');
+  });
+});
+
+describe('yetki belgesi', () => {
+  it('15 gün içinde biten ve geçmiş aktif ilanlar', () => {
+    const r = authExpiring(
+      [listing({ id: 'a', authUntil: '2026-12-20' }), listing({ id: 'b', authUntil: '2026-12-01' }), listing({ id: 'c', authUntil: '2027-03-01' }), listing({ id: 'd', authUntil: '2026-12-15', status: 'Satıldı' })],
+      '2026-12-11',
+    );
+    expect(r.map((x) => [x.listing.id, x.left])).toEqual([['b', -10], ['a', 9]]);
+  });
+});
+
+describe('komisyon', () => {
+  it('bu ayın ve tahsil edilmeyenlerin toplamı', () => {
+    const s = commissionSummary(
+      [
+        listing({ id: 'a', status: 'Satıldı', closedAt: '2026-12-03', commission: 400_000, commissionPaid: true }),
+        listing({ id: 'b', status: 'Kiralandı', closedAt: '2026-11-20', commission: 50_000 }),
+        listing({ id: 'c', status: 'Aktif', commission: 99 }),
+      ],
+      '2026-12-11',
+    );
+    expect(s.monthCount).toBe(1);
+    expect(s.month).toBe('400.000 TL');
+    expect(s.unpaidCount).toBe(1);
+    expect(s.unpaid).toBe('50.000 TL');
+  });
+});
+
+describe('fotoğraflar', () => {
+  it('eski kayıtta kapak listeye girer, yeni kapak başa alınır', () => {
+    expect(listingPhotos({ photo: 'a', photos: undefined })).toEqual(['a']);
+    expect(listingPhotos({ photo: 'a', photos: ['b', 'a'] })).toEqual(['b', 'a']);
+    expect(listingPhotos({ photo: 'x', photos: ['b'] })).toEqual(['x', 'b']);
+  });
+  it('satıra kapak ve liste birlikte yazılır, geri okunur', () => {
+    const l = listing({ currency: 'TRY', photo: 'p1', photos: ['p1', 'p2'], authUntil: '2027-01-01', commission: 5, commissionPaid: true, buyerId: 'c9' });
+    const r = listingToRow(l);
+    expect(r.photo).toBe('p1');
+    expect(r.photos).toEqual(['p1', 'p2']);
+    expect(rowToListing(r)).toEqual(l);
+  });
+});

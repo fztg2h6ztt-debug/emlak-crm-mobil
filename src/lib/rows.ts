@@ -7,20 +7,34 @@ export type Row = Record<string, unknown>;
 
 const nul = (s: string | undefined) => (s ? s : null);
 const str = (v: unknown) => (v == null ? '' : String(v));
+const opt = (v: unknown) => (v == null || v === '' ? undefined : String(v));
 const num = (v: unknown) => (v == null || v === '' ? undefined : Number(v));
+
+/** İlanın fotoğrafları, kapak önce. Eski kayıtlarda yalnızca photo vardır. */
+export function listingPhotos(l: Pick<Listing, 'photo' | 'photos'>): string[] {
+  const list = (l.photos ?? []).filter(Boolean);
+  // Eski sürüm yalnızca kapağı değiştirdiyse yeni kapak listenin başına alınır.
+  if (l.photo && !list.includes(l.photo)) return [l.photo, ...list].slice(0, 15);
+  return list;
+}
 
 export function listingToRow(l: Listing): Row {
   return {
     id: l.id, title: l.title, deal: l.deal, type: l.type, price: l.price, currency: l.currency || 'TRY', gross: l.gross ?? null, net: l.net ?? null, rooms: l.rooms, floor: l.floor,
     age: l.age ?? null, heat: l.heat, city: l.city, district: l.district, hood: l.hood, owner: l.owner, owner_tel: l.ownerTel, status: l.status,
-    descr: l.desc, photo: l.photo, created: l.created,
+    descr: l.desc, photo: listingPhotos(l)[0] ?? '', photos: listingPhotos(l), created: l.created,
+    closed_at: nul(l.closedAt), closed_price: l.closedPrice ?? null, buyer_id: nul(l.buyerId), commission: l.commission ?? null,
+    commission_paid: !!l.commissionPaid, auth_until: nul(l.authUntil),
   };
 }
 export function rowToListing(r: Row): Listing {
   return {
     id: str(r.id), title: str(r.title), deal: str(r.deal) as Listing['deal'], type: str(r.type), price: Number(r.price ?? 0), currency: (str(r.currency) || 'TRY') as Listing['currency'], gross: num(r.gross), net: num(r.net),
     rooms: str(r.rooms), floor: str(r.floor), age: num(r.age), heat: str(r.heat), city: str(r.city), district: str(r.district), hood: str(r.hood),
-    owner: str(r.owner), ownerTel: str(r.owner_tel), status: str(r.status) as Listing['status'], desc: str(r.descr), photo: str(r.photo), created: str(r.created),
+    owner: str(r.owner), ownerTel: str(r.owner_tel), status: str(r.status) as Listing['status'], desc: str(r.descr), photo: str(r.photo),
+    photos: Array.isArray(r.photos) && r.photos.length ? (r.photos as unknown[]).map(str).filter(Boolean) : undefined, created: str(r.created),
+    closedAt: opt(r.closed_at), closedPrice: num(r.closed_price), buyerId: opt(r.buyer_id), commission: num(r.commission), commissionPaid: r.commission_paid ? true : undefined,
+    authUntil: opt(r.auth_until),
   };
 }
 

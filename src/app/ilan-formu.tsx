@@ -1,13 +1,15 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
+import { Picker } from '../components/Picker';
 import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
-import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, ROOMS, type Listing } from '../data/types';
+import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
-import { withUsed } from '../lib/office';
+import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
+import { listingPhotos } from '../lib/rows';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -29,17 +31,35 @@ export default function ListingForm() {
   );
   const [price, setPrice] = useState(existing ? String(existing.price) : '');
   const [error, setError] = useState('');
-  const [mime, setMime] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const [photos, setPhotos] = useState<string[]>(existing ? listingPhotos(existing) : []);
+  const [mimes, setMimes] = useState<Record<string, string | undefined>>({});
+  const [busy, setBusy] = useState('');
+  const [auth, setAuth] = useState(toDmy(existing?.authUntil));
+  const [closedAt, setClosedAt] = useState(toDmy(existing?.closedAt));
+  const [closedPrice, setClosedPrice] = useState(str(existing?.closedPrice));
+  const [commission, setCommission] = useState(str(existing?.commission));
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
   const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
+  const closed = f.status === 'Satıldı' || f.status === 'Kiralandı';
+  const buyers = useMemo(
+    () => [...state.clients].sort((a, b) => Number(b.kind === 'Alıcı' || b.kind === 'Kiracı') - Number(a.kind === 'Alıcı' || a.kind === 'Kiracı') || a.name.localeCompare(b.name, 'tr')),
+    [state.clients],
+  );
 
   const pick = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 10], quality: 0.6 });
-    if (!r.canceled && r.assets[0]) {
-      set('photo', r.assets[0].uri);
-      setMime(r.assets[0].mimeType ?? undefined);
-    }
+    const left = PHOTO_MAX - photos.length;
+    if (left <= 0) return;
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: left, quality: 0.6 });
+    if (r.canceled) return;
+    const assets = r.assets.slice(0, left);
+    setPhotos((p) => [...p, ...assets.map((a) => a.uri)]);
+    setMimes((m) => ({ ...m, ...Object.fromEntries(assets.map((a) => [a.uri, a.mimeType ?? undefined])) }));
+  };
+  const cover = (i: number) => setPhotos((p) => [p[i], ...p.filter((_, j) => j !== i)]);
+  const drop = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i));
+  const setStatus = (v: Listing['status']) => {
+    set('status', v);
+    if ((v === 'Satıldı' || v === 'Kiralandı') && !closedAt) setClosedAt(toDmy(today()));
   };
 
   const save = async () => {
@@ -47,20 +67,40 @@ export default function ListingForm() {
     if (!f.title.trim()) return setError('İlan başlığı gerekli.');
     if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
     if (!p) return setError('Fiyat gerekli.');
-    let photo = f.photo;
-    // Ortak ofiste fotoğraf, diğer telefonlarda da görünsün diye sunucuya yüklenir.
-    if (cloud && photo && !/^https?:/.test(photo)) {
-      setBusy(true);
+    const authUntil = auth.trim() ? fromDmy(auth) : '';
+    if (auth.trim() && !authUntil) return setError('Yetki bitiş tarihini GG.AA.YYYY biçiminde yazın, örn. 11.06.2027.');
+    const closeDay = closed && closedAt.trim() ? fromDmy(closedAt) : '';
+    if (closed && closedAt.trim() && !closeDay) return setError('Kapanış tarihini GG.AA.YYYY biçiminde yazın.');
+    let list = photos;
+    // Ortak ofiste fotoğraflar, diğer telefonlarda da görünsün diye sunucuya yüklenir.
+    const local = list.filter((u) => !/^https?:/.test(u));
+    if (cloud && local.length) {
       setError('');
+      const done: Record<string, string> = {};
       try {
-        photo = await uploadPhoto(f.id, photo, mime);
+        for (const [i, u] of local.entries()) {
+          setBusy(`Fotoğraf yükleniyor ${i + 1}/${local.length}…`);
+          done[u] = await uploadPhoto(f.id, u, mimes[u]);
+        }
       } catch {
-        setBusy(false);
+        setBusy('');
         return setError('Fotoğraf yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin ya da fotoğrafı kaldırıp kaydedin.');
       }
-      setBusy(false);
+      setBusy('');
+      list = list.map((u) => done[u] ?? u);
     }
-    dispatch({ type: 'saveListing', listing: { ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photo } });
+    dispatch({
+      type: 'saveListing',
+      listing: {
+        ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photos: list, photo: list[0] ?? '',
+        authUntil: authUntil || undefined,
+        closedAt: closed ? closeDay || undefined : undefined,
+        closedPrice: closed ? num(closedPrice) ?? p : undefined,
+        buyerId: closed ? f.buyerId || undefined : undefined,
+        commission: closed ? num(commission) : undefined,
+        commissionPaid: closed && num(commission) ? !!f.commissionPaid : undefined,
+      },
+    });
     router.back();
   };
 
@@ -77,21 +117,35 @@ export default function ListingForm() {
       footer={
         <>
           {existing ? <Button label="Sil" icon="trash" kind="danger" onPress={remove} /> : null}
-          <Button label={busy ? 'Fotoğraf yükleniyor…' : 'Kaydet'} kind="primary" style={{ flex: 1 }} onPress={save} disabled={busy} />
+          <Button label={busy || 'Kaydet'} kind="primary" style={{ flex: 1 }} onPress={save} disabled={!!busy} />
         </>
       }
     >
-      <Pressable onPress={pick} style={s.photo} accessibilityRole="button" accessibilityLabel="Fotoğraf seç">
-        {f.photo ? (
-          <Image source={{ uri: f.photo }} style={{ width: '100%', height: '100%' }} />
-        ) : (
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <Icon name="camera" size={28} color={colors.muted} />
-            <Text style={ui.meta}>Fotoğraf ekle</Text>
+      <Text style={ui.label}>Fotoğraflar ({photos.length}/{PHOTO_MAX})</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }} style={{ marginBottom: 14 }}>
+        {photos.map((u, i) => (
+          <View key={u + i} style={s.thumbBox}>
+            <Image source={{ uri: u }} style={s.thumb} />
+            {i === 0 ? <Text style={s.coverTag}>Kapak</Text> : null}
+            <View style={s.thumbActions}>
+              {i > 0 ? (
+                <Pressable onPress={() => cover(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. fotoğrafı kapak yap`} hitSlop={6}>
+                  <Text style={s.thumbBtn}>Kapak yap</Text>
+                </Pressable>
+              ) : <View />}
+              <Pressable onPress={() => drop(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. fotoğrafı kaldır`} hitSlop={6}>
+                <Text style={[s.thumbBtn, { color: colors.brick }]}>Kaldır</Text>
+              </Pressable>
+            </View>
           </View>
+        ))}
+        {photos.length < PHOTO_MAX && (
+          <Pressable onPress={pick} style={s.add} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
+            <Icon name="camera" size={26} color={colors.muted} />
+            <Text style={ui.meta}>{photos.length ? 'Ekle' : 'Fotoğraf ekle'}</Text>
+          </Pressable>
         )}
-      </Pressable>
-      {f.photo ? <Button small label="Fotoğrafı kaldır" onPress={() => set('photo', '')} style={{ alignSelf: 'flex-start', marginBottom: 14 }} /> : null}
+      </ScrollView>
 
       <Field label="İlan başlığı" value={f.title} onChangeText={(v) => set('title', v)} placeholder="Örn. Moda'da deniz manzaralı 3+1" />
       <Chips label="İşlem" options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
@@ -99,7 +153,26 @@ export default function ListingForm() {
       <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
       {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}</Text> : null}
       <Chips label="Para birimi" options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
-      <Chips label="Durum" options={LISTING_STATUS} value={f.status} onChange={(v) => v && set('status', v)} />
+      <Chips label="Durum" options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
+      {closed && (
+        <View style={s.box}>
+          <Text style={[ui.bold, { fontSize: 16, marginBottom: 10 }]}>{f.status === 'Kiralandı' ? 'Kira kapanışı' : 'Satış kapanışı'}</Text>
+          <View style={s.two}>
+            <View style={{ flex: 1 }}><Field label="Tarih" value={closedAt} onChangeText={setClosedAt} placeholder="GG.AA.YYYY" keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+            <View style={{ flex: 1 }}><Field label={`${f.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'} (${curSymbol(f.currency)})`} value={closedPrice} onChangeText={(v) => setClosedPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={price || '0'} /></View>
+          </View>
+          <Text style={ui.label}>{f.status === 'Kiralandı' ? 'Kiracı' : 'Alıcı'}</Text>
+          <Picker
+            items={buyers.map((c) => ({ id: c.id, title: c.name, sub: [c.kind, c.tel].filter(Boolean).join(' · ') }))}
+            value={f.buyerId ?? ''}
+            onChange={(v) => set('buyerId', v)}
+            empty="Müşteri yok"
+          />
+          <Field label={`Komisyon (${curSymbol(f.currency)})`} value={commission} onChangeText={(v) => setCommission(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Toplam alınan" />
+          {num(commission) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 10 }]}>{money(num(commission), f.currency)}</Text> : null}
+          <Chips options={['Tahsil edildi', 'Bekliyor'] as const} value={f.commissionPaid ? 'Tahsil edildi' : 'Bekliyor'} onChange={(v) => set('commissionPaid', v === 'Tahsil edildi')} />
+        </View>
+      )}
 
       <View style={s.two}>
         <View style={{ flex: 1 }}><Field label="Brüt m²" value={str(f.gross)} onChangeText={(v) => set('gross', num(v))} keyboardType="number-pad" /></View>
@@ -116,6 +189,14 @@ export default function ListingForm() {
       <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
       <Field label="Mal sahibi" value={f.owner} onChangeText={(v) => set('owner', v)} />
       <Field label="Mal sahibi telefonu" value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
+      <Field label="Yetki belgesi bitişi" value={auth} onChangeText={setAuth} placeholder="GG.AA.YYYY" keyboardType="numbers-and-punctuation" maxLength={10} />
+      <View style={[s.chipsRow, { marginTop: -6 }]}>
+        {([['3 ay', 3], ['6 ay', 6], ['1 yıl', 12]] as const).map(([label, n]) => (
+          <Pressable key={label} onPress={() => setAuth(toDmy(addMonths(n, today())))} style={ui.chip} accessibilityRole="button" accessibilityLabel={`Yetkiyi bugünden ${label} sonraya ayarla`}>
+            <Text style={ui.chipText}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Field label="Açıklama" value={f.desc} onChangeText={(v) => set('desc', v)} multiline />
       {error ? <Text style={[ui.bold, { color: colors.brick }]}>{error}</Text> : null}
     </Screen>
@@ -123,6 +204,13 @@ export default function ListingForm() {
 }
 
 const s = StyleSheet.create({
-  photo: { height: 180, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 10, marginTop: 4 },
+  thumbBox: { width: 150 },
+  thumb: { width: 150, height: 100, borderRadius: 10, backgroundColor: colors.lineSoft },
+  coverTag: { position: 'absolute', top: 6, left: 6, backgroundColor: colors.dark, color: '#fff', fontSize: 12, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
+  thumbActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, minHeight: 24 },
+  thumbBtn: { fontSize: 13, color: colors.ink, textDecorationLine: 'underline' },
+  add: { width: 110, height: 100, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  box: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, marginBottom: 14, backgroundColor: colors.surface },
+  chipsRow: { flexDirection: 'row', gap: 6, marginBottom: 14 },
   two: { flexDirection: 'row', gap: 10 },
 });

@@ -56,11 +56,27 @@ create table if not exists public.listings (
   owner_tel   text not null default '',
   status      text not null default 'Aktif' check (status in ('Aktif', 'Opsiyonlu', 'Satıldı', 'Kiralandı', 'Pasif')),
   descr       text not null default '',
-  photo       text not null default '',
+  photo       text not null default '',            -- kapak fotoğrafı, photos[1] ile aynı
+  photos      text[] not null default '{}' constraint listings_photos_max check (cardinality(photos) <= 15),
+  closed_at   date,                                -- satış ya da kira kapanışı
+  closed_price bigint check (closed_price >= 0),
+  buyer_id    text,                                -- alıcı ya da kiracı; eşitleme sırası yüzünden yabancı anahtar yok
+  commission  bigint check (commission >= 0),
+  commission_paid boolean not null default false,
+  auth_until  date,                                -- yetki belgesinin bitişi
   created     date not null default current_date,
   created_by  uuid default auth.uid() references auth.users (id) on delete set null,
   updated_at  timestamptz not null default now()
 );
+
+-- Eski kurulumlar için: yukarıdaki yeni sütunları ekler (bkz. migrations/20261211_coklu_foto_komisyon_yetki.sql).
+alter table public.listings add column if not exists photos text[] not null default '{}';
+alter table public.listings add column if not exists closed_at date;
+alter table public.listings add column if not exists closed_price bigint check (closed_price >= 0);
+alter table public.listings add column if not exists buyer_id text;
+alter table public.listings add column if not exists commission bigint check (commission >= 0);
+alter table public.listings add column if not exists commission_paid boolean not null default false;
+alter table public.listings add column if not exists auth_until date;
 
 create table if not exists public.clients (
   id          text primary key,

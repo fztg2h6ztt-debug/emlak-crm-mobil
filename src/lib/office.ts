@@ -1,6 +1,6 @@
 // Ofisin günlük işine yardımcı saf işlevler: takip listesi, filtreler, gösterilen ilanlar, hatırlatma metni, Excel'e aktarma.
 import type { Appointment, Client, ClientHeat, Listing, Office } from '../data/types';
-import { DAYS, fdate, lower, parseDay } from './format';
+import { addDays, DAYS, fdate, lower, moneyTotals, parseDay } from './format';
 
 /** Müşterinin durumuna göre kaç günde bir aranması gerektiği. */
 export const FOLLOW_DAYS: Record<ClientHeat, number> = { Sıcak: 3, Ilık: 7, Soğuk: 30 };
@@ -99,8 +99,8 @@ export function toCsv(head: string[], rows: (string | number | undefined)[][]): 
 
 export const listingsCsv = (ls: Listing[]) =>
   toCsv(
-    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Açıklama'],
-    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.desc]),
+    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
+    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
   );
 
 export const clientsCsv = (cs: Client[]) =>
@@ -109,3 +109,55 @@ export const clientsCsv = (cs: Client[]) =>
     cs.map((c) => [c.name, c.tel, c.kind, c.heat, c.type, c.rooms, c.district, c.budMin, c.budMax, c.currency || 'TRY', c.last, c.created, c.note]),
   );
 
+
+/** "GG.AA.YYYY" → "YYYY-MM-DD"; geçersizse boş. */
+export function fromDmy(s: string): string {
+  const m = s.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (!m) return '';
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+/** "YYYY-MM-DD" → "GG.AA.YYYY". */
+export const toDmy = (s?: string) => (s ? s.split('-').reverse().join('.') : '');
+
+/** Bugünden belli ay sonrası, YYYY-MM-DD. */
+export function addMonths(n: number, from: string): string {
+  const d = parseDay(from);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export const AUTH_WARN_DAYS = 15;
+
+/** Yetki belgesi bitmiş ya da yakında bitecek aktif ve opsiyonlu ilanlar, en yakını önce. */
+export function authExpiring(listings: Listing[], today: string, days = AUTH_WARN_DAYS): { listing: Listing; left: number }[] {
+  const limit = addDays(days, parseDay(today));
+  return listings
+    .filter((l) => l.authUntil && l.authUntil <= limit && (l.status === 'Aktif' || l.status === 'Opsiyonlu'))
+    .map((l) => ({ listing: l, left: dayDiff(today, l.authUntil!) }))
+    .sort((a, b) => a.left - b.left);
+}
+
+/** Yetki süresinin durumu, örn. "12 gün kaldı", "bugün bitiyor", "3 gün önce bitti". */
+export const authLeftText = (left: number) => (left < 0 ? `${-left} gün önce bitti` : left === 0 ? 'bugün bitiyor' : `${left} gün kaldı`);
+
+/** Bugünden yetki bitişine kalan gün. */
+export const authLeft = (l: Listing, today: string) => (l.authUntil ? dayDiff(today, l.authUntil) : undefined);
+
+export const CLOSED = (l: Listing) => l.status === 'Satıldı' || l.status === 'Kiralandı';
+
+/** Komisyon özeti: bu ay kapanan işlerin komisyonu ve tahsil edilmemiş komisyon, para birimine göre ayrı. */
+export function commissionSummary(listings: Listing[], today: string) {
+  const month = today.slice(0, 7);
+  const closed = listings.filter((l) => CLOSED(l) && l.commission);
+  const thisMonth = closed.filter((l) => (l.closedAt ?? '').startsWith(month));
+  const unpaid = closed.filter((l) => !l.commissionPaid);
+  const sum = (ls: Listing[]) => (ls.length ? moneyTotals(ls.map((l) => ({ price: l.commission ?? 0, currency: l.currency }))) : '');
+  return { monthCount: thisMonth.length, month: sum(thisMonth), unpaidCount: unpaid.length, unpaid: sum(unpaid), unpaidList: unpaid };
+}
