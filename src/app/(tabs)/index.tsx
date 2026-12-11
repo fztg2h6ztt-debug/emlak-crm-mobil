@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BRAND } from '../../brand';
+import { Icon, type IconName } from '../../components/Icon';
 
 import { ApptRow, FollowRow, MatchRow, TaskRow } from '../../components/rows';
+import { SahibindenAccount } from '../../components/SahibindenAccount';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
 import { DAYS, MONTHS, ago, fdate, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
@@ -25,11 +27,6 @@ export default function Panel() {
   const calls = followUps(state.clients, t);
   const expiring = authExpiring(state.listings, t);
   const com = commissionSummary(state.listings, t);
-  // Küçük telefonlarda (360 px ve altı) üç düğmeye yer açmak için artı simgesi kalkar.
-  const width = useWindowDimensions().width;
-  const narrow = width < 400;
-  const tiny = width < 340;
-  const act = narrow ? { flex: 1, paddingHorizontal: 6 } : { flex: 1 };
   const d = new Date();
   const pending = todays.filter((a) => !a.done).length;
 
@@ -47,9 +44,9 @@ export default function Panel() {
       ) : null}
 
       <View style={s.actions}>
-        <Button label={narrow ? '+ Portföy' : 'Portföy'} icon={narrow ? undefined : 'plus'} kind="primary" small={tiny} style={act} onPress={() => router.push('/ilan-formu')} />
-        <Button label={narrow ? '+ Müşteri' : 'Müşteri'} icon={narrow ? undefined : 'plus'} small={tiny} style={act} onPress={() => router.push('/musteri-formu')} />
-        <Button label={narrow ? '+ Randevu' : 'Randevu'} icon={narrow ? undefined : 'plus'} small={tiny} style={act} onPress={() => router.push('/randevu')} />
+        <QuickAdd icon="home" label="Portföy" primary onPress={() => router.push('/ilan-formu')} />
+        <QuickAdd icon="users" label="Müşteri" onPress={() => router.push('/musteri-formu')} />
+        <QuickAdd icon="cal" label="Randevu" onPress={() => router.push('/randevu')} />
       </View>
 
       {syncError ? (
@@ -120,6 +117,10 @@ export default function Panel() {
         <Card style={{ paddingVertical: 4 }}>{open.length ? open.slice(0, 5).map((x) => <TaskRow key={x.id} t={x} />) : <Empty text="Açık görev yok." />}</Card>
       </Section>
 
+      <Section title="sahibinden hesabım">
+        <SahibindenAccount />
+      </Section>
+
       <Section title="Son hareketler">
         <Card style={{ paddingVertical: 4 }}>
           {state.log.slice(0, 6).map((x, i) => (
@@ -146,11 +147,43 @@ function Kpi({ n, label, hot, onPress }: { n: number; label: string; hot?: boole
   );
 }
 
+/**
+ * Üstteki hızlı ekleme düğmeleri: simge üstte, kısa yazı altta. En dar telefonda ve büyük
+ * yazı ayarında da üçü tek satıra sığsın diye yazı düğmeden taşmaz, gerekirse küçülür.
+ */
+function QuickAdd({ icon, label, primary, onPress }: { icon: IconName; label: string; primary?: boolean; onPress: () => void }) {
+  const fg = primary ? '#fff' : colors.ink;
+  // Safari'de yazı büyütülünce ya da ekran yakınlaştırılınca sayfa daralır; yazı da küçülür.
+  const w = useWindowDimensions().width;
+  const fontSize = w < 300 ? 12 : w < 360 ? 13 : 14;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ekle`}
+      style={({ pressed }) => [s.quick, primary && s.quickP, pressed && ui.pressed]}
+    >
+      <View style={s.quickIcon}>
+        <Icon name={icon} size={20} color={fg} />
+        <View style={[s.plus, primary && { backgroundColor: '#fff' }]}>
+          <Icon name="plus" size={10} strokeWidth={3} color={primary ? colors.brick : '#fff'} />
+        </View>
+      </View>
+      <Text style={[s.quickText, { color: fg, fontSize }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
   brand: { alignItems: 'center', gap: 6, marginBottom: 10 },
   logo: { width: 200, height: 98 },
   warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBg, marginBottom: 12 },
-  actions: { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 6 },
+  actions: { flexDirection: 'row', gap: 6, marginBottom: 14, marginTop: 6, width: '100%' },
+  quick: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 62, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  quickP: { backgroundColor: colors.brick, borderColor: colors.brick },
+  quickIcon: { width: 26, height: 22, alignItems: 'center', justifyContent: 'center' },
+  plus: { position: 'absolute', right: -2, top: -3, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.brick, alignItems: 'center', justifyContent: 'center' },
+  quickText: { fontFamily: fonts.bold, fontSize: 14, maxWidth: '100%' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kpi: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 14 },
   kpiN: { fontFamily: fonts.heavy, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },

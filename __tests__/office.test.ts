@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import type { Appointment, Client, Listing } from '../src/data/types';
 import { apptReminderText, clientsCsv, filterListings, followUps, shownListings, toCsv, withUsed } from '../src/lib/office';
-import { listingShareText, sahibindenSearch, sbSlug } from '../src/lib/share';
+import { SB_ACCOUNT, listingShareText, sahibindenSearch, sbSlug } from '../src/lib/share';
 
 const listing = (o: Partial<Listing> = {}): Listing => ({
   id: 'l1', title: 'Moda 3+1', deal: 'Satılık', type: 'Daire', price: 10_000_000, rooms: '3+1', floor: '2', heat: 'Kombi', city: 'İstanbul',
@@ -243,5 +243,16 @@ describe('sahibindenSearch', () => {
   });
   it('ilçe adlarını sahibinden biçimine çevirir', () => {
     expect(['Şişli', 'Üsküdar', 'Eyüpsultan', 'Beyoğlu', 'Çatalca', 'Ataşehir'].map(sbSlug)).toEqual(['sisli', 'uskudar', 'eyupsultan', 'beyoglu', 'catalca', 'atasehir']);
+  });
+});
+
+describe('SB_ACCOUNT', () => {
+  it('sahibinden hesap sayfaları yalnızca sahibinden alan adlarında ve https', () => {
+    for (const u of Object.values(SB_ACCOUNT)) {
+      const h = new URL(u);
+      expect(h.protocol).toBe('https:');
+      expect(h.hostname.endsWith('.sahibinden.com')).toBe(true);
+    }
+    expect(SB_ACCOUNT.login).toBe('https://secure.sahibinden.com/giris');
   });
 });

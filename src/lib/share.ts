@@ -157,3 +157,14 @@ export function sahibindenSearch(c: Pick<Client, 'kind' | 'type' | 'rooms' | 'di
   }
   return { url: `https://www.sahibinden.com/${cat}/${place}${q.length ? '?' + q.join('&') : ''}`, used, skipped };
 }
+
+/**
+ * sahibinden.com'un kendi hesap sayfaları. Giriş sahibinden'in sayfasında, kullanıcının kendi
+ * tarayıcısında ya da sahibinden uygulamasında olur; uygulama şifre sormaz, saklamaz.
+ * Adresler sahibinden'in giriş sayfası ve yardım merkezindeki bağlantılardan alındı.
+ */
+export const SB_ACCOUNT = {
+  login: 'https://secure.sahibinden.com/giris',
+  newListing: 'https://banaozel.sahibinden.com/ilan-ver/adim-1/?state=new',
+  office: 'https://banaozel.sahibinden.com/emlak-ofisim',
+} as const;
