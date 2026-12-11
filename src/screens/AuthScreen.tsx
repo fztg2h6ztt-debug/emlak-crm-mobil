@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BRAND } from '../brand';
-import { Icon } from '../components/Icon';
+import { BrandMark } from '../components/BrandMark';
 import { Button, Field, st as ui } from '../components/ui';
 import { supabase, trError } from '../lib/supabase';
 import { colors, fonts } from '../theme';
@@ -51,7 +51,7 @@ export function AuthScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <View style={s.logo}>
-          <Icon name="home" size={34} color="#fff" strokeWidth={2.4} />
+          <BrandMark size={64} />
         </View>
         <Text style={s.title}>{BRAND.appName}</Text>
         <Text style={[ui.meta, { fontSize: 16, marginBottom: 26 }]}>Ofisinizin portföyü, müşterileri ve randevuları tek yerde.</Text>
@@ -90,7 +90,7 @@ export function AuthScreen() {
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 22, flexGrow: 1 },
-  logo: { width: 64, height: 64, borderRadius: 16, backgroundColor: colors.brick, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  logo: { width: 64, height: 64, marginBottom: 18 },
   title: { fontFamily: fonts.heavy, fontSize: 34, letterSpacing: -0.6, color: colors.ink, marginBottom: 6 },
   tabs: { flexDirection: 'row', backgroundColor: colors.lineSoft, borderRadius: 10, padding: 4, marginBottom: 18 },
   tab: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
