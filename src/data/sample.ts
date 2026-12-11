@@ -1,7 +1,9 @@
+import { BRAND } from '../brand';
 import { addDays, uid } from '../lib/format';
+import { mostarSample } from './brands/mostar';
 import type { Appointment, Client, CrmState, Listing, Office, Task } from './types';
 
-export const defaultOffice: Office = { name: 'Emlak Ofisi', agent: '', tel: '' };
+export const defaultOffice: Office = { name: BRAND.officeName, agent: '', tel: '' };
 
 export function emptyState(office: Office = defaultOffice): CrmState {
   return { office, listings: [], clients: [], appts: [], tasks: [], log: [], sample: false };
@@ -9,6 +11,7 @@ export function emptyState(office: Office = defaultOffice): CrmState {
 
 /** Uygulama ilk açıldığında gösterilen örnek kayıtlar. Tarihler bugüne göre kurulur. */
 export function sampleState(now = new Date(), office: Office = defaultOffice): CrmState {
+  if (BRAND.id === 'mostar') return mostarSample(now, office);
   const d = (n: number) => addDays(n, now);
   const L = (o: Partial<Listing> & Pick<Listing, 'title' | 'deal' | 'type' | 'price' | 'district'>, ago: number): Listing => ({
     id: uid(), city: 'İstanbul', status: 'Aktif', photo: '', rooms: '', floor: '', heat: '', hood: '', owner: '', ownerTel: '', desc: '',

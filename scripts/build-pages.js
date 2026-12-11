@@ -1,12 +1,25 @@
 // Web sürümünü GitHub Pages için docs/ klasörüne derler.
 // Kullanım: npm run build:pages  (adres: https://<kullanıcı>.github.io/emlak-crm-mobil/)
+// Firmaya özel sürüm: EXPO_PUBLIC_BRAND=mostar npm run build:pages
+//   → docs/mostar/ (adres: .../emlak-crm-mobil/mostar/); standart sürüme dokunmaz.
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const base = process.env.WEB_BASE_URL || '/emlak-crm-mobil';
-const out = path.join(__dirname, '..', 'docs');
-fs.rmSync(out, { recursive: true, force: true });
+const brand = (process.env.EXPO_PUBLIC_BRAND || '').toLowerCase();
+const root = process.env.WEB_BASE_URL || '/emlak-crm-mobil';
+const base = brand ? `${root}/${brand}` : root;
+const docs = path.join(__dirname, '..', 'docs');
+const out = brand ? path.join(docs, brand) : docs;
+const brandDir = brand ? path.join(__dirname, '..', 'assets', 'brands', brand) : '';
+if (brand && !fs.existsSync(brandDir)) throw new Error(`assets/brands/${brand} yok`);
+
+if (brand) fs.rmSync(out, { recursive: true, force: true });
+else {
+  // Standart derleme docs/ içini yeniler ama firma klasörlerini (docs/<firma>/) korur.
+  const keep = fs.existsSync(path.join(__dirname, '..', 'assets', 'brands')) ? fs.readdirSync(path.join(__dirname, '..', 'assets', 'brands')) : [];
+  if (fs.existsSync(docs)) for (const f of fs.readdirSync(docs)) if (!keep.includes(f)) fs.rmSync(path.join(docs, f), { recursive: true, force: true });
+}
 // Taban adres yalnızca bu derleme için app.json'a yazılır, sonra eski haline döner.
 // (app.config.js kullanılmıyor: EAS proje kimliğini app.json'a kendisi yazabilsin diye.)
 const appJson = path.join(__dirname, '..', 'app.json');
@@ -15,16 +28,32 @@ const cfg = JSON.parse(original);
 cfg.expo.experiments = { ...cfg.expo.experiments, baseUrl: base };
 fs.writeFileSync(appJson, JSON.stringify(cfg, null, 2) + '\n');
 try {
-  execSync(`npx expo export --platform web --output-dir docs`, { stdio: 'inherit' });
+  execSync(`npx expo export --platform web --output-dir ${path.relative(path.join(__dirname, '..'), out)}`, { stdio: 'inherit' });
 } finally {
   fs.writeFileSync(appJson, original);
 }
 
 const index = path.join(out, 'index.html');
-const html = fs.readFileSync(index, 'utf8').replaceAll('%BASE%', base);
+let html = fs.readFileSync(index, 'utf8').replaceAll('%BASE%', base);
+
+if (brand) {
+  // Firma simgeleri, adı ve renkleri: ana ekrana eklenince bu görünsün.
+  const theme = require(path.join(brandDir, 'web.json'));
+  for (const f of fs.readdirSync(brandDir)) if (/^(icon-\d+\.png|apple-touch-icon\.png|favicon\.ico)$/.test(f)) fs.copyFileSync(path.join(brandDir, f), path.join(out, f));
+  const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
+  Object.assign(manifest, { name: theme.name, short_name: theme.shortName, background_color: theme.background, theme_color: theme.themeColor });
+  fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  html = html
+    .replace(/<title>[^<]*<\/title>/, `<title>${theme.name}</title>`)
+    .replace(/(apple-mobile-web-app-title" content=")[^"]*/, `$1${theme.shortName}`)
+    .replace(/background: #E7E4DF/, `background: ${theme.background}`)
+    .replace(/(name="theme-color" content=")[^"]*/, `$1${theme.themeColor}`);
+}
+
 fs.writeFileSync(index, html);
 // Pages bilinmeyen adreste 404.html verir; uygulama kendi yönlendirmesini yapsın diye aynı sayfa.
-fs.writeFileSync(path.join(out, '404.html'), html);
+// Firma sürümünde kökteki 404.html standart sürüme aittir, ona dokunulmaz.
+if (!brand) fs.writeFileSync(path.join(out, '404.html'), html);
 // _expo klasörü alt çizgiyle başladığı için Jekyll'i kapat.
-fs.writeFileSync(path.join(out, '.nojekyll'), '');
-console.log(`docs/ hazır (taban adres ${base}).`);
+fs.writeFileSync(path.join(docs, '.nojekyll'), '');
+console.log(`${path.relative(path.join(__dirname, '..'), out)}/ hazır (taban adres ${base}).`);

@@ -3,12 +3,15 @@
 // Değerler Supabase panelinde: Project Settings > API (Project URL ve publishable/anon key).
 // Bu anahtar uygulamaya gömülmek için tasarlanmıştır; veriyi veritabanındaki erişim kuralları korur.
 // .env dosyasındaki EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_KEY bunların yerine geçer.
+import { BRAND } from './brand';
+
 const FALLBACK_URL = 'https://wbqhewfysavzhswcodmn.supabase.co';
 const FALLBACK_KEY = 'sb_publishable_2aUpbZbTvrPpXYBzG2E1SQ_lry_-ovW';
 
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || FALLBACK_URL;
 export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || FALLBACK_KEY;
-export const CLOUD = !!(SUPABASE_URL && SUPABASE_KEY);
+// Firmaya özel deneme sürümü ortak veritabanına hiç bağlanmaz.
+export const CLOUD = !BRAND.demo && !!(SUPABASE_URL && SUPABASE_KEY);
 
 /** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
 export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';

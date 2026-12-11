@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
+import { BRAND } from '../brand';
 import { shareText } from '../components/contact';
 import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
 import { PRIVACY_URL } from '../config';
@@ -44,7 +45,7 @@ export default function Settings() {
     setSaved(false);
   };
   const saveOffice = () => {
-    dispatch({ type: 'setOffice', office: { name: office.name.trim() || 'Emlak Ofisi', agent: office.agent.trim(), tel: office.tel.trim() } });
+    dispatch({ type: 'setOffice', office: { name: office.name.trim() || BRAND.officeName, agent: office.agent.trim(), tel: office.tel.trim() } });
     setSaved(true);
   };
   const doImport = () => {
@@ -59,7 +60,7 @@ export default function Settings() {
     setTeamMsg('');
     f().catch((e) => setTeamMsg(e instanceof Error ? e.message : String(e)));
   };
-  const invite = `${state.office.name} ofisinin Emlak CRM uygulamasına katılmak için: uygulamada hesap açın, "Davet koduyla katıl"ı seçin ve şu kodu yazın: ${me?.joinCode ?? ''}`;
+  const invite = `${state.office.name} ofisinin ${BRAND.appName} uygulamasına katılmak için: uygulamada hesap açın, "Davet koduyla katıl"ı seçin ve şu kodu yazın: ${me?.joinCode ?? ''}`;
 
   return (
     <Screen title="Ayarlar" back>

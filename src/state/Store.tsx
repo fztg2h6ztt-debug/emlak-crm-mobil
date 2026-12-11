@@ -3,6 +3,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { BRAND } from '../brand';
 import { CLOUD } from '../config';
 import { emptyState, sampleState } from '../data/sample';
 import type { Appointment, Client, CrmState, Listing, LogEntry, Office } from '../data/types';
@@ -36,7 +37,8 @@ export type Action =
   | { type: 'remoteLog'; entry: LogEntry }
   | { type: 'remoteOffice'; name: string; tel: string };
 
-const LOCAL_KEY = 'emlak-crm/state/v1';
+// Firmaya özel sürüm aynı alan adında yayınlanınca kayıtlar karışmasın diye ayrı anahtar.
+const LOCAL_KEY = BRAND.id ? `emlak-crm/${BRAND.id}/state/v1` : 'emlak-crm/state/v1';
 const officeKey = (id: string) => `emlak-crm/office/${id}/v1`;
 const LOG_MAX = 50;
 

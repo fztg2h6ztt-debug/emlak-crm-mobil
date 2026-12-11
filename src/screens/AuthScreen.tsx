@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BRAND } from '../brand';
 import { Icon } from '../components/Icon';
 import { Button, Field, st as ui } from '../components/ui';
 import { supabase, trError } from '../lib/supabase';
@@ -52,7 +53,7 @@ export function AuthScreen() {
         <View style={s.logo}>
           <Icon name="home" size={34} color="#fff" strokeWidth={2.4} />
         </View>
-        <Text style={s.title}>Emlak CRM</Text>
+        <Text style={s.title}>{BRAND.appName}</Text>
         <Text style={[ui.meta, { fontSize: 16, marginBottom: 26 }]}>Ofisinizin portföyü, müşterileri ve randevuları tek yerde.</Text>
 
         <View style={s.tabs}>

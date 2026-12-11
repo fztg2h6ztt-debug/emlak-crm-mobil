@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { BRAND } from '../../brand';
 
 import { ApptRow, MatchRow, TaskRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
@@ -33,6 +35,13 @@ export default function Panel() {
       subtitle={`${state.office.name} · ${d.getDate()} ${MONTHS[d.getMonth()]}, ${DAYS[d.getDay()]}`}
       right={<IconButton name="gear" label="Ayarlar" color={colors.ink} onPress={() => router.push('/ayarlar')} />}
     >
+      {BRAND.logo ? (
+        <View style={s.brand}>
+          <Image source={BRAND.logo} style={s.logo} resizeMode="contain" accessibilityLabel={BRAND.appName} />
+          {BRAND.demo ? <Text style={[ui.meta, { textAlign: 'center' }]}>Deneme sürümü: kayıtlar örnektir, değişiklikler yalnızca bu telefonda kalır.</Text> : null}
+        </View>
+      ) : null}
+
       <View style={s.actions}>
         <Button label={narrow ? '+ Portföy' : 'Portföy'} icon={narrow ? undefined : 'plus'} kind="primary" small={tiny} style={act} onPress={() => router.push('/ilan-formu')} />
         <Button label={narrow ? '+ Müşteri' : 'Müşteri'} icon={narrow ? undefined : 'plus'} small={tiny} style={act} onPress={() => router.push('/musteri-formu')} />
@@ -96,6 +105,8 @@ function Kpi({ n, label, hot, onPress }: { n: number; label: string; hot?: boole
 }
 
 const s = StyleSheet.create({
+  brand: { alignItems: 'center', gap: 6, marginBottom: 10 },
+  logo: { width: 200, height: 98 },
   warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBg, marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

@@ -38,3 +38,16 @@ Bağlantı ekibe gönderilir. Yeni bir telefon eklenince `device:create` ve `bui
 Ekip katıldıktan sonra Supabase → Authentication → Sign In / Providers →
 **Allow new users to sign up** kapatılabilir. Yeni danışmanı ekleme: Authentication → Users →
 Add user (Auto Confirm User işaretli), sonra danışman uygulamada davet koduyla ofise katılır.
+
+## Firmaya özel sürüm (ör. Mostar)
+
+Firma ayarları `src/brand.ts` içinde (ad, logo, renkler, deneme modu); logo ve simgeler `assets/brands/<firma>/`.
+Web sürümü standart sürüme dokunmadan `docs/<firma>/` klasörüne derlenir:
+
+```
+EXPO_PUBLIC_BRAND=mostar npm run build:pages
+```
+
+Adres: `https://<kullanıcı>.github.io/emlak-crm-mobil/mostar/`. Deneme modunda uygulama ortak veritabanına
+bağlanmaz, örnek kayıtlarla açılır ve değişiklikler yalnızca o telefonda kalır. Firma gerçekten kullanmaya
+başlayınca `demo: false` yapılır; ofisler zaten veritabanında ayrı tutulduğu için başka değişiklik gerekmez.

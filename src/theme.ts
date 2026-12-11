@@ -1,5 +1,8 @@
+import { BRAND } from './brand';
+
 // Taş zemin, siyah mürekkep, tuğla kırmızısı vurgu: web sürümüyle aynı renkler.
-export const colors = {
+// Firmaya özel sürümde BRAND.colors bunların üzerine yazılır.
+const base = {
   background: '#E7E4DF',
   surface: '#FFFFFF',
   ink: '#141210',
@@ -18,7 +21,9 @@ export const colors = {
   grass: '#B9C9A5',
   window: '#FFE6A8',
   wall: '#F3EEE6',
-} as const;
+};
+
+export const colors: typeof base = { ...base, ...BRAND.colors };
 
 export const fonts = {
   regular: 'SchibstedGrotesk_400Regular',
@@ -48,4 +53,5 @@ export const typeHue: Record<string, string> = {
   Arsa: '#6B655D',
   İşyeri: '#5A3F8C',
   Dükkan: '#5A3F8C',
+  ...BRAND.typeHue,
 };
