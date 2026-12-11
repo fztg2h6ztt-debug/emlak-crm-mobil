@@ -1,0 +1,62 @@
+// İlan ayrıntısındaki konum, tapu ve araçlar bölümü: harita, TKGM Parsel Sorgu, emsal analizi,
+// kredi ve tapu harcı hesabı, yer gösterme belgesi.
+import { router } from 'expo-router';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+
+import type { Listing } from '../data/types';
+import { directionsLink, listingPos, osmLink, PARSEL_SORGU_URL } from '../lib/geo';
+import { canUse, type Plan } from '../lib/plan';
+import { TileMap } from './TileMap';
+import { Button, Card, Section, st as ui } from './ui';
+
+export function ListingTools({ l, plan }: { l: Listing; plan: Plan }) {
+  const pos = listingPos(l);
+  const tapu = [l.ada ? `Ada ${l.ada}` : '', l.parsel ? `Parsel ${l.parsel}` : ''].filter(Boolean).join(' · ');
+  const calc = (tab: 'kredi' | 'tapu') =>
+    router.push({ pathname: '/hesapla', params: { tab, price: String(l.closedPrice || l.price || ''), cur: l.currency || 'TRY', title: l.title } });
+
+  return (
+    <>
+      <Section title="Konum ve tapu">
+        <Card>
+          {pos ? (
+            <>
+              <TileMap pins={[{ id: l.id, pos, label: l.title, active: true }]} height={200} fitKey={`${pos.lat},${pos.lng}`} initialZoom={16} />
+              <View style={s.row}>
+                <Button small label="Haritada aç" icon="map" onPress={() => Linking.openURL(osmLink(pos))} style={{ flex: 1 }} />
+                <Button small label="Yol tarifi" icon="pin" onPress={() => Linking.openURL(directionsLink(pos))} style={{ flex: 1 }} />
+              </View>
+            </>
+          ) : (
+            <Text style={ui.meta}>Konum girilmemiş. Düzenle'den haritaya dokunarak ya da adresten bularak ekleyebilirsiniz.</Text>
+          )}
+          <View style={[s.tapu, pos && { marginTop: 12 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={ui.meta}>Tapu</Text>
+              <Text style={[ui.bold, { fontSize: 15 }]}>{tapu || 'Ada ve parsel girilmemiş'}</Text>
+            </View>
+            <Button small label="Parsel Sorgu" icon="link" onPress={() => Linking.openURL(PARSEL_SORGU_URL)} />
+          </View>
+          {tapu ? <Text style={[ui.meta, { marginTop: 6 }]}>TKGM Parsel Sorgu'da il, ilçe ve mahalleyi seçip ada ve parseli yazın.</Text> : null}
+        </Card>
+      </Section>
+
+      <Section title="Araçlar">
+        <View style={s.grid}>
+          <Button label={canUse('emsal', plan) ? 'Emsal analizi' : 'Emsal analizi ★'} icon="chart" onPress={() => router.push(`/emsal/${l.id}`)} style={s.cell} />
+          <Button label="Yer gösterme belgesi" icon="doc" onPress={() => router.push({ pathname: '/belge', params: { kind: 'gosterme', listingId: l.id } })} style={s.cell} />
+          {l.deal === 'Satılık' ? <Button label="Kredi hesapla" icon="calc" onPress={() => calc('kredi')} style={s.cell} /> : null}
+          {l.deal === 'Satılık' ? <Button label="Tapu harcı" icon="calc" onPress={() => calc('tapu')} style={s.cell} /> : null}
+          <Button label="Sözleşme hazırla" icon="doc" onPress={() => router.push({ pathname: '/sozlesmeler', params: { listingId: l.id } })} style={s.cell} />
+        </View>
+      </Section>
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  tapu: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cell: { flexGrow: 1, flexBasis: '45%' },
+});

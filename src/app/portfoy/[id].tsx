@@ -4,6 +4,7 @@ import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { call, shareText, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
+import { ListingTools } from '../../components/ListingTools';
 import { NetworkToggle } from '../../components/NetworkToggle';
 import { Offers } from '../../components/Offers';
 import { MatchRow } from '../../components/rows';
@@ -100,6 +101,8 @@ export default function ListingDetail() {
         </View>
         {l.desc ? <Text style={[ui.body16, { marginTop: 12 }]}>{l.desc}</Text> : null}
       </Card>
+
+      <ListingTools l={l} plan={plan} />
 
       {CLOSED(l) && (l.closedAt || l.closedPrice || buyer || l.commission) ? (
         <Section title={l.status === 'Kiralandı' ? 'Kira kapanışı' : 'Satış kapanışı'}>

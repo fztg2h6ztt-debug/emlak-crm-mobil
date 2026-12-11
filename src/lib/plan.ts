@@ -10,7 +10,7 @@ export const FREE_LIMITS = { listings: 20, clients: 50, members: 1 } as const;
 export const PRICES = { monthly: 499, yearly: 4990 } as const;
 
 export interface Feature {
-  key: 'deals' | 'alerts' | 'team' | 'unlimited' | 'present' | 'reports' | 'owner' | 'network';
+  key: 'deals' | 'alerts' | 'team' | 'unlimited' | 'present' | 'reports' | 'owner' | 'network' | 'emsal';
   title: string;
   text: string;
 }
@@ -23,11 +23,15 @@ export const FEATURES: Feature[] = [
   { key: 'present', title: 'Logolu sunum', text: 'Portföyü ofis logonuzla, fotoğraflı bir sunum olarak PDF kaydedin ve müşteriye gönderin.' },
   { key: 'reports', title: 'Raporlar', text: 'Aylık satış, komisyon, randevu ve danışman performansı.' },
   { key: 'owner', title: 'Mal sahibi raporu', text: 'Ev sahibine logolu haftalık rapor: kaç gösterim yapıldı, kaç müşteri ilgilendi, hangi teklifler geldi. Tek dokunuşla WhatsApp\'tan gider.' },
+  { key: 'emsal', title: 'Emsal fiyat analizi', text: 'İlanın m² fiyatını kendi kayıtlarınızdaki satılmış ve benzer ilanlarla, elle eklediğiniz emsallerle karşılaştırın; önerilen fiyat aralığını mal sahibine gönderin.' },
   { key: 'network', title: 'Ofisler arası portföy ağı', text: 'Seçtiğiniz ilanları onay veren ofislerle paylaşın, onların ilanlarını kendi müşterinizle eşleştirip ortak satış talebi gönderin.' },
 ];
 
-/** Hangi yeni özellik yalnızca Premium'da. Salih karar verince buradan değişir; ağ için veritabanındaki network_ok da aynı kurala uyar. */
-export const PREMIUM_ONLY = { owner: true, network: true } as const;
+/**
+ * Hangi yeni özellik yalnızca Premium'da. Salih karar verince buradan değişir; ağ için veritabanındaki network_ok da aynı kurala uyar.
+ * emsal ve docs (yer gösterme belgesi, sözleşmeler) için öneri bekliyor: emsal Premium, belgeler herkese açık; logo yalnızca Premium'da basılır.
+ */
+export const PREMIUM_ONLY = { owner: true, network: true, emsal: true, docs: false } as const;
 export const canUse = (f: keyof typeof PREMIUM_ONLY, plan: Plan) => plan === 'premium' || !PREMIUM_ONLY[f];
 
 /** Ofis kaydındaki plan; bitiş tarihi geçmişse ücretsiz sayılır. Sütun yoksa (eski şema) ücretsiz. */

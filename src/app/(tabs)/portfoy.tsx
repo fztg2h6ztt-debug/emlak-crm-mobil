@@ -4,11 +4,13 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
+import { TileMap } from '../../components/TileMap';
 import { ListingCard } from '../../components/rows';
 import { Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
 import { DEALS, DISTRICTS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
 import { filterListings, withUsed } from '../../lib/office';
 import { dealText } from '../../lib/deals';
+import { listingPos } from '../../lib/geo';
 import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
@@ -33,16 +35,26 @@ export default function Portfolio() {
   const [m2, setM2] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('yeni');
   const [showFilters, setShowFilters] = useState(false);
+  const [ada, setAda] = useState('');
+  const [parsel, setParsel] = useState('');
+  const [view, setView] = useState<'liste' | 'harita'>('liste');
+  const [picked, setPicked] = useState<string>('');
 
   const list = useMemo(() => {
-    const r = filterListings(state.listings, { q, deal, type, district: dist, status, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2) });
+    const r = filterListings(state.listings, { q, deal, type, district: dist, status, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
     return r.sort(sort === 'ucuz' ? (a, b) => a.price - b.price : sort === 'pahali' ? (a, b) => b.price - a.price : (a, b) => b.created.localeCompare(a.created));
-  }, [state.listings, q, deal, type, dist, status, rooms, pMin, pMax, m2, sort]);
+  }, [state.listings, q, deal, type, dist, status, rooms, pMin, pMax, m2, ada, parsel, sort]);
+  const pins = useMemo(
+    () => list.flatMap((l) => { const pos = listingPos(l); return pos ? [{ id: l.id, pos, label: l.title, active: l.id === picked, tone: l.status === 'Pasif' || l.status === 'Satıldı' || l.status === 'Kiralandı' ? ('muted' as const) : undefined }] : []; }),
+    [list, picked],
+  );
+  const noPos = list.length - pins.length;
+  const pickedListing = list.find((l) => l.id === picked);
   const districts = useMemo(() => withUsed(DISTRICTS, state.listings.map((l) => l.district)), [state.listings]);
 
-  const nFilters = [deal, type, dist, status, rooms, pMin || pMax, m2].filter(Boolean).length;
+  const nFilters = [deal, type, dist, status, rooms, pMin || pMax, m2, ada.trim() || parsel.trim()].filter(Boolean).length;
   const clear = () => {
-    setDeal(''); setType(''); setDist(''); setStatus(''); setRooms(''); setPMin(''); setPMax(''); setM2('');
+    setDeal(''); setType(''); setDist(''); setStatus(''); setRooms(''); setPMin(''); setPMax(''); setM2(''); setAda(''); setParsel('');
   };
   const activeCount = state.listings.filter((l) => l.status === 'Aktif').length;
 
@@ -53,10 +65,12 @@ export default function Portfolio() {
           <Text style={ui.title}>Portföy</Text>
           <Text style={ui.subtitle}>{state.listings.length} ilan, {activeCount} aktif</Text>
         </View>
+        <IconButton name="calc" label="Kredi ve tapu harcı hesapla" onPress={() => router.push('/hesapla')} />
         <IconButton name="plus" label="Portföy ekle" color={colors.brick} onPress={() => router.push('/ilan-formu')} />
       </View>
       <FlatList
-        data={list}
+        data={view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
+        scrollEnabled={view === 'liste' || !!pickedListing || showFilters}
         keyExtractor={(l) => l.id}
         renderItem={({ item }) => <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
@@ -71,6 +85,14 @@ export default function Portfolio() {
               <Pressable onPress={() => setShowFilters((v) => !v)} style={[s.filterBtn, (showFilters || nFilters > 0) && { borderColor: colors.ink }]} accessibilityRole="button">
                 <Text style={ui.bold}>Filtre{nFilters ? ` (${nFilters})` : ''}</Text>
               </Pressable>
+              <Pressable
+                onPress={() => { setView((v) => (v === 'liste' ? 'harita' : 'liste')); setPicked(''); }}
+                style={[s.filterBtn, view === 'harita' && { borderColor: colors.ink }]}
+                accessibilityRole="button"
+                accessibilityLabel={view === 'liste' ? 'Haritada göster' : 'Liste olarak göster'}
+              >
+                <Icon name={view === 'liste' ? 'map' : 'dash'} size={20} color={colors.ink} />
+              </Pressable>
             </View>
             {showFilters && (
               <View style={{ marginTop: 12 }}>
@@ -83,6 +105,10 @@ export default function Portfolio() {
                   <View style={{ flex: 1 }}><Field label="Fiyat en çok" value={pMax} onChangeText={(v) => setPMax(digits(v))} keyboardType="number-pad" placeholder="Sınırsız" /></View>
                 </View>
                 <Field label="En az m²" value={m2} onChangeText={(v) => setM2(digits(v))} keyboardType="number-pad" placeholder="Fark etmez" />
+                <View style={s.two}>
+                  <View style={{ flex: 1 }}><Field label="Ada" value={ada} onChangeText={setAda} placeholder="Örn. 1234" /></View>
+                  <View style={{ flex: 1 }}><Field label="Parsel" value={parsel} onChangeText={setParsel} placeholder="Örn. 5" /></View>
+                </View>
                 <Chips label="Durum" options={LISTING_STATUS} value={status as never} onChange={setStatus} allowEmpty />
                 <Chips label="Sıralama" options={SORTS} value={sort} onChange={(v) => setSort(v || 'yeni')} labels={SORT_LABELS} />
                 {nFilters > 0 && (
@@ -92,9 +118,19 @@ export default function Portfolio() {
                 )}
               </View>
             )}
+            {view === 'harita' && (
+              <View style={{ marginTop: 12 }}>
+                <TileMap pins={pins} height={420} onPinPress={setPicked} fitKey={pins.map((p) => p.id).join(',')} />
+                <Text style={[ui.meta, { marginTop: 8 }]}>
+                  {pins.length ? `${pins.length} ilan haritada.` : 'Bu ilanların hiçbirinin konumu yok.'}
+                  {noPos > 0 ? ` ${noPos} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.` : ''}
+                  {pins.length && !pickedListing ? ' Ayrıntı için iğneye dokunun.' : ''}
+                </Text>
+              </View>
+            )}
           </View>
         }
-        ListEmptyComponent={<Empty text={state.listings.length ? 'Bu filtrelere uyan ilan yok.' : 'Henüz portföy yok. Sağ üstteki + ile ekleyin.'} />}
+        ListEmptyComponent={view === 'harita' ? null : <Empty text={state.listings.length ? 'Bu filtrelere uyan ilan yok.' : 'Henüz portföy yok. Sağ üstteki + ile ekleyin.'} />}
       />
     </View>
   );

@@ -12,7 +12,7 @@ const INK = '#1b1a18';
 const MUTED = '#666666';
 const LINE = '#e3e0da';
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     if (!src) return resolve(null);
     const img = new Image();
@@ -44,7 +44,7 @@ function drawCover(c: CanvasRenderingContext2D, img: HTMLImageElement, x: number
   c.restore();
 }
 
-function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
+export function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
   const out: string[] = [];
   for (const para of text.split(/\r?\n/)) {
     const words = para.split(/\s+/).filter(Boolean);

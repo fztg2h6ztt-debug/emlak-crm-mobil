@@ -28,6 +28,7 @@ export function listingToRow(l: Listing): Row {
     commission_paid: !!l.commissionPaid, auth_until: nul(l.authUntil),
     sahibinden: (l.sahibinden ?? '').trim(),
     offers: cleanOffers(l.offers), report_sent: nul(l.reportSent), network: !!l.network,
+    ada: (l.ada ?? '').trim(), parsel: (l.parsel ?? '').trim(), ...coords(l.lat, l.lng),
   };
 }
 export function rowToListing(r: Row): Listing {
@@ -42,7 +43,19 @@ export function rowToListing(r: Row): Listing {
     offers: cleanOffers(r.offers).length ? cleanOffers(r.offers) : undefined,
     reportSent: opt(r.report_sent),
     network: r.network ? true : undefined,
+    ada: opt(r.ada),
+    parsel: opt(r.parsel),
+    ...(() => {
+      const c = coords(num(r.lat), num(r.lng));
+      return c.lat == null ? {} : { lat: c.lat, lng: c.lng! };
+    })(),
   };
+}
+
+/** Konum ya tam ve geçerli ya da hiç yok; yarım ya da bozuk koordinat yazılmaz. */
+export function coords(lat: number | undefined, lng: number | undefined): { lat: number | null; lng: number | null } {
+  const ok = typeof lat === 'number' && typeof lng === 'number' && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  return ok ? { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 } : { lat: null, lng: null };
 }
 
 /** Teklifleri güvenli biçime getirir: bozuk kayıtlar atılır, en yenisi önce, en çok OFFER_MAX. */

@@ -2,7 +2,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName =
   | 'dash' | 'home' | 'users' | 'cal' | 'check' | 'link' | 'gear' | 'back' | 'plus' | 'close'
-  | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron' | 'star' | 'bell' | 'chart';
+  | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron' | 'star' | 'bell' | 'chart'
+  | 'map' | 'calc' | 'doc' | 'pin';
 
 export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const c = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -62,6 +63,20 @@ export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { 
       {name === 'star' && <Path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" {...c} />}
       {name === 'bell' && <Path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0" {...c} />}
       {name === 'chart' && <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" {...c} />}
+      {name === 'map' && <Path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" {...c} />}
+      {name === 'calc' && (
+        <>
+          <Rect x={5} y={3} width={14} height={18} rx={2} {...c} />
+          <Path d="M8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16v0" {...c} />
+        </>
+      )}
+      {name === 'doc' && <Path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" {...c} />}
+      {name === 'pin' && (
+        <>
+          <Path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z" {...c} />
+          <Circle cx={12} cy={9} r={2.5} {...c} />
+        </>
+      )}
       {name === 'camera' && (
         <>
           <Path d="M3 8h4l2-3h6l2 3h4v12H3z" {...c} />

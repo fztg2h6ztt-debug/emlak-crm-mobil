@@ -44,6 +44,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="musteriler" options={tab('Müşteriler', 'users')} />
       <Tabs.Screen name="takvim" options={tab('Takvim', 'cal', todayAppts)} />
       <Tabs.Screen name="gorevler" options={tab('Görevler', 'check', lateTasks)} />
+      <Tabs.Screen name="sozlesmeler" options={tab('Sözleşmeler', 'doc')} />
       {/* Ofis ağı: demo sürümde gizli (orada ofis hesabı yok). */}
       <Tabs.Screen name="ag" options={BRAND.demo ? { href: null } : tab('Ağ', 'link')} />
     </Tabs>

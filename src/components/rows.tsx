@@ -59,6 +59,14 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
           <Text style={ui.meta} numberOfLines={2}>{[showDate ? fdate(a.date) : '', l?.title, a.note].filter(Boolean).join(' — ')}</Text>
         ) : null}
       </Pressable>
+      {a.kind === 'Yer gösterme' && l ? (
+        <IconButton
+          name="doc"
+          label="Yer gösterme belgesi"
+          color={a.done ? colors.ink : colors.muted}
+          onPress={() => router.push({ pathname: '/belge', params: { kind: 'gosterme', listingId: l.id, clientId: a.clientId, day: a.date, time: a.time } })}
+        />
+      ) : null}
       <IconButton name="check" label={a.done ? 'Geri al' : 'Tamamlandı'} color={a.done ? colors.ok : colors.muted} onPress={() => dispatch({ type: 'toggleAppt', id: a.id })} />
     </View>
   );

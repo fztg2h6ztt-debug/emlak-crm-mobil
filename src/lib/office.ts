@@ -46,7 +46,12 @@ export interface ListingFilter {
   priceMin?: number;
   priceMax?: number;
   m2Min?: number;
+  ada?: string;
+  parsel?: string;
 }
+
+/** Ada ve parsel karşılaştırması: boşluk ve baştaki sıfırlar önemsenmez ("0123" ile "123" aynı). */
+const norm = (v: string | undefined) => lower((v ?? '').replace(/\s+/g, '')).replace(/^0+(?=\d)/, '');
 
 /** Portföy filtresi. Metrekare için net yoksa brüt kullanılır. */
 export function filterListings(listings: Listing[], f: ListingFilter): Listing[] {
@@ -62,6 +67,8 @@ export function filterListings(listings: Listing[], f: ListingFilter): Listing[]
       (!f.priceMin || l.price >= f.priceMin) &&
       (!f.priceMax || l.price <= f.priceMax) &&
       (!f.m2Min || (m2 != null && m2 >= f.m2Min)) &&
+      (!f.ada?.trim() || norm(l.ada) === norm(f.ada)) &&
+      (!f.parsel?.trim() || norm(l.parsel) === norm(f.parsel)) &&
       (!k || lower([l.title, l.hood, l.district, l.city, l.owner].join(' ')).includes(k))
     );
   });

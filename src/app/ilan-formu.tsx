@@ -12,6 +12,8 @@ import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
 import { sahibindenLink } from '../lib/share';
 import { FxLine } from '../components/Fx';
+import { LocationPicker } from '../components/LocationPicker';
+import { geocodeQuery, listingPos } from '../lib/geo';
 import { PremiumLock } from '../components/Premium';
 import { FREE_LIMITS, canAdd, listingNeedsSlot, usage } from '../lib/plan';
 import { useStore } from '../state/Store';
@@ -103,6 +105,8 @@ export default function ListingForm() {
         ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photos: list, photo: list[0] ?? '',
         authUntil: authUntil || undefined,
         sahibinden: f.sahibinden?.trim() || undefined,
+        ada: f.ada?.trim() || undefined,
+        parsel: f.parsel?.trim() || undefined,
         closedAt: closed ? closeDay || undefined : undefined,
         closedPrice: closed ? num(closedPrice) ?? p : undefined,
         buyerId: closed ? f.buyerId || undefined : undefined,
@@ -201,6 +205,11 @@ export default function ListingForm() {
       <Field label="Şehir" value={f.city} onChangeText={(v) => set('city', v)} placeholder="İstanbul" autoCapitalize="words" />
       <SearchSelect label="İlçe" options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin ya da yazın" allowCustom />
       <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
+      <View style={s.two}>
+        <View style={{ flex: 1 }}><Field label="Ada" value={f.ada ?? ''} onChangeText={(v) => set('ada', v)} placeholder="Tapudaki ada no" maxLength={20} /></View>
+        <View style={{ flex: 1 }}><Field label="Parsel" value={f.parsel ?? ''} onChangeText={(v) => set('parsel', v)} placeholder="Parsel no" maxLength={20} /></View>
+      </View>
+      <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} query={geocodeQuery(f)} />
       <Field label="Mal sahibi" value={f.owner} onChangeText={(v) => set('owner', v)} />
       <Field label="Mal sahibi telefonu" value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
       <Field label="Yetki belgesi bitişi" value={auth} onChangeText={setAuth} placeholder="GG.AA.YYYY" keyboardType="numbers-and-punctuation" maxLength={10} />

@@ -70,6 +70,12 @@ export interface Listing {
   reportSent?: string;
   /** Ofisler arası portföy ağında paylaşılıyor mu. */
   network?: boolean;
+  /** Tapu kaydındaki ada ve parsel numarası. */
+  ada?: string;
+  parsel?: string;
+  /** Haritadaki konum (WGS84). */
+  lat?: number;
+  lng?: number;
 }
 
 export interface Offer {
