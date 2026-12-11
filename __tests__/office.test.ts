@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import type { Appointment, Client, Listing } from '../src/data/types';
 import { apptReminderText, clientsCsv, filterListings, followUps, shownListings, toCsv, withUsed } from '../src/lib/office';
-import { listingShareText } from '../src/lib/share';
+import { listingShareText, sahibindenSearch, sbSlug } from '../src/lib/share';
 
 const listing = (o: Partial<Listing> = {}): Listing => ({
   id: 'l1', title: 'Moda 3+1', deal: 'Satılık', type: 'Daire', price: 10_000_000, rooms: '3+1', floor: '2', heat: 'Kombi', city: 'İstanbul',
@@ -209,5 +209,39 @@ describe('görüşme notları', () => {
     const c = { ...client, notes: [{ id: 'n1', date: '2026-12-11', kind: 'Telefon', text: 'Aradım', by: 'Salih' }] };
     expect(rowToClient(clientToRow(c))).toEqual({ ...c, currency: 'TRY' });
     expect(rowToClient(clientToRow(client)).notes).toBeUndefined();
+  });
+});
+
+describe('sahibindenSearch', () => {
+  const base = { kind: 'Alıcı' as const, type: '', rooms: '', district: '', currency: 'TRY' as const };
+  it('alıcı için satılık daire, ilçe, oda ve bütçeyle adres kurar', () => {
+    const r = sahibindenSearch({ ...base, type: 'Daire', rooms: '2+1', district: 'Kadıköy', budMin: 3000000, budMax: 5000000 })!;
+    expect(r.url).toBe('https://www.sahibinden.com/satilik-daire/istanbul-kadikoy?a20=38470&price_min=3000000&price_max=5000000');
+    expect(r.skipped).toEqual([]);
+  });
+  it('kiracı için kiralık arar, Türkçe harfleri sadeleştirir', () => {
+    const r = sahibindenSearch({ ...base, kind: 'Kiracı', type: 'Daire', rooms: '3+1', district: 'Küçükçekmece', budMax: 40000 })!;
+    expect(r.url).toBe('https://www.sahibinden.com/kiralik-daire/istanbul-kucukcekmece?a20=38474&price_max=40000');
+  });
+  it('tip ve ilçe yoksa tüm satılık konutta İstanbul geneli arar', () => {
+    expect(sahibindenSearch(base)!.url).toBe('https://www.sahibinden.com/satilik/istanbul');
+  });
+  it('dolar ve euro bütçeyi para birimiyle, diğerlerini atlar', () => {
+    expect(sahibindenSearch({ ...base, budMax: 300000, currency: 'USD' })!.url).toBe('https://www.sahibinden.com/satilik/istanbul?price_max=300000&price_currency=2');
+    const g = sahibindenSearch({ ...base, budMax: 300000, currency: 'GBP' })!;
+    expect(g.url).toBe('https://www.sahibinden.com/satilik/istanbul');
+    expect(g.skipped.length).toBe(1);
+  });
+  it('arsa ve işyerinde oda süzgeci koymaz', () => {
+    const r = sahibindenSearch({ ...base, type: 'Arsa', rooms: '2+1', district: 'Şile' })!;
+    expect(r.url).toBe('https://www.sahibinden.com/satilik-arsa/istanbul-sile');
+    expect(r.skipped).toEqual(['oda 2+1']);
+  });
+  it('satıcı ve ev sahibi için düğme yok', () => {
+    expect(sahibindenSearch({ ...base, kind: 'Satıcı' })).toBeNull();
+    expect(sahibindenSearch({ ...base, kind: 'Ev sahibi' })).toBeNull();
+  });
+  it('ilçe adlarını sahibinden biçimine çevirir', () => {
+    expect(['Şişli', 'Üsküdar', 'Eyüpsultan', 'Beyoğlu', 'Çatalca', 'Ataşehir'].map(sbSlug)).toEqual(['sisli', 'uskudar', 'eyupsultan', 'beyoglu', 'catalca', 'atasehir']);
   });
 });

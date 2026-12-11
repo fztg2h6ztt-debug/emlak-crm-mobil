@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { call, whatsapp } from '../../components/contact';
 import { ClientNotes } from '../../components/ClientNotes';
@@ -8,7 +8,7 @@ import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, 
 import { budget, fdate, today } from '../../lib/format';
 import { matchesForClient } from '../../lib/match';
 import { shownListings } from '../../lib/office';
-import { listingShareText } from '../../lib/share';
+import { listingShareText, sahibindenSearch } from '../../lib/share';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 
@@ -19,6 +19,7 @@ export default function ClientDetail() {
   if (!c) return <Screen title="Müşteri bulunamadı" back><Empty text="Bu kayıt silinmiş olabilir." /></Screen>;
 
   const matches = matchesForClient(c, state.listings);
+  const sb = sahibindenSearch(c);
   const shown = shownListings(c.id, state.appts);
   const shownOn = new Map(shown.map((x) => [x.listingId, x.date]));
   const sendTo = (listingId: string) => {
@@ -98,6 +99,16 @@ export default function ClientDetail() {
               <Empty text="Uygun ilan yok. Kriterleri genişletmeyi önerin." />
             )}
           </Card>
+          {sb ? (
+            <Card style={{ marginTop: 10 }}>
+              <Text style={ui.meta}>sahibinden'de bu isteklerle ara</Text>
+              <Text style={[ui.bold, { fontSize: 15, marginTop: 4 }]}>{sb.used.join(' · ')}</Text>
+              {sb.skipped.length ? <Text style={[ui.meta, { marginTop: 4 }]}>Aramaya konamadı: {sb.skipped.join(', ')}</Text> : null}
+              <View style={s.row}>
+                <Button small label="sahibinden'de ara" icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url)} />
+              </View>
+            </Card>
+          ) : null}
         </Section>
       )}
 

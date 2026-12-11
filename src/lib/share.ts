@@ -1,5 +1,5 @@
-import type { Listing, Office } from '../data/types';
-import { money } from './format';
+import type { Client, Listing, Office } from '../data/types';
+import { budget, money } from './format';
 
 export function listingShareText(l: Listing, o: Office): string {
   const lines = [
@@ -66,4 +66,94 @@ export function sahibindenLink(raw?: string): { url?: string; no?: string } {
   const path = (m[2] ?? '/').split('#')[0];
   const no = path.match(/(\d{6,12})(?:\/detay)?\/?(?:\?.*)?$/)?.[1];
   return { url: `https://${m[1].toLowerCase()}${path}`, no };
+}
+
+/** sahibinden kategori yolları; satılık ve kiralık için ayrı. */
+const SB_CATEGORY: Record<'Satılık' | 'Kiralık', Record<string, string>> = {
+  Satılık: {
+    Daire: 'satilik-daire',
+    Villa: 'satilik-villa',
+    'Müstakil ev': 'satilik-mustakil-ev',
+    Rezidans: 'satilik-rezidans',
+    Arsa: 'satilik-arsa',
+    İşyeri: 'satilik-is-yeri',
+    Dükkan: 'satilik-is-yeri-dukkan-magaza',
+  },
+  Kiralık: {
+    Daire: 'kiralik-daire',
+    'Müstakil ev': 'kiralik-mustakil-ev',
+    // Kiralık villa ve rezidans için ayrı yol doğrulanamadı; tüm kiralık konutta aranır.
+    Villa: 'kiralik',
+    Rezidans: 'kiralik',
+    Arsa: 'kiralik-arsa',
+    İşyeri: 'kiralik-is-yeri',
+    Dükkan: 'kiralik-is-yeri-dukkan-magaza',
+  },
+};
+
+/** sahibinden'in oda sayısı süzgeci (a20) değerleri. */
+const SB_ROOMS: Record<string, string> = {
+  '1+0': '38472',
+  '1+1': '38473',
+  '2+1': '38470',
+  '3+1': '38474',
+  '4+1': '38471',
+  '5+1': '38475',
+  '6+': '38477',
+};
+
+/** sahibinden fiyat para birimi (price_currency); diğerlerinde fiyat süzgeci konmaz. */
+const SB_CURRENCY: Record<string, string> = { TRY: '1', USD: '2', EUR: '3' };
+
+const KONUT = ['Daire', 'Villa', 'Müstakil ev', 'Rezidans'];
+
+/** "Küçükçekmece" -> "kucukcekmece" */
+export function sbSlug(s: string): string {
+  const map: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', i: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+  return s
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıiöşüâîû]/g, (ch) => map[ch] ?? ch)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export interface SbSearch {
+  url: string;
+  /** Aramaya giren istekler, kullanıcıya gösterilir. */
+  used: string[];
+  /** Aramaya konamayan istekler. */
+  skipped: string[];
+}
+
+/**
+ * Müşterinin isteklerinden sahibinden.com arama adresi. Yalnızca alıcı ve kiracı için.
+ * Sayfa kullanıcının kendi tarayıcısında açılır; sahibinden'den veri çekilmez.
+ * İlçeler İstanbul'dur (müşteri formundaki liste).
+ */
+export function sahibindenSearch(c: Pick<Client, 'kind' | 'type' | 'rooms' | 'district' | 'budMin' | 'budMax' | 'currency'>): SbSearch | null {
+  const deal = c.kind === 'Alıcı' ? 'Satılık' : c.kind === 'Kiracı' ? 'Kiralık' : null;
+  if (!deal) return null;
+  const used: string[] = [];
+  const skipped: string[] = [];
+  const cat = (c.type && SB_CATEGORY[deal][c.type]) || (deal === 'Satılık' ? 'satilik' : 'kiralik');
+  used.push(`${deal} ${c.type ? c.type.toLocaleLowerCase('tr') : 'konut'}`);
+  const place = c.district ? `istanbul-${sbSlug(c.district)}` : 'istanbul';
+  used.push(c.district ? `İstanbul, ${c.district}` : 'İstanbul');
+  const q: string[] = [];
+  if (c.rooms) {
+    if (SB_ROOMS[c.rooms] && (!c.type || KONUT.includes(c.type))) {
+      q.push(`a20=${SB_ROOMS[c.rooms]}`);
+      used.push(c.rooms === '6+' ? '6+1' : c.rooms);
+    } else skipped.push(`oda ${c.rooms}`);
+  }
+  if (c.budMin || c.budMax) {
+    const cur = SB_CURRENCY[c.currency || 'TRY'];
+    if (cur) {
+      if (c.budMin) q.push(`price_min=${Math.round(c.budMin)}`);
+      if (c.budMax) q.push(`price_max=${Math.round(c.budMax)}`);
+      if (cur !== '1') q.push(`price_currency=${cur}`);
+      used.push(c.budMax ? budget(c.budMin, c.budMax, c.currency) : `${money(c.budMin!, c.currency)} üstü`);
+    } else skipped.push('bütçe (sahibinden bu para biriminde süzmüyor)');
+  }
+  return { url: `https://www.sahibinden.com/${cat}/${place}${q.length ? '?' + q.join('&') : ''}`, used, skipped };
 }
