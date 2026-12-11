@@ -124,13 +124,13 @@ export default function Portfolio() {
                 <Text style={[ui.meta, { marginTop: 8 }]}>
                   {pins.length ? `${pins.length} ilan haritada.` : 'Bu ilanların hiçbirinin konumu yok.'}
                   {noPos > 0 ? ` ${noPos} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.` : ''}
-                  {pins.length && !pickedListing ? ' Ayrıntı için iğneye dokunun.' : ''}
+                  {pins.length > 0 && !pickedListing ? ' Ayrıntı için iğneye dokunun.' : ''}
                 </Text>
               </View>
             )}
           </View>
         }
-        ListEmptyComponent={view === 'harita' ? null : <Empty text={state.listings.length ? 'Bu filtrelere uyan ilan yok.' : 'Henüz portföy yok. Sağ üstteki + ile ekleyin.'} />}
+        ListEmptyComponent={view === 'harita' ? undefined : <Empty text={state.listings.length ? 'Bu filtrelere uyan ilan yok.' : 'Henüz portföy yok. Sağ üstteki + ile ekleyin.'} />}
       />
     </View>
   );

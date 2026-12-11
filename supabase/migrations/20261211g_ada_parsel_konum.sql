@@ -1,4 +1,4 @@
--- HENÜZ UYGULANMADI: Salih'in onayından sonra uygulanacak.
+-- UYGULANDI: 2026-12-11, Salih'in onayıyla canlı veritabanına (emlak-crm).
 -- İlana tapu ada/parsel numarası ve harita konumu. Mevcut kayıtlara dokunmaz, hiçbir şey silmez.
 -- Ofisler arası portföy ağı (network_listings) sütunları tek tek seçtiği için bu bilgiler diğer ofislere açılmaz.
 alter table public.listings
