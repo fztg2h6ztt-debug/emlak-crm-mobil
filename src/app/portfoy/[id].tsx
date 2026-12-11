@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { call, shareText, whatsapp } from '../../components/contact';
+import { call, openPresentation, shareText, whatsapp } from '../../components/contact';
+import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
@@ -10,13 +11,18 @@ import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office
 import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
+import { dealText } from '../../lib/deals';
+import { presentationHtml } from '../../lib/presentation';
+import { useAlerts } from '../../state/alerts';
 import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, dispatch } = useStore();
+  const { state, dispatch, plan, logoUrl } = useStore();
+  const premium = plan === 'premium';
+  const { deals } = useAlerts();
   const l = state.listings.find((x) => x.id === id);
   if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
 
@@ -171,6 +177,24 @@ export default function ListingDetail() {
           </Card>
         </Section>
       )}
+
+      <Section title="Logolu sunum">
+        {premium ? (
+          <Card>
+            {deals.get(l.id) ? (
+              <Text style={[ui.bold, { color: colors.ok, marginBottom: 6 }]}>
+                Fırsat portföy: {dealText(deals.get(l.id)!)} ({deals.get(l.id)!.peers} benzer ilana göre)
+              </Text>
+            ) : null}
+            <Text style={[ui.meta, { marginBottom: 10 }]}>
+              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle bir sayfa açılır; oradan PDF olarak kaydedip müşteriye gönderin.' : 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
+            </Text>
+            <Button label="Sunumu aç (PDF)" icon="share" onPress={() => openPresentation(presentationHtml(l, state.office, logoUrl), text)} />
+          </Card>
+        ) : (
+          <PremiumLock title="Portföyü logolu PDF sunum olarak gönderin" text="Ofis logonuz ve fotoğraflarla tek sayfalık sunum Premium'da." />
+        )}
+      </Section>
 
       <Section title="İlan metni">
         <Card>

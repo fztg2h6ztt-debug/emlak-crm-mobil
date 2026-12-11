@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { CrmState } from '../data/types';
+import { planOf, type Plan } from '../lib/plan';
 import { fromRow, logToRow, rowToLog, toRow, type Row } from '../lib/rows';
 import type { Ops } from './sync';
 
@@ -12,6 +13,9 @@ export interface Me {
   role: 'owner' | 'agent';
   name: string;
   joinCode: string;
+  /** Ofisin planı; plan sütunu henüz yoksa ücretsiz. */
+  plan: Plan;
+  planUntil?: string;
 }
 
 export interface Member {
@@ -25,12 +29,14 @@ const fail = (error: unknown) => {
 };
 
 export async function loadMembership(sb: SupabaseClient, userId: string, email: string): Promise<{ me: Me; officeName: string; officeTel: string } | null> {
-  const { data, error } = await sb.from('members').select('office_id, name, role, offices(name, tel, join_code)').eq('user_id', userId).maybeSingle();
+  // offices(*): plan sütunları veritabanına eklenmeden önce de sorgu bozulmasın diye tüm sütunlar.
+  const { data, error } = await sb.from('members').select('office_id, name, role, offices(*)').eq('user_id', userId).maybeSingle();
   fail(error);
   if (!data) return null;
-  const o = (Array.isArray(data.offices) ? data.offices[0] : data.offices) as { name: string; tel: string; join_code: string } | null;
+  const o = (Array.isArray(data.offices) ? data.offices[0] : data.offices) as { name: string; tel: string; join_code: string; plan?: string; plan_until?: string } | null;
+  const p = planOf(o);
   return {
-    me: { userId, email, officeId: String(data.office_id), role: data.role as Me['role'], name: String(data.name ?? ''), joinCode: o?.join_code ?? '' },
+    me: { userId, email, officeId: String(data.office_id), role: data.role as Me['role'], name: String(data.name ?? ''), joinCode: o?.join_code ?? '', plan: p.plan, ...(p.until ? { planUntil: p.until } : {}) },
     officeName: o?.name ?? '',
     officeTel: o?.tel ?? '',
   };
@@ -102,4 +108,32 @@ export async function uploadPhoto(sb: SupabaseClient, officeId: string, listingI
   const { error } = await sb.storage.from('photos').upload(path, body, { contentType: mime, upsert: true });
   fail(error);
   return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+
+const LOGO = '_logo';
+
+/** Ofis logosunun adresi; yoksa boş. Önbellek yenilensin diye sonuna değişiklik zamanı eklenir. */
+export async function loadLogo(sb: SupabaseClient, officeId: string): Promise<string> {
+  const { data, error } = await sb.storage.from('photos').list(officeId, { search: LOGO, limit: 5 });
+  if (error) return '';
+  const f = (data ?? []).find((x) => x.name === LOGO);
+  if (!f) return '';
+  const v = (f as { updated_at?: string }).updated_at ?? '';
+  return sb.storage.from('photos').getPublicUrl(`${officeId}/${LOGO}`).data.publicUrl + (v ? `?v=${encodeURIComponent(v)}` : '');
+}
+
+/** Logoyu ofisin klasörüne yükler. Üzerine yazma izni olmadığı için önce eskisi silinir. */
+export async function uploadLogo(sb: SupabaseClient, officeId: string, uri: string, mime = 'image/png'): Promise<string> {
+  const body = await (await fetch(uri)).arrayBuffer();
+  if (body.byteLength > 2_000_000) throw new Error('Logo en çok 2 MB olabilir.');
+  const path = `${officeId}/${LOGO}`;
+  await sb.storage.from('photos').remove([path]);
+  const { error } = await sb.storage.from('photos').upload(path, body, { contentType: mime });
+  fail(error);
+  return loadLogo(sb, officeId);
+}
+
+export async function removeLogo(sb: SupabaseClient, officeId: string): Promise<void> {
+  const { error } = await sb.storage.from('photos').remove([`${officeId}/${LOGO}`]);
+  fail(error);
 }

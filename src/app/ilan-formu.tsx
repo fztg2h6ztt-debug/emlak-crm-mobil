@@ -12,6 +12,8 @@ import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
 import { sahibindenLink } from '../lib/share';
 import { FxLine } from '../components/Fx';
+import { PremiumLock } from '../components/Premium';
+import { FREE_LIMITS, canAdd, listingNeedsSlot, usage } from '../lib/plan';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -23,7 +25,7 @@ const str = (n?: number) => (n == null ? '' : String(n));
 
 export default function ListingForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, dispatch, cloud, uploadPhoto } = useStore();
+  const { state, dispatch, cloud, uploadPhoto, plan } = useStore();
   const existing = id ? state.listings.find((l) => l.id === id) : undefined;
   const [f, setF] = useState<Listing>(
     existing ?? {
@@ -69,6 +71,8 @@ export default function ListingForm() {
     if (!f.title.trim()) return setError('İlan başlığı gerekli.');
     if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
     if (!p) return setError('Fiyat gerekli.');
+    if (listingNeedsSlot(existing, f) && !canAdd('listing', plan, usage(state.listings, state.clients)))
+      return setError(`Ücretsiz sürümde en çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin veya Premium'a geçin.`);
     const authUntil = auth.trim() ? fromDmy(auth) : '';
     if (f.sahibinden?.trim() && !sahibindenLink(f.sahibinden).url && !sahibindenLink(f.sahibinden).no)
       return setError('sahibinden alanına ilanın sahibinden.com bağlantısını ya da ilan numarasını yazın.');
@@ -126,6 +130,11 @@ export default function ListingForm() {
         </>
       }
     >
+      {!existing && !canAdd('listing', plan, usage(state.listings, state.clients)) ? (
+        <View style={{ marginBottom: 14 }}>
+          <PremiumLock title={`${FREE_LIMITS.listings} aktif portföy sınırına ulaştınız`} text="Sınırsız portföy için Premium'a geçin. Satılan ya da pasife alınan ilanlar sayılmaz." />
+        </View>
+      ) : null}
       <Text style={ui.label}>Fotoğraflar ({photos.length}/{PHOTO_MAX})</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }} style={{ marginBottom: 14 }}>
         {photos.map((u, i) => (

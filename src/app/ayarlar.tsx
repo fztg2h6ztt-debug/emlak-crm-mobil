@@ -1,18 +1,39 @@
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { Image, Linking, Platform, Text, View } from 'react-native';
 
 import { BRAND } from '../brand';
 import { shareText } from '../components/contact';
+import { PremiumLock, PremiumTag } from '../components/Premium';
 import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
 import { PRIVACY_URL } from '../config';
 import { today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
+import { FREE_LIMITS, canInvite, usage } from '../lib/plan';
 import { useRates } from '../state/fx';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
 export default function Settings() {
-  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount } = useStore();
+  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount, plan, logoUrl, setLogo, clearLogo } = useStore();
+  const [logoMsg, setLogoMsg] = useState('');
+  const [logoBusy, setLogoBusy] = useState(false);
+  const used = usage(state.listings, state.clients);
+  const pickLogo = async () => {
+    setLogoMsg('');
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (r.canceled || !r.assets[0]) return;
+    setLogoBusy(true);
+    try {
+      await setLogo(r.assets[0].uri, r.assets[0].mimeType ?? undefined);
+      setLogoMsg('Logo kaydedildi.');
+    } catch (e) {
+      setLogoMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLogoBusy(false);
+    }
+  };
   const rates = useRates();
   const [office, setOffice] = useState(state.office);
   const [saved, setSaved] = useState(false);
@@ -78,9 +99,41 @@ export default function Settings() {
         <Button label={saved ? 'Kaydedildi' : 'Kaydet'} kind="primary" onPress={saveOffice} disabled={saved} />
       </Card>
 
+      {!BRAND.demo && (
+        <Section title="Üyelik">
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <Text style={[ui.bold, { fontSize: 16 }]}>{plan === 'premium' ? 'Premium' : 'Ücretsiz sürüm'}</Text>
+              {plan === 'premium' ? <PremiumTag /> : null}
+            </View>
+            <Text style={[ui.meta, { marginBottom: 12 }]}>
+              {plan === 'premium'
+                ? `Sınırsız kayıt, fırsat bildirimleri, ekip, logolu sunum ve raporlar açık.${me?.planUntil ? ` Bitiş: ${me.planUntil.slice(0, 10)}.` : ''}`
+                : `${used.listings}/${FREE_LIMITS.listings} aktif portföy, ${used.clients}/${FREE_LIMITS.clients} müşteri kullanılıyor.`}
+            </Text>
+            <Button small label={plan === 'premium' ? 'Üyelik ayrıntıları' : "Premium'a geç"} kind={plan === 'premium' ? undefined : 'primary'} icon="star" onPress={() => router.push('/premium')} />
+            {cloud && owner && plan === 'premium' && (
+              <>
+                <View style={[ui.sep, { marginVertical: 14 }]} />
+                <Text style={[ui.bold, { fontSize: 16, marginBottom: 4 }]}>Ofis logosu</Text>
+                <Text style={[ui.meta, { marginBottom: 10 }]}>Logolu portföy sunumunun üst köşesinde görünür. PNG ya da JPG, en çok 2 MB.</Text>
+                {logoUrl ? <Image source={{ uri: logoUrl }} style={s.logo} resizeMode="contain" accessibilityLabel="Ofis logosu" /> : null}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button small label={logoBusy ? 'Yükleniyor…' : logoUrl ? 'Logoyu değiştir' : 'Logo yükle'} style={{ flex: 1 }} onPress={pickLogo} disabled={logoBusy} />
+                  {logoUrl ? <Button small label="Kaldır" kind="danger" style={{ flex: 1 }} onPress={() => confirmDelete('Ofis logosu kaldırılacak.', () => { clearLogo().catch((e) => setLogoMsg(String(e))); }, 'Kaldır')} /> : null}
+                </View>
+                {logoMsg ? <Text style={[ui.meta, { marginTop: 8 }]}>{logoMsg}</Text> : null}
+              </>
+            )}
+          </Card>
+        </Section>
+      )}
+
       {cloud && me && (
         <Section title="Ofis ve ekip">
           <Card>
+            {canInvite(plan) ? (
+              <>
             <Text style={ui.meta}>Davet kodu</Text>
             <Text style={s.code} selectable>{me.joinCode}</Text>
             <Text style={[ui.meta, { marginBottom: 12 }]}>Danışmanlarınız uygulamada hesap açıp bu kodla ofise katılır.</Text>
@@ -95,6 +148,10 @@ export default function Settings() {
                 />
               )}
             </View>
+              </>
+            ) : (
+              <PremiumLock compact title="Ekibinizi ekleyin" text="Ücretsiz sürüm tek danışman içindir. Davet koduyla danışman eklemek ve görev atamak için Premium'a geçin." />
+            )}
             <View style={[ui.sep, { marginVertical: 14 }]} />
             <Text style={[ui.bold, { fontSize: 16, marginBottom: 4 }]}>Ekip ({members.length})</Text>
             {members.map((m) => (
@@ -175,5 +232,6 @@ function exportCsv(name: string, csv: string) {
 
 const s = {
   code: { fontFamily: fonts.heavy, fontSize: 36, letterSpacing: 6, color: colors.ink, marginVertical: 4 },
+  logo: { width: 160, height: 64, marginBottom: 10, alignSelf: 'flex-start' as const },
   member: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, minHeight: 44 },
 };

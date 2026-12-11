@@ -2,7 +2,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName =
   | 'dash' | 'home' | 'users' | 'cal' | 'check' | 'link' | 'gear' | 'back' | 'plus' | 'close'
-  | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron';
+  | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron' | 'star' | 'bell' | 'chart';
 
 export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const c = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -59,6 +59,9 @@ export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { 
           <Path d="M20 20l-4-4" {...c} />
         </>
       )}
+      {name === 'star' && <Path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" {...c} />}
+      {name === 'bell' && <Path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0" {...c} />}
+      {name === 'chart' && <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" {...c} />}
       {name === 'camera' && (
         <>
           <Path d="M3 8h4l2-3h6l2 3h4v12H3z" {...c} />

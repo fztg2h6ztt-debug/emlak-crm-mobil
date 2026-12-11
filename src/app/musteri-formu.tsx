@@ -6,6 +6,8 @@ import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } f
 import { CURRENCIES, CURRENCY_LABELS, CLIENT_HEAT, CLIENT_KINDS, DISTRICTS, LISTING_TYPES, ROOMS, type Client } from '../data/types';
 import { budget, curSymbol, today, uid } from '../lib/format';
 import { withUsed } from '../lib/office';
+import { PremiumLock } from '../components/Premium';
+import { FREE_LIMITS, canAdd, usage } from '../lib/plan';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -16,7 +18,7 @@ const num = (s: string) => {
 
 export default function ClientForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, dispatch } = useStore();
+  const { state, dispatch, plan } = useStore();
   const existing = id ? state.clients.find((c) => c.id === id) : undefined;
   const [f, setF] = useState<Client>(
     existing ?? { id: uid(), name: '', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', currency: 'TRY', note: '', created: today(), last: today() },
@@ -26,8 +28,10 @@ export default function ClientForm() {
   const seeker = f.kind === 'Alıcı' || f.kind === 'Kiracı';
   const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
 
+  const full = !existing && !canAdd('client', plan, usage(state.listings, state.clients));
   const save = () => {
     if (!f.name.trim()) return setError('Ad soyad gerekli.');
+    if (full) return setError(`Ücretsiz sürümde en çok ${FREE_LIMITS.clients} müşteri kaydedilebilir. Sınırsız kayıt için Premium'a geçin.`);
     if (f.budMin && f.budMax && f.budMin > f.budMax) return setError('En az bütçe, en çok bütçeden büyük olamaz.');
     dispatch({ type: 'saveClient', client: { ...f, name: f.name.trim() } });
     router.back();
@@ -49,6 +53,11 @@ export default function ClientForm() {
         </>
       }
     >
+      {full ? (
+        <View style={{ marginBottom: 14 }}>
+          <PremiumLock title={`${FREE_LIMITS.clients} müşteri sınırına ulaştınız`} text="Sınırsız müşteri kaydı için Premium'a geçin." />
+        </View>
+      ) : null}
       <Field label="Ad soyad" value={f.name} onChangeText={(v) => set('name', v)} autoCapitalize="words" />
       <Field label="Telefon" value={f.tel} onChangeText={(v) => set('tel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
       <Chips label="Müşteri türü" options={CLIENT_KINDS} value={f.kind} onChange={(v) => v && set('kind', v)} />

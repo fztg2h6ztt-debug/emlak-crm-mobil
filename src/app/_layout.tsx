@@ -33,6 +33,9 @@ export default function RootLayout() {
                 <Stack.Screen name="musteri/[id]" />
                 <Stack.Screen name="eslesme" />
                 <Stack.Screen name="ayarlar" />
+                <Stack.Screen name="premium" />
+                <Stack.Screen name="firsatlar" />
+                <Stack.Screen name="raporlar" />
                 <Stack.Screen name="ilan-formu" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="musteri-formu" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="randevu" options={{ presentation: 'modal' }} />

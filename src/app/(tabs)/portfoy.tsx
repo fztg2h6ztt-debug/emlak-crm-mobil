@@ -8,6 +8,8 @@ import { ListingCard } from '../../components/rows';
 import { Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
 import { DEALS, DISTRICTS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
 import { filterListings, withUsed } from '../../lib/office';
+import { dealText } from '../../lib/deals';
+import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 
@@ -17,7 +19,8 @@ const SORTS = ['yeni', 'ucuz', 'pahali'] as const;
 const SORT_LABELS = { yeni: 'En yeni', ucuz: 'Fiyat artan', pahali: 'Fiyat azalan' };
 
 export default function Portfolio() {
-  const { state } = useStore();
+  const { state, plan } = useStore();
+  const { deals } = useAlerts();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const [deal, setDeal] = useState<string>('');
@@ -55,7 +58,7 @@ export default function Portfolio() {
       <FlatList
         data={list}
         keyExtractor={(l) => l.id}
-        renderItem={({ item }) => <ListingCard l={item} />}
+        renderItem={({ item }) => <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={

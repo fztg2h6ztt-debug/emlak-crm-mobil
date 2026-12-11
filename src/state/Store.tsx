@@ -10,7 +10,8 @@ import type { Appointment, Client, ClientNote, CrmState, Listing, LogEntry, Offi
 import { fdate, today, uid } from '../lib/format';
 import { cleanNotes, fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
 import { isNetworkError, supabase, trError } from '../lib/supabase';
-import { fetchAll, loadMembers, loadMembership, push, uploadPhoto, type Me, type Member } from './cloud';
+import { planOf, type Plan } from '../lib/plan';
+import { fetchAll, loadLogo, loadMembers, loadMembership, push, removeLogo, uploadLogo, uploadPhoto, type Me, type Member } from './cloud';
 import { diff, isEmpty, markSynced, snapshot, TABLES, type Synced } from './sync';
 
 export type Action =
@@ -25,6 +26,7 @@ export type Action =
   | { type: 'called'; id: string }
   | { type: 'addNote'; clientId: string; note: ClientNote }
   | { type: 'deleteNote'; clientId: string; noteId: string }
+  | { type: 'offerSent'; clientName: string; listingTitle: string }
   | { type: 'addTask'; text: string; due: string; to?: string; toName?: string }
   | { type: 'assignTask'; id: string; to?: string; toName?: string }
   | { type: 'toggleTask'; id: string }
@@ -118,6 +120,8 @@ export function reducer(s: CrmState, a: Action): CrmState {
       const notes = (c.notes ?? []).filter((n) => n.id !== a.noteId);
       return { ...s, clients: s.clients.map((x) => (x.id === c.id ? { ...x, notes: notes.length ? notes : undefined } : x)) };
     }
+    case 'offerSent':
+      return withLog(s, `Fırsat gönderildi: ${a.clientName} · ${a.listingTitle}`);
     case 'addTask':
       return withLog(
         { ...s, tasks: [...s.tasks, { id: uid(), text: a.text, due: a.due, done: false, ...(a.to ? { to: a.to } : {}) }] },
@@ -214,6 +218,12 @@ interface Ctx {
   /** Hesabı kalıcı olarak siler (mağazaların istediği uygulama içi silme). */
   deleteAccount: () => Promise<void>;
   uploadPhoto: (listingId: string, uri: string, mime?: string) => Promise<string>;
+  /** Ücretsiz ya da Premium. Firmaya özel deneme sürümünde her şey açık. */
+  plan: Plan;
+  /** Ofis logosu (sunumlarda); yoksa boş. */
+  logoUrl: string;
+  setLogo: (uri: string, mime?: string) => Promise<void>;
+  clearLogo: () => Promise<void>;
   retrySync: () => void;
   /** Açılışta sunucuya ulaşılamadıysa yeniden dener. */
   reconnect: () => void;
@@ -228,6 +238,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState('');
   const [localData, setLocalData] = useState<CrmState | null>(null);
   const [tick, setTick] = useState(0);
+  const [logoUrl, setLogoUrl] = useState('');
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -300,7 +311,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const name = String(r.name ?? ''), tel = String(r.tel ?? '');
       if (synced.current?.office) synced.current.office = { ...synced.current.office, name, tel };
       dispatch({ type: 'remoteOffice', name, tel });
-      setMe((m) => (m ? { ...m, joinCode: String(r.join_code ?? m.joinCode) } : m));
+      const pl = planOf(r);
+      setMe((m) => (m ? { ...m, joinCode: String(r.join_code ?? m.joinCode), plan: pl.plan, planUntil: pl.until } : m));
     });
     ch.subscribe();
     channel.current = ch;
@@ -357,6 +369,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       startRealtime(got.me.officeId);
       setStatus('ready');
+      loadLogo(supabase, got.me.officeId).then(setLogoUrl).catch(() => {});
     },
     [reload, startRealtime],
   );
@@ -543,6 +556,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return uploadPhoto(supabase, m.officeId, listingId, uri, mime);
   }, []);
 
+  const setLogo = useCallback(async (uri: string, mime?: string) => {
+    const m = meRef.current;
+    if (!supabase || !m) return;
+    setLogoUrl(await uploadLogo(supabase, m.officeId, uri, mime));
+  }, []);
+
+  const clearLogo = useCallback(async () => {
+    const m = meRef.current;
+    if (!supabase || !m) return;
+    await removeLogo(supabase, m.officeId);
+    setLogoUrl('');
+  }, []);
+
+  const plan: Plan = BRAND.demo ? 'premium' : (me?.plan ?? 'free');
+
   const retrySync = useCallback(() => setTick((x) => x + 1), []);
 
   const reconnect = useCallback(() => {
@@ -561,8 +589,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       state, dispatch, ready: status === 'ready', cloud: CLOUD, status, me, members, syncError, localData,
       createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, uploadPhoto: upload, retrySync, reconnect,
+      plan, logoUrl, setLogo, clearLogo,
     }),
-    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, upload, retrySync, reconnect],
+    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, upload, retrySync, reconnect, plan, logoUrl, setLogo, clearLogo],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

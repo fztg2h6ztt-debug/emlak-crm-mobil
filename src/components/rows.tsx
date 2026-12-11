@@ -15,7 +15,7 @@ import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
 import { Chips, IconButton, Pill, ScoreBar, st as ui } from './ui';
 
-export function ListingCard({ l }: { l: Listing }) {
+export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
   return (
     <Pressable onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.card, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, ${money(l.price, l.currency)}`}>
       <View>
@@ -24,6 +24,11 @@ export function ListingCard({ l }: { l: Listing }) {
           <Text style={s.tagText}>{l.deal}</Text>
         </View>
         <Pill label={l.status} style={s.status} />
+        {deal ? (
+          <View style={s.deal}>
+            <Text style={s.dealText}>Fırsat · {deal}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ padding: 14, gap: 3 }}>
         <Text style={s.price}>
@@ -60,10 +65,11 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
 }
 
 export function TaskRow({ t }: { t: Task }) {
-  const { dispatch, members, me } = useStore();
+  const { dispatch, members, me, plan } = useStore();
   const [pick, setPick] = useState(false);
   const late = !t.done && !!t.due && t.due < today();
-  const team = teamChoices(members, me?.userId);
+  // Görev atama Premium'da; ücretsizde var olan atamalar görünür ama yenisi yapılamaz.
+  const team = plan === 'premium' ? teamChoices(members, me?.userId) : { ids: [], labels: {} };
   const who = assigneeLabel(t, members, me?.userId);
   return (
     <View style={s.taskWrap}>
@@ -148,6 +154,8 @@ const s = StyleSheet.create({
   tag: { position: 'absolute', top: 10, left: 10, backgroundColor: colors.dark, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 3 },
   tagText: { color: '#fff', fontFamily: fonts.bold, fontSize: 13 },
   status: { position: 'absolute', top: 10, right: 10 },
+  deal: { position: 'absolute', bottom: 10, left: 10, backgroundColor: colors.ok, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 3 },
+  dealText: { color: '#fff', fontFamily: fonts.bold, fontSize: 12 },
   price: { fontFamily: fonts.heavy, fontSize: 22, letterSpacing: -0.4, color: colors.ink },
   perMonth: { fontFamily: fonts.medium, fontSize: 14 },
   title: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, lineHeight: 21 },

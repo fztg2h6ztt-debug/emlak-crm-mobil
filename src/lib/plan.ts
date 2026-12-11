@@ -1,0 +1,59 @@
+// Ücretsiz ve Premium sürüm. Sınırlar ve fiyatlar tek yerde; Salih onaylayınca buradan değiştirilir.
+import type { Client, Listing } from '../data/types';
+
+export type Plan = 'free' | 'premium';
+
+/** Ücretsiz sürümün sınırları. Satılan, kiralanan ve pasif ilanlar sayılmaz. */
+export const FREE_LIMITS = { listings: 20, clients: 50, members: 1 } as const;
+
+/** Önerilen fiyatlar (ofis başına). Ödeme açılınca App Store'daki ürünle aynı olmalı. */
+export const PRICES = { monthly: 399, yearly: 3990 } as const;
+
+export interface Feature {
+  key: 'deals' | 'alerts' | 'team' | 'unlimited' | 'present' | 'reports';
+  title: string;
+  text: string;
+}
+
+export const FEATURES: Feature[] = [
+  { key: 'alerts', title: 'Müşteriye fırsat bildirimi', text: 'Aylar önce bütçesini verdiği halde unutulan müşteriye uygun yeni portföy gelince haber verilir; tek dokunuşla WhatsApp mesajı gider.' },
+  { key: 'deals', title: 'Fırsat portföy işareti', text: 'Bölgedeki benzer ilanların m² ortalamasının belirgin altında fiyatlı ilanlar işaretlenir.' },
+  { key: 'team', title: 'Ekip ve görev atama', text: 'Danışmanlarınızı davet kodu ile ekleyin, görevleri kişiye atayın.' },
+  { key: 'unlimited', title: 'Sınırsız kayıt', text: `Ücretsizde ${FREE_LIMITS.listings} aktif portföy ve ${FREE_LIMITS.clients} müşteri; Premium'da sınırsız.` },
+  { key: 'present', title: 'Logolu sunum', text: 'Portföyü ofis logonuzla, fotoğraflı bir sunum olarak PDF kaydedin ve müşteriye gönderin.' },
+  { key: 'reports', title: 'Raporlar', text: 'Aylık satış, komisyon, randevu ve danışman performansı.' },
+];
+
+/** Ofis kaydındaki plan; bitiş tarihi geçmişse ücretsiz sayılır. Sütun yoksa (eski şema) ücretsiz. */
+export function planOf(office: { plan?: unknown; plan_until?: unknown } | null | undefined, now = Date.now()): { plan: Plan; until?: string } {
+  if (!office || office.plan !== 'premium') return { plan: 'free' };
+  const until = office.plan_until ? String(office.plan_until) : undefined;
+  if (until && Date.parse(until) < now) return { plan: 'free', until };
+  return { plan: 'premium', until };
+}
+
+const counted = (l: Listing) => l.status === 'Aktif' || l.status === 'Opsiyonlu';
+
+export interface Usage {
+  listings: number;
+  clients: number;
+}
+
+export const usage = (listings: Listing[], clients: Client[]): Usage => ({ listings: listings.filter(counted).length, clients: clients.length });
+
+/**
+ * Yeni kayıt eklenebilir mi. Var olan kaydı düzenlemek her zaman serbesttir; sınırı aşan eski
+ * kayıtlar (Premium'dan çıkınca) silinmez, yalnızca yenisi eklenemez.
+ */
+export function canAdd(kind: 'listing' | 'client', plan: Plan, u: Usage): boolean {
+  if (plan === 'premium') return true;
+  return kind === 'listing' ? u.listings < FREE_LIMITS.listings : u.clients < FREE_LIMITS.clients;
+}
+
+/** Düzenlenen ilan sayılan bir duruma geçiyorsa (pasiften aktife) o da yeni sayılır. */
+export function listingNeedsSlot(before: Listing | undefined, after: Listing): boolean {
+  return counted(after) && (!before || !counted(before));
+}
+
+/** Ekip: ücretsizde ofis yalnızca sahibinden oluşur. */
+export const canInvite = (plan: Plan) => plan === 'premium';

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
 import { today } from '../../lib/format';
 import { myTasks } from '../../lib/tasks';
+import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -16,7 +17,8 @@ const tab = (title: string, icon: IconName, badge?: number) => ({
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const { state, me } = useStore();
+  const { state, me, plan } = useStore();
+  const { fresh } = useAlerts();
   const todayAppts = state.appts.filter((a) => a.date === today() && !a.done).length;
   const lateTasks = myTasks(state.tasks, me?.userId).filter((t) => !t.done && t.due && t.due <= today()).length;
   return (
@@ -36,7 +38,7 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Panel', 'dash')} />
+      <Tabs.Screen name="index" options={tab('Panel', 'dash', plan === 'premium' ? fresh : 0)} />
       <Tabs.Screen name="portfoy" options={tab('Portföy', 'home')} />
       <Tabs.Screen name="musteriler" options={tab('Müşteriler', 'users')} />
       <Tabs.Screen name="takvim" options={tab('Takvim', 'cal', todayAppts)} />

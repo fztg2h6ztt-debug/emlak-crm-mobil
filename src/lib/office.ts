@@ -14,7 +14,7 @@ export interface FollowUp {
   overdue: number;
 }
 
-const dayDiff = (from: string, to: string) => Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
+export const dayDiff = (from: string, to: string) => Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
 
 /** Aranma zamanı gelen müşteriler; en çok gecikenler ve sıcaklar önce. */
 export function followUps(clients: Client[], today: string): FollowUp[] {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PremiumLock } from '../../components/Premium';
 import { TaskRow } from '../../components/rows';
 import { Button, Card, Chips, DayPicker, Empty, Field, Screen, Section } from '../../components/ui';
 import { today } from '../../lib/format';
@@ -8,10 +9,11 @@ import { myTasks, teamChoices } from '../../lib/tasks';
 import { useStore } from '../../state/Store';
 
 export default function Tasks() {
-  const { state, dispatch, members, me } = useStore();
+  const { state, dispatch, members, me, plan } = useStore();
   const [text, setText] = useState('');
   const [due, setDue] = useState(today());
-  const team = teamChoices(members, me?.userId);
+  const premium = plan === 'premium';
+  const team = premium ? teamChoices(members, me?.userId) : { ids: [] as string[], labels: {} as Record<string, string> };
   const [to, setTo] = useState<string>('');
   const [scope, setScope] = useState<'mine' | 'all' | ''>('mine');
   const shown = team.ids.length && scope === 'mine' ? myTasks(state.tasks, me?.userId) : state.tasks;
@@ -35,6 +37,11 @@ export default function Tasks() {
         {team.ids.length ? <Chips label="Kim yapacak?" options={team.ids} labels={team.labels} value={to} onChange={setTo} allowEmpty /> : null}
         <Button label="Görevi ekle" kind="primary" icon="plus" onPress={add} disabled={!text.trim()} />
       </Card>
+      {!premium && members.length > 1 ? (
+        <View style={{ marginTop: 12 }}>
+          <PremiumLock compact title="Görevi danışmana atayın" text="Görev atama ve kişiye göre görev listesi Premium'da." />
+        </View>
+      ) : null}
       {team.ids.length ? (
         <View style={{ marginTop: 14 }}>
           <Chips options={['mine', 'all'] as const} labels={{ mine: 'Bana ait olanlar', all: 'Tüm ofis' }} value={scope} onChange={(v) => setScope(v || 'mine')} />

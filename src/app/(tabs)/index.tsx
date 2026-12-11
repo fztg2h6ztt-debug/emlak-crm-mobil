@@ -5,17 +5,23 @@ import { BRAND } from '../../brand';
 import { Icon, type IconName } from '../../components/Icon';
 
 import { ApptRow, FollowRow, MatchRow, TaskRow } from '../../components/rows';
+import { PremiumLock, PremiumTag } from '../../components/Premium';
 import { SahibindenAccount } from '../../components/SahibindenAccount';
+import { whatsapp } from '../../components/contact';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
 import { DAYS, MONTHS, ago, fdate, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
 import { myTasks } from '../../lib/tasks';
 import { authExpiring, authLeftText, commissionSummary, followUps } from '../../lib/office';
+import { alertWhy, offerText } from '../../lib/alerts';
+import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
 export default function Panel() {
-  const { state, syncError, retrySync, me } = useStore();
+  const { state, syncError, retrySync, me, plan, dispatch } = useStore();
+  const premium = plan === 'premium';
+  const { alerts, fresh } = useAlerts();
   const t = today();
   const active = state.listings.filter((l) => l.status === 'Aktif');
   const todays = state.appts.filter((a) => a.date === t).sort((a, b) => a.time.localeCompare(b.time));
@@ -35,7 +41,12 @@ export default function Panel() {
     <Screen
       title={pending || urgent ? `Bugün ${pending} randevu, ${urgent} acil iş` : 'Bugün sakin bir gün'}
       subtitle={`${state.office.name} · ${d.getDate()} ${MONTHS[d.getMonth()]}, ${DAYS[d.getDay()]}`}
-      right={<IconButton name="gear" label="Ayarlar" color={colors.ink} onPress={() => router.push('/ayarlar')} />}
+      right={
+        <>
+          <IconButton name="chart" label="Raporlar" color={colors.ink} onPress={() => router.push('/raporlar')} />
+          <IconButton name="gear" label="Ayarlar" color={colors.ink} onPress={() => router.push('/ayarlar')} />
+        </>
+      }
     >
       {BRAND.logo ? (
         <View style={s.brand}>
@@ -55,6 +66,37 @@ export default function Panel() {
           <Text style={[ui.body16, { fontSize: 15, color: colors.warn }]}>{syncError}</Text>
           <Button small label="Tekrar dene" onPress={retrySync} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
         </Card>
+      ) : null}
+
+      {premium && alerts.length > 0 ? (
+        <Section title={fresh ? `Fırsat bildirimleri (${fresh} yeni)` : 'Fırsat bildirimleri'} right={<Button small label="Tümü" onPress={() => router.push('/firsatlar')} />}>
+          <Card style={{ paddingVertical: 4 }}>
+            {alerts.slice(0, 3).map((a) => (
+              <View key={a.id} style={s.log}>
+                <Pressable style={{ flex: 1 }} onPress={() => router.push('/firsatlar')} accessibilityRole="button">
+                  <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{a.client.name} → {a.listing.title}</Text>
+                  <Text style={[ui.meta, a.quietDays >= 60 && { color: colors.brick }]} numberOfLines={1}>{a.deal ? 'Fırsat fiyat · ' : ''}{alertWhy(a)}</Text>
+                </Pressable>
+                {a.client.tel ? (
+                  <IconButton
+                    name="chat"
+                    label={`${a.client.name} adlı müşteriye WhatsApp'tan sun`}
+                    color={colors.ink}
+                    onPress={() => {
+                      whatsapp(a.client.tel, offerText(a, state.office));
+                      markAlert(a.id, 'sent');
+                      dispatch({ type: 'offerSent', clientName: a.client.name, listingTitle: a.listing.title });
+                    }}
+                  />
+                ) : null}
+              </View>
+            ))}
+          </Card>
+        </Section>
+      ) : !premium && alerts.length > 0 ? (
+        <View style={{ marginBottom: 12 }}>
+          <PremiumLock compact title={`${alerts.length} müşterinize uygun yeni portföy var`} text="Kime sunacağınızı görmek için Premium" />
+        </View>
       ) : null}
 
       <View style={s.kpis}>
