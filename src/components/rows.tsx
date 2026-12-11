@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Appointment, Client, Listing, Task } from '../data/types';
 import { budget, fdate, money, today } from '../lib/format';
+import { assigneeLabel, teamChoices } from '../lib/tasks';
 import type { Match } from '../lib/match';
 import type { FollowUp } from '../lib/office';
 import { call, whatsapp } from './contact';
@@ -11,7 +13,7 @@ import { colors, fonts, radius } from '../theme';
 import { FxLine } from './Fx';
 import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
-import { IconButton, Pill, ScoreBar, st as ui } from './ui';
+import { Chips, IconButton, Pill, ScoreBar, st as ui } from './ui';
 
 export function ListingCard({ l }: { l: Listing }) {
   return (
@@ -58,9 +60,13 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
 }
 
 export function TaskRow({ t }: { t: Task }) {
-  const { dispatch } = useStore();
+  const { dispatch, members, me } = useStore();
+  const [pick, setPick] = useState(false);
   const late = !t.done && !!t.due && t.due < today();
+  const team = teamChoices(members, me?.userId);
+  const who = assigneeLabel(t, members, me?.userId);
   return (
+    <View style={s.taskWrap}>
     <View style={s.task}>
       <Pressable
         onPress={() => dispatch({ type: 'toggleTask', id: t.id })}
@@ -70,10 +76,29 @@ export function TaskRow({ t }: { t: Task }) {
         hitSlop={4}
       >
         <View style={[s.box, t.done && s.boxOn]}>{t.done ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}</View>
-        <Text style={[s.taskText, t.done && { textDecorationLine: 'line-through', color: colors.muted }]}>{t.text}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[s.taskText, t.done && { textDecorationLine: 'line-through', color: colors.muted }]}>{t.text}</Text>
+          {who ? <Text style={[ui.meta, t.to === me?.userId && { color: colors.brick }]}>{who}</Text> : null}
+        </View>
       </Pressable>
       <Text style={[s.due, late && { color: colors.brick, fontFamily: fonts.bold }]}>{t.due === today() ? 'Bugün' : fdate(t.due)}</Text>
+      {team.ids.length && !t.done ? <IconButton name="users" label="Görevi birine ata" onPress={() => setPick((v) => !v)} /> : null}
       <IconButton name="close" label="Sil" onPress={() => dispatch({ type: 'deleteTask', id: t.id })} />
+    </View>
+    {pick ? (
+      <Chips
+        label="Kim yapacak?"
+        options={team.ids}
+        labels={team.labels}
+        value={t.to ?? ''}
+        allowEmpty
+        onChange={(v) => {
+          const m = members.find((x) => x.userId === v);
+          dispatch({ type: 'assignTask', id: t.id, to: v || undefined, toName: m && v !== me?.userId ? m.name : undefined });
+          setPick(false);
+        }}
+      />
+    ) : null}
     </View>
   );
 }
@@ -128,11 +153,12 @@ const s = StyleSheet.create({
   title: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, lineHeight: 21 },
   ev: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 8 },
   time: { fontFamily: fonts.heavy, fontSize: 19, width: 64, color: colors.ink, fontVariant: ['tabular-nums'] },
-  task: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
+  taskWrap: { borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
+  task: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   taskHit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.brick, borderColor: colors.brick },
-  taskText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
+  taskText: { fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
   due: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   follow: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   match: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },

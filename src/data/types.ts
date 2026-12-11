@@ -113,6 +113,8 @@ export interface Task {
   text: string;
   due: string;
   done: boolean;
+  /** Ortak kullanımda görevin atandığı danışman (kullanıcı kimliği). Boşsa kimseye atanmamış. */
+  to?: string;
 }
 
 export interface LogEntry {

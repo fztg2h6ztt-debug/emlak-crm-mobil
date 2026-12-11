@@ -25,7 +25,8 @@ export type Action =
   | { type: 'called'; id: string }
   | { type: 'addNote'; clientId: string; note: ClientNote }
   | { type: 'deleteNote'; clientId: string; noteId: string }
-  | { type: 'addTask'; text: string; due: string }
+  | { type: 'addTask'; text: string; due: string; to?: string; toName?: string }
+  | { type: 'assignTask'; id: string; to?: string; toName?: string }
   | { type: 'toggleTask'; id: string }
   | { type: 'deleteTask'; id: string }
   | { type: 'setOffice'; office: Office }
@@ -118,7 +119,16 @@ export function reducer(s: CrmState, a: Action): CrmState {
       return { ...s, clients: s.clients.map((x) => (x.id === c.id ? { ...x, notes: notes.length ? notes : undefined } : x)) };
     }
     case 'addTask':
-      return withLog({ ...s, tasks: [...s.tasks, { id: uid(), text: a.text, due: a.due, done: false }] }, `Görev eklendi: ${a.text}`);
+      return withLog(
+        { ...s, tasks: [...s.tasks, { id: uid(), text: a.text, due: a.due, done: false, ...(a.to ? { to: a.to } : {}) }] },
+        `Görev eklendi: ${a.text}${a.toName ? `, ${a.toName}` : ''}`,
+      );
+    case 'assignTask': {
+      const t = s.tasks.find((x) => x.id === a.id);
+      if (!t || t.to === a.to) return s;
+      const next = { ...s, tasks: s.tasks.map((x) => (x.id === a.id ? { ...x, to: a.to } : x)) };
+      return a.toName ? withLog(next, `Görev atandı: ${t.text}, ${a.toName}`) : next;
+    }
     case 'toggleTask': {
       const t = s.tasks.find((x) => x.id === a.id);
       if (!t) return s;

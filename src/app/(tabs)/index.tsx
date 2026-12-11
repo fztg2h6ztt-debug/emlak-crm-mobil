@@ -9,16 +9,17 @@ import { SahibindenAccount } from '../../components/SahibindenAccount';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
 import { DAYS, MONTHS, ago, fdate, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
+import { myTasks } from '../../lib/tasks';
 import { authExpiring, authLeftText, commissionSummary, followUps } from '../../lib/office';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
 export default function Panel() {
-  const { state, syncError, retrySync } = useStore();
+  const { state, syncError, retrySync, me } = useStore();
   const t = today();
   const active = state.listings.filter((l) => l.status === 'Aktif');
   const todays = state.appts.filter((a) => a.date === t).sort((a, b) => a.time.localeCompare(b.time));
-  const open = state.tasks.filter((x) => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const open = myTasks(state.tasks, me?.userId).filter((x) => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const urgent = open.filter((x) => x.due && x.due <= t).length;
   const late = open.filter((x) => x.due && x.due < t).length;
   const hot = state.clients.filter((c) => c.heat === 'Sıcak').length;

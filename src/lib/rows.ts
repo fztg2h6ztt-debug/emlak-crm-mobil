@@ -76,10 +76,10 @@ export function rowToAppt(r: Row): Appointment {
 }
 
 export function taskToRow(t: Task): Row {
-  return { id: t.id, text: t.text, due: nul(t.due), done: t.done };
+  return { id: t.id, text: t.text, due: nul(t.due), done: t.done, assigned_to: nul(t.to) };
 }
 export function rowToTask(r: Row): Task {
-  return { id: str(r.id), text: str(r.text), due: str(r.due), done: !!r.done };
+  return { id: str(r.id), text: str(r.text), due: str(r.due), done: !!r.done, to: opt(r.assigned_to) };
 }
 
 export function logToRow(e: LogEntry): Row {

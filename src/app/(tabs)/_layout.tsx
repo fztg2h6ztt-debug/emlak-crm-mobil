@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { today } from '../../lib/format';
+import { myTasks } from '../../lib/tasks';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -15,9 +16,9 @@ const tab = (title: string, icon: IconName, badge?: number) => ({
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const { state } = useStore();
+  const { state, me } = useStore();
   const todayAppts = state.appts.filter((a) => a.date === today() && !a.done).length;
-  const lateTasks = state.tasks.filter((t) => !t.done && t.due && t.due <= today()).length;
+  const lateTasks = myTasks(state.tasks, me?.userId).filter((t) => !t.done && t.due && t.due <= today()).length;
   return (
     <Tabs
       screenOptions={{
