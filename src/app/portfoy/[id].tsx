@@ -9,7 +9,7 @@ import { fdate, money, today } from '../../lib/format';
 import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office';
 import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
-import { listingShareText } from '../../lib/share';
+import { listingShareText, sahibindenText } from '../../lib/share';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -172,6 +172,16 @@ export default function ListingDetail() {
           <Text style={[ui.body16, { fontSize: 14 }]} selectable>{text}</Text>
           <View style={s.contactRow}>
             <Button small label="WhatsApp'ta gönder" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', text)} />
+          </View>
+        </Card>
+      </Section>
+
+      <Section title="sahibinden.com için">
+        <Card>
+          <Text style={[ui.meta, { marginBottom: 8 }]}>sahibinden'de ilan verirken alanları buradan kopyalayın. Fotoğrafları ayrıca yüklemeniz gerekir.</Text>
+          <Text style={[ui.body16, { fontSize: 14 }]} selectable>{sahibindenText(l)}</Text>
+          <View style={s.contactRow}>
+            <Button small label="Kopyala ya da paylaş" icon="share" style={{ flex: 1 }} onPress={() => shareText(sahibindenText(l))} />
           </View>
         </Card>
       </Section>

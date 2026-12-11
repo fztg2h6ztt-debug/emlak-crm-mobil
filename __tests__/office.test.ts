@@ -140,3 +140,14 @@ describe('fotoğraflar', () => {
     expect(rowToListing(r)).toEqual(l);
   });
 });
+
+describe('sahibinden metni', () => {
+  it('formdaki alanları sırayla yazar, boşları atlar', () => {
+    const { sahibindenText } = require('../src/lib/share');
+    const t = sahibindenText({ id: 'x', title: 'Moda 3+1', deal: 'Satılık', type: 'Daire', price: 1000, currency: 'TRY', gross: 120, rooms: '3+1', floor: '', heat: '', city: 'İstanbul', district: 'Kadıköy', hood: '', owner: '', ownerTel: '', status: 'Aktif', desc: 'Deniz manzaralı', photo: '', created: '2026-12-11' });
+    expect(t).toContain('Kategori: Emlak > Konut > Satılık > Daire');
+    expect(t).toContain('Fiyat: 1000 TL');
+    expect(t).not.toContain('Isıtma');
+    expect(t.endsWith('Deniz manzaralı')).toBe(true);
+  });
+});

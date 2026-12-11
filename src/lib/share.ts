@@ -17,3 +17,31 @@ export function listingShareText(l: Listing, o: Office): string {
   if (o.tel) lines.push(`☎ ${o.tel}`);
   return lines.join('\n');
 }
+
+/**
+ * sahibinden.com'un ilan verme formuna alan alan kopyalamak için düz metin.
+ * Emoji yok; sıra, formdaki sıraya yakın. Sahibinden'e otomatik gönderim yapılmaz.
+ */
+export function sahibindenText(l: Listing): string {
+  const row = (k: string, v?: string | number) => (v === undefined || v === '' ? '' : `${k}: ${v}`);
+  return [
+    row('Kategori', `Emlak > ${l.type === 'Arsa' ? 'Arsa' : l.type === 'İşyeri' || l.type === 'Dükkan' ? 'İşyeri' : 'Konut'} > ${l.deal} > ${l.type}`),
+    row('İlan başlığı', l.title),
+    row('Fiyat', `${l.price} ${l.currency === 'TRY' || !l.currency ? 'TL' : l.currency}`),
+    row('m² (brüt)', l.gross),
+    row('m² (net)', l.net),
+    row('Oda sayısı', l.rooms),
+    row('Bina yaşı', l.age),
+    row('Bulunduğu kat', l.floor),
+    row('Isıtma', l.heat),
+    row('İl', l.city),
+    row('İlçe', l.district),
+    row('Mahalle', l.hood),
+    '',
+    'Açıklama:',
+    l.desc || '',
+  ]
+    .filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== ''))
+    .join('\n')
+    .trim();
+}
