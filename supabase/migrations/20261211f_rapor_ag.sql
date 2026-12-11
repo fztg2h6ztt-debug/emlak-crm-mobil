@@ -1,4 +1,4 @@
--- UYGULANMADI: Salih'in onayı bekleniyor.
+-- Canlıya uygulandı 2026-12-11 (Salih onayladı: ikisi de Premium'da).
 -- Mal sahibi raporu ve ofisler arası portföy ağı.
 -- Önce 20261211e_premium.sql uygulanmış olmalı (office_is_premium kullanılıyor).
 
