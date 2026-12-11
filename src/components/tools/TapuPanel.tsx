@@ -2,11 +2,10 @@
 // Resmi sayfalar tarayıcıda açılır; uygulama sorgu ya da başvuru göndermez, e-Devlet bilgisi istemez.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 
-import { Icon } from '../../components/Icon';
-import { Button, Card, Field, SearchSelect, Section, st as ui } from '../../components/ui';
+import { Icon } from '../Icon';
+import { Button, Card, Field, SearchSelect, Section, st as ui } from '../ui';
 import { coordLine, EMPTY_QUERY, missingFor, parcelLine, queryFromListing, TKGM_LINKS, type ParcelQuery } from '../../lib/tapu';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
@@ -26,8 +25,7 @@ async function copy(text: string): Promise<boolean> {
 
 const open = (url: string) => { Linking.openURL(url); };
 
-export default function Tapu() {
-  const insets = useSafeAreaInsets();
+export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
   const { listingId } = useLocalSearchParams<{ listingId?: string }>();
   const { state } = useStore();
   const titles = useMemo(() => state.listings.map((l) => l.title || l.id), [state.listings]);
@@ -55,14 +53,7 @@ export default function Tapu() {
   };
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-      <View style={[ui.head, { paddingTop: insets.top + 10 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={ui.title}>Tapu</Text>
-          <Text style={ui.subtitle}>Parsel sorgu ve Web Tapu işlemleri</Text>
-        </View>
-      </View>
-      <View style={ui.body}>
+    <>
         <Section title="Parsel sorgula">
           <Card>
             {titles.length ? <SearchSelect label="İlandan doldur" options={titles} value={pick} onChange={fill} allowEmpty placeholder="İlan seçin (isteğe bağlı)" /> : null}
@@ -117,12 +108,11 @@ export default function Tapu() {
             <Text style={s.step}>5. Tapu müdürlüğünde devir tamamlanınca bedel satıcıya geçer. Güvenli ödemenin bir kullanım bedeli vardır.</Text>
           </Card>
           <LinkCard icon="link" title="e-Devlet tapu hizmetleri" desc="Tapu bilgileri sorgulama, taşınmaz yetkilendirme, yetkilendirildiğim taşınmazlar (emlak işletmesi), harç sorgulama" onPress={() => open(TKGM_LINKS.eDevlet)} />
-          <LinkCard icon="calc" title="Tapu harcı hesapla" desc="Alıcı ve satıcı harcını uygulamada hesaplayın" onPress={() => router.push({ pathname: '/hesapla', params: { tab: 'tapu' } })} />
+          <LinkCard icon="calc" title="Tapu harcı hesapla" desc="Alıcı ve satıcı harcını uygulamada hesaplayın" onPress={() => (onCalc ? onCalc() : router.push({ pathname: '/hesapla', params: { tab: 'tapu' } }))} />
           <LinkCard icon="link" title="TKGM e-Tahsilat" desc="Harç ve döner sermaye ödemesi" onPress={() => open(TKGM_LINKS.eTahsilat)} />
           <LinkCard icon="link" title="TKGM sıkça sorulan sorular" desc="Tapu işlemleri, randevu ve belgeler" onPress={() => open(TKGM_LINKS.sss)} />
         </Section>
-      </View>
-    </ScrollView>
+    </>
   );
 }
 

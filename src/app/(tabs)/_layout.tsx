@@ -2,13 +2,16 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BRAND } from '../../brand';
+import { CenterTabButton } from '../../components/CenterTabButton';
 import { Icon, type IconName } from '../../components/Icon';
 import { today } from '../../lib/format';
 import { myTasks } from '../../lib/tasks';
 import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+
+// Panel alt çubukta ortada dursa da açılışta ilk o gelsin.
+export const unstable_settings = { initialRouteName: 'index' };
 
 const tab = (title: string, icon: IconName, badge?: number) => ({
   title,
@@ -39,15 +42,17 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Panel', 'dash', plan === 'premium' ? fresh : 0)} />
       <Tabs.Screen name="portfoy" options={tab('Portföy', 'home')} />
       <Tabs.Screen name="musteriler" options={tab('Müşteriler', 'users')} />
+      {/* Panel ortada, yuvarlak ve biraz büyük. */}
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Panel', tabBarButton: (props) => <CenterTabButton props={props} icon="dash" label="Panel" badge={plan === 'premium' ? fresh : 0} /> }}
+      />
       <Tabs.Screen name="takvim" options={tab('Takvim', 'cal', todayAppts)} />
       <Tabs.Screen name="gorevler" options={tab('Görevler', 'check', lateTasks)} />
-      <Tabs.Screen name="sozlesmeler" options={tab('Sözleşmeler', 'doc')} />
-      <Tabs.Screen name="tapu" options={tab('Tapu', 'pin')} />
-      {/* Ofis ağı: demo sürümde gizli (orada ofis hesabı yok). */}
-      <Tabs.Screen name="ag" options={BRAND.demo ? { href: null } : tab('Ağ', 'link')} />
+      {/* Ofis ağı alt çubukta değil: Panel'in üstündeki Ağ düğmesinden açılır (demo sürümde gizli). */}
+      <Tabs.Screen name="ag" options={{ href: null }} />
     </Tabs>
   );
 }

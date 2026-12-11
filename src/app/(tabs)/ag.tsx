@@ -148,19 +148,19 @@ export default function NetworkTab() {
 
   if (BRAND.demo || !me)
     return (
-      <Screen title="Ofis ağı">
+      <Screen back title="Ofis ağı">
         <Empty text="Ofisler arası portföy ağı, ofis hesabıyla giriş yapınca açılır. Onay veren ofislerin paylaştığı ilanları burada görür, kendi müşterinizle eşleştirip ortak satış talebi gönderirsiniz." />
       </Screen>
     );
   if (!net.allowed)
     return (
-      <Screen title="Ofis ağı">
+      <Screen back title="Ofis ağı">
         <PremiumLock title="Ofisler arası portföy ağı" text="Onay veren ofislerin portföylerini görün, ortak satış talebi gönderin." />
       </Screen>
     );
   if (net.settings && !net.settings.optin)
     return (
-      <Screen title="Ofis ağı">
+      <Screen back title="Ofis ağı">
         <Card>
           <Text style={[ui.bold, { fontSize: 16 }]}>Ofisler arası paylaşım kapalı</Text>
           <Text style={[ui.meta, { marginTop: 4, marginBottom: 10 }]}>
@@ -174,7 +174,7 @@ export default function NetworkTab() {
     );
 
   return (
-    <Screen title="Ofis ağı" subtitle={`${net.listings.length} portföy, ${net.offices.length} işletme`} right={<Button small label={net.loading ? 'Yükleniyor' : 'Yenile'} onPress={net.refresh} disabled={net.loading} />}>
+    <Screen back title="Ofis ağı" subtitle={`${net.listings.length} portföy, ${net.offices.length} işletme`} right={<Button small label={net.loading ? 'Yükleniyor' : 'Yenile'} onPress={net.refresh} disabled={net.loading} />}>
       <Chips options={TABS} value={tab} onChange={(v) => v && setTab(v)} labels={{ ...TAB_LABELS, talep: pending ? `Talepler (${pending})` : 'Talepler' }} />
       {net.error ? <Text style={[ui.meta, { color: colors.brick, marginBottom: 8 }]}>{net.error}</Text> : null}
       {msg ? <Text style={[ui.meta, { color: colors.ok, marginBottom: 8 }]}>{msg}</Text> : null}

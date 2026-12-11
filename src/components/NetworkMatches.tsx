@@ -31,7 +31,7 @@ export function NetworkMatches({ c }: { c: Client }) {
             </View>
           </View>
         ))}
-        <Button small label="Ağ sekmesinde aç" icon="link" style={{ marginTop: 6 }} onPress={() => router.push('/ag')} />
+        <Button small label="Ofis ağında aç" icon="link" style={{ marginTop: 6 }} onPress={() => router.push('/ag')} />
       </Card>
     </Section>
   );

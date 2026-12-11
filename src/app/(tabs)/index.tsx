@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BRAND } from '../../brand';
 import { Icon, type IconName } from '../../components/Icon';
@@ -56,6 +56,14 @@ export default function Panel() {
           {BRAND.demo ? <Text style={[ui.meta, { textAlign: 'center' }]}>Deneme sürümü: kayıtlar örnektir, değişiklikler yalnızca bu telefonda kalır.</Text> : null}
         </View>
       ) : null}
+
+      {/* Üst sekmeler: alt çubuğa eklenmeyen araçlar burada. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.topTabs} style={{ marginBottom: 12 }}>
+        <TopTab icon="doc" label="Sözleşmeler" onPress={() => router.push('/sozlesmeler')} />
+        <TopTab icon="pin" label="Tapu" onPress={() => router.push('/tapu')} />
+        <TopTab icon="calc" label="Hesapla" onPress={() => router.push('/hesapla')} />
+        {BRAND.demo ? null : <TopTab icon="link" label="Ofis ağı" onPress={() => router.push('/ag')} />}
+      </ScrollView>
 
       <View style={s.actions}>
         <QuickAdd icon="home" label="Portföy" primary onPress={() => router.push('/ilan-formu')} />
@@ -236,6 +244,9 @@ function QuickAdd({ icon, label, primary, onPress }: { icon: IconName; label: st
 }
 
 const s = StyleSheet.create({
+  topTabs: { gap: 8, paddingRight: 4 },
+  topTab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  topTabText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
   brand: { alignItems: 'center', gap: 6, marginBottom: 10 },
   logo: { width: 200, height: 98 },
   warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBg, marginBottom: 12 },
@@ -251,3 +262,12 @@ const s = StyleSheet.create({
   value: { fontFamily: fonts.heavy, fontSize: 24, letterSpacing: -0.4, color: colors.ink },
   log: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
 });
+
+function TopTab({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.topTab, pressed && { opacity: 0.7 }]}>
+      <Icon name={icon} size={18} color={colors.brick} />
+      <Text style={s.topTabText}>{label}</Text>
+    </Pressable>
+  );
+}

@@ -40,6 +40,9 @@ export default function RootLayout() {
                 <Stack.Screen name="rapor/[id]" />
                 <Stack.Screen name="emsal/[id]" />
                 <Stack.Screen name="hesapla" />
+                <Stack.Screen name="araclar" />
+                <Stack.Screen name="sozlesmeler" />
+                <Stack.Screen name="tapu" />
                 <Stack.Screen name="belge" />
                 <Stack.Screen name="ilan-formu" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="musteri-formu" options={{ presentation: 'modal' }} />

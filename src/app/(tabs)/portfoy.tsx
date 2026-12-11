@@ -65,7 +65,7 @@ export default function Portfolio() {
           <Text style={ui.title}>Portföy</Text>
           <Text style={ui.subtitle}>{state.listings.length} ilan, {activeCount} aktif</Text>
         </View>
-        <Button small label="Hesapla" icon="calc" onPress={() => router.push('/hesapla')} />
+        <Button small label="Araçlar" icon="calc" onPress={() => router.push('/araclar')} />
         <IconButton name="plus" label="Portföy ekle" color={colors.brick} onPress={() => router.push('/ilan-formu')} />
       </View>
       <FlatList
