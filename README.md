@@ -4,13 +4,13 @@ Emlak ofisleri için portföy, müşteri, randevu ve görev takibi yapan Expo / 
 
 ## Özellikler
 
-- **Panel:** Bugünün randevuları, aktif portföy, sıcak müşteriler, geciken görevler, satılık portföy değeri, önerilen eşleşmeler, son hareketler.
-- **Portföy:** Satılık/kiralık ilanlar; arama, tip, ilçe, durum filtresi ve sıralama. Galeriden fotoğraf, mal sahibini arama veya WhatsApp'tan yazma, ilan metnini paylaşma.
-- **Müşteriler:** Alıcı, kiracı, satıcı, ev sahibi; bütçe ve aradığı özellikler; sıcak/ılık/soğuk durumu; arama ve WhatsApp kısayolları.
+- **Panel:** Bugünün randevuları, aranma zamanı gelen müşteriler (sıcak 3, ılık 7, soğuk 30 günde bir), aktif portföy, sıcak müşteriler, geciken görevler, satılık portföy değeri, önerilen eşleşmeler, son hareketler.
+- **Portföy:** Satılık/kiralık ilanlar; arama; tip, ilçe, oda, fiyat aralığı, en az m² ve durum filtresi; sıralama. Şehir ve İstanbul dışı ilçe yazılabilir. Galeriden fotoğraf, mal sahibini arama veya WhatsApp'tan yazma, ilan metnini paylaşma.
+- **Müşteriler:** Alıcı, kiracı, satıcı, ev sahibi; bütçe ve aradığı özellikler; sıcak/ılık/soğuk durumu; arama ve WhatsApp kısayolları. Aranacaklar listesi, uygun ilanı WhatsApp'tan tek dokunuşla gönderme, gösterilen ilanların geçmişi (tamamlanan yer göstermelerden).
 - **Eşleştirme:** Her alıcı ve kiracıya uygun ilanlar, bütçe (40), tip, oda ve ilçe (20'şer) uyumuna göre puanlanır; %50 ve üzeri gösterilir.
-- **Takvim:** 30 günlük ajanda; yer gösterme, tapu, toplantı. Tamamlanan randevu müşterinin son görüşme tarihini günceller.
+- **Takvim:** 30 günlük ajanda; yer gösterme, tapu, toplantı. Tamamlanan randevu müşterinin son görüşme tarihini günceller. Müşteriye WhatsApp'tan randevu hatırlatması.
 - **Görevler:** Son tarihli yapılacaklar; gecikenler kırmızı.
-- **Ayarlar:** Ofis bilgileri (paylaşılan ilan metnine eklenir), yedeği paylaşma ve geri yükleme, örnek verileri yükleme, tümünü silme.
+- **Ayarlar:** Ofis bilgileri (paylaşılan ilan metnine eklenir), portföy ve müşteri listesini Excel'e (CSV) aktarma, yedeği paylaşma ve geri yükleme, örnek verileri yükleme, tümünü silme.
 
 ## Ortak veritabanı (Supabase)
 
@@ -59,7 +59,7 @@ npx eas-cli@latest submit --platform android|ios
 - `src/lib/rows.ts` uygulama nesneleri ile veritabanı satırları arasında çeviri.
 - `src/screens/` giriş ve ofis kurma ekranları.
 - `supabase/` şema, erişim kuralları ve testleri.
-- `src/lib/match.ts` eşleştirme puanı, `src/lib/share.ts` ilan metni, `src/lib/format.ts` tarih ve para biçimi.
+- `src/lib/match.ts` eşleştirme puanı, `src/lib/office.ts` takip listesi, filtre, gösterilen ilanlar, hatırlatma metni ve Excel'e aktarma, `src/lib/share.ts` ilan metni, `src/lib/format.ts` tarih ve para biçimi.
 - `src/data/` veri tipleri ve örnek veriler.
 
 ## Telefona Mac'siz kurulum (web sürümü)

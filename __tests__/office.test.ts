@@ -1,0 +1,84 @@
+/// <reference types="jest" />
+import type { Appointment, Client, Listing } from '../src/data/types';
+import { apptReminderText, clientsCsv, filterListings, followUps, shownListings, toCsv, withUsed } from '../src/lib/office';
+import { listingShareText } from '../src/lib/share';
+
+const listing = (o: Partial<Listing> = {}): Listing => ({
+  id: 'l1', title: 'Moda 3+1', deal: 'Satılık', type: 'Daire', price: 10_000_000, rooms: '3+1', floor: '2', heat: 'Kombi', city: 'İstanbul',
+  district: 'Kadıköy', hood: 'Moda', owner: '', ownerTel: '', status: 'Aktif', desc: '', photo: '', created: '2026-01-01', ...o,
+});
+const client = (o: Partial<Client> = {}): Client => ({
+  id: 'c1', name: 'Ayşe Kaya', tel: '0532 000 00 00', kind: 'Alıcı', heat: 'Sıcak', type: '', rooms: '', district: '', note: '', created: '2026-01-01', last: '2026-12-01', ...o,
+});
+const appt = (o: Partial<Appointment> = {}): Appointment => ({ id: 'a1', date: '2026-12-10', time: '14:00', kind: 'Yer gösterme', clientId: 'c1', listingId: 'l1', note: '', done: true, ...o });
+
+describe('aranacak müşteriler', () => {
+  it('sıcak müşteri 3 günde, soğuk 30 günde aranır', () => {
+    const r = followUps([client({ id: 'a', last: '2026-12-08' }), client({ id: 'b', heat: 'Soğuk', last: '2026-12-01' }), client({ id: 'c', last: '2026-12-10' })], '2026-12-11');
+    expect(r.map((f) => f.client.id)).toEqual(['a']);
+    expect(r[0].days).toBe(3);
+  });
+  it('en çok geciken önce gelir', () => {
+    const r = followUps([client({ id: 'a', last: '2026-12-05' }), client({ id: 'b', heat: 'Ilık', last: '2026-11-01' })], '2026-12-11');
+    expect(r.map((f) => f.client.id)).toEqual(['b', 'a']);
+  });
+  it('hiç görüşülmediyse kayıt tarihi sayılır', () => {
+    expect(followUps([client({ last: '', created: '2026-12-01' })], '2026-12-11')).toHaveLength(1);
+  });
+});
+
+describe('ilçe listesi', () => {
+  it('kayıtlarda kullanılan ilçeleri ekler, tekrar etmez', () => {
+    expect(withUsed(['Kadıköy', 'Şişli'], ['Çankaya', 'Kadıköy', ''])).toEqual(['Çankaya', 'Kadıköy', 'Şişli']);
+  });
+});
+
+describe('portföy filtresi', () => {
+  const ls = [listing({ id: 'a', price: 5_000_000, net: 80 }), listing({ id: 'b', price: 12_000_000, net: 140, rooms: '4+1' }), listing({ id: 'c', price: 9_000_000, gross: 120 })];
+  it('fiyat aralığı', () => expect(filterListings(ls, { priceMin: 6_000_000, priceMax: 10_000_000 }).map((l) => l.id)).toEqual(['c']));
+  it('en az m², net yoksa brüt', () => expect(filterListings(ls, { m2Min: 100 }).map((l) => l.id)).toEqual(['b', 'c']));
+  it('oda', () => expect(filterListings(ls, { rooms: '4+1' }).map((l) => l.id)).toEqual(['b']));
+  it('şehirde arama', () => expect(filterListings([listing({ city: 'Ankara' })], { q: 'ankara' })).toHaveLength(1));
+});
+
+describe('gösterilen ilanlar', () => {
+  it('yalnızca tamamlanmış yer göstermeler, ilan başına en son tarih', () => {
+    const r = shownListings('c1', [
+      appt({ id: '1', date: '2026-12-01' }),
+      appt({ id: '2', date: '2026-12-09' }),
+      appt({ id: '3', listingId: 'l2', done: false }),
+      appt({ id: '4', listingId: 'l3', kind: 'Telefon' }),
+      appt({ id: '5', clientId: 'c2', listingId: 'l4' }),
+    ]);
+    expect(r).toEqual([{ listingId: 'l1', date: '2026-12-09' }]);
+  });
+});
+
+describe('randevu hatırlatması', () => {
+  it('ad, gün, saat ve ilanı içerir', () => {
+    const t = apptReminderText(appt(), client(), listing(), { name: 'Deniz Emlak', agent: 'Salih', tel: '0212 000 00 00' });
+    expect(t).toContain('Merhaba Ayşe,');
+    expect(t).toContain('10 Aralık Perşembe saat 14:00');
+    expect(t).toContain('Moda 3+1 (Kadıköy / Moda) için yer gösterme');
+    expect(t).toContain('Salih · Deniz Emlak');
+  });
+});
+
+describe('Excel dışa aktarma', () => {
+  it('noktalı virgül, tırnak ve satır sonu kaçışı', () => {
+    expect(toCsv(['a', 'b'], [['x;y', 'say "hi"'], [1, undefined]])).toBe('a;b\r\n"x;y";"say ""hi"""\r\n1;');
+  });
+  it('müşteri başlığı ve satırı', () => {
+    const csv = clientsCsv([client()]).split('\r\n');
+    expect(csv[0].startsWith('Ad soyad;Telefon')).toBe(true);
+    expect(csv[1].startsWith('Ayşe Kaya;0532 000 00 00;Alıcı;Sıcak')).toBe(true);
+  });
+});
+
+describe('ilan metni', () => {
+  it('İstanbul dışındaki şehri yazar', () => {
+    const o = { name: '', agent: '', tel: '' };
+    expect(listingShareText(listing({ city: 'Ankara', district: 'Çankaya', hood: '' }), o)).toContain('📍 Ankara / Çankaya');
+    expect(listingShareText(listing(), o)).toContain('📍 Kadıköy / Moda');
+  });
+});

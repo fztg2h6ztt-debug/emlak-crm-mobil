@@ -2,9 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { whatsapp } from '../components/contact';
 import { Button, Chips, DayPicker, Field, Screen, confirmDelete, st as ui } from '../components/ui';
 import { APPT_KINDS, type Appointment } from '../data/types';
 import { isTime, today, uid } from '../lib/format';
+import { apptReminderText } from '../lib/office';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -31,6 +33,7 @@ export default function AppointmentForm() {
       router.back();
     });
 
+  const client = state.clients.find((c) => c.id === f.clientId);
   const clients = [...state.clients].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   const listings = state.listings.filter((l) => l.status === 'Aktif' || l.status === 'Opsiyonlu' || l.id === f.listingId);
 
@@ -71,6 +74,15 @@ export default function AppointmentForm() {
         empty="Aktif portföy yok"
       />
       <Field label="Not" value={f.note} onChangeText={(v) => set('note', v)} multiline />
+      {client?.tel && isTime(f.time) ? (
+        <Button
+          small
+          label="Müşteriye WhatsApp'tan hatırlat"
+          icon="chat"
+          style={{ alignSelf: 'flex-start', marginBottom: 14 }}
+          onPress={() => whatsapp(client.tel, apptReminderText(f, client, state.listings.find((l) => l.id === f.listingId), state.office))}
+        />
+      ) : null}
       {error ? <Text style={[ui.bold, { color: colors.brick }]}>{error}</Text> : null}
     </Screen>
   );

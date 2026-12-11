@@ -5,7 +5,7 @@ export function listingShareText(l: Listing, o: Office): string {
   const lines = [
     `🏠 ${l.deal.toLocaleUpperCase('tr')} ${l.type.toLocaleUpperCase('tr')}`,
     l.title,
-    `📍 ${l.district}${l.hood ? ' / ' + l.hood : ''}`,
+    `📍 ${[l.city && l.city !== 'İstanbul' ? l.city : '', l.district, l.hood].filter(Boolean).join(' / ')}`,
     `💰 ${money(l.price, l.currency)}${l.deal === 'Kiralık' ? ' /ay' : ''}`,
     `📐 ${l.gross ?? '-'} m² brüt · ${l.net ?? '-'} m² net${l.rooms ? ' · ' + l.rooms : ''}`,
   ];

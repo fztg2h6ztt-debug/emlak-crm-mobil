@@ -6,6 +6,8 @@ import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { budget, fdate, today } from '../../lib/format';
 import { matchesForClient } from '../../lib/match';
+import { shownListings } from '../../lib/office';
+import { listingShareText } from '../../lib/share';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 
@@ -16,6 +18,12 @@ export default function ClientDetail() {
   if (!c) return <Screen title="Müşteri bulunamadı" back><Empty text="Bu kayıt silinmiş olabilir." /></Screen>;
 
   const matches = matchesForClient(c, state.listings);
+  const shown = shownListings(c.id, state.appts);
+  const shownOn = new Map(shown.map((x) => [x.listingId, x.date]));
+  const sendTo = (listingId: string) => {
+    const l = state.listings.find((x) => x.id === listingId);
+    if (l && c.tel) whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]}, size uygun olabilecek bir ilan:\n\n${listingShareText(l, state.office)}`);
+  };
   const appts = state.appts.filter((a) => a.clientId === c.id).sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
   const facts: [string, string][] = [
     ['Tür', c.kind], ['Aradığı', [c.type, c.rooms].filter(Boolean).join(' ')], ['İlçe', c.district], ['Bütçe', budget(c.budMin, c.budMax, c.currency)],
@@ -73,7 +81,34 @@ export default function ClientDetail() {
       {(c.kind === 'Alıcı' || c.kind === 'Kiracı') && (
         <Section title="Uygun ilanlar">
           <Card style={{ paddingVertical: 4 }}>
-            {matches.length ? matches.map((m) => <MatchRow key={m.listing.id} m={m} side="listing" />) : <Empty text="Uygun ilan yok. Kriterleri genişletmeyi önerin." />}
+            {matches.length ? (
+              matches.map((m) => (
+                <MatchRow
+                  key={m.listing.id}
+                  m={m}
+                  side="listing"
+                  onSend={c.tel ? () => sendTo(m.listing.id) : undefined}
+                  shown={shownOn.has(m.listing.id) ? `Gösterildi, ${fdate(shownOn.get(m.listing.id))}` : undefined}
+                />
+              ))
+            ) : (
+              <Empty text="Uygun ilan yok. Kriterleri genişletmeyi önerin." />
+            )}
+          </Card>
+        </Section>
+      )}
+
+      {shown.length > 0 && (
+        <Section title={`Gösterilen ilanlar (${shown.length})`}>
+          <Card>
+            {shown.map((x) => {
+              const l = state.listings.find((y) => y.id === x.listingId);
+              return (
+                <Text key={x.listingId} style={[ui.meta, { paddingVertical: 4 }]} onPress={l ? () => router.push(`/portfoy/${l.id}`) : undefined}>
+                  {fdate(x.date)} · {l ? `${l.title} · ${l.status}` : 'Silinmiş ilan'}
+                </Text>
+              );
+            })}
           </Card>
         </Section>
       )}

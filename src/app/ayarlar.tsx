@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 
 import { shareText } from '../components/contact';
 import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
 import { PRIVACY_URL } from '../config';
+import { today } from '../lib/format';
+import { clientsCsv, listingsCsv } from '../lib/office';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
@@ -115,6 +117,16 @@ export default function Settings() {
         </Section>
       )}
 
+      <Section title="Excel'e aktar">
+        <Card>
+          <Text style={[ui.body16, { marginBottom: 12 }]}>Portföy ve müşteri listesini Excel'de açılan bir tablo olarak alın; muhasebeye ya da ortağınıza göndermek için.</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button small label={`Portföy (${state.listings.length})`} icon="share" style={{ flex: 1 }} onPress={() => exportCsv(`portfoy-${today()}.csv`, listingsCsv(state.listings))} disabled={!state.listings.length} />
+            <Button small label={`Müşteriler (${state.clients.length})`} icon="share" style={{ flex: 1 }} onPress={() => exportCsv(`musteriler-${today()}.csv`, clientsCsv(state.clients))} disabled={!state.clients.length} />
+          </View>
+        </Card>
+      </Section>
+
       <Section title="Yedekleme">
         <Card>
           <Text style={[ui.body16, { marginBottom: 12 }]}>
@@ -142,6 +154,20 @@ export default function Settings() {
       <Button small label="Gizlilik politikası" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ alignSelf: 'center', marginTop: 18 }} />
     </Screen>
   );
+}
+
+/** Web'de dosya olarak indirir; telefonda tabloyu paylaşım menüsüyle gönderir. */
+function exportCsv(name: string, csv: string) {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+  shareText(csv);
 }
 
 const s = {

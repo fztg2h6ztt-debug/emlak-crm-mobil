@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { ApptRow, MatchRow, TaskRow } from '../../components/rows';
+import { ApptRow, FollowRow, MatchRow, TaskRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Section, Screen, st as ui } from '../../components/ui';
 import { DAYS, MONTHS, ago, moneyTotals, today } from '../../lib/format';
 import { topMatches } from '../../lib/match';
+import { followUps } from '../../lib/office';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -19,6 +20,7 @@ export default function Panel() {
   const hot = state.clients.filter((c) => c.heat === 'Sıcak').length;
   const value = moneyTotals(active.filter((l) => l.deal === 'Satılık'));
   const best = topMatches(state.clients, state.listings);
+  const calls = followUps(state.clients, t);
   // Küçük telefonlarda (360 px ve altı) üç düğmeye yer açmak için artı simgesi kalkar.
   const width = useWindowDimensions().width;
   const narrow = width < 400;
@@ -60,6 +62,12 @@ export default function Panel() {
       <Section title="Bugünün programı" right={<Button small label="Takvim" onPress={() => router.push('/takvim')} />}>
         <Card>{todays.length ? todays.map((a) => <ApptRow key={a.id} a={a} />) : <Empty text="Bugün randevu yok." />}</Card>
       </Section>
+
+      {calls.length > 0 && (
+        <Section title={`Aranacak müşteriler (${calls.length})`} right={calls.length > 5 ? <Button small label="Tümü" onPress={() => router.push({ pathname: '/musteriler', params: { takip: '1' } })} /> : undefined}>
+          <Card style={{ paddingVertical: 4 }}>{calls.slice(0, 5).map((f) => <FollowRow key={f.client.id} f={f} />)}</Card>
+        </Section>
+      )}
 
       <Section title="Önerilen eşleşmeler" right={<Button small label="Tümü" onPress={() => router.push('/eslesme')} />}>
         <Card style={{ paddingVertical: 4 }}>{best.length ? best.map((m) => <MatchRow key={m.client.id + m.listing.id} m={m} side="both" />) : <Empty text="Eşleşme bulunamadı." />}</Card>

@@ -141,14 +141,17 @@ export function Chips<T extends string>({ label, options, value, onChange, allow
 }
 
 /** Uzun seçenek listesi için açılır, aranabilir seçici (ör. 39 ilçe). */
-export function SearchSelect({ label, options, value, onChange, allowEmpty, placeholder = 'Seçin' }: {
+export function SearchSelect({ label, options, value, onChange, allowEmpty, allowCustom, placeholder = 'Seçin' }: {
   label: string; options: readonly string[]; value: string; onChange: (v: string) => void; allowEmpty?: boolean; placeholder?: string;
+  /** Listede olmayan bir değer yazılınca onu da seçilebilir kılar (ör. İstanbul dışı ilçe). */
+  allowCustom?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const k = lower(q.trim());
   const shown = k ? options.filter((o) => lower(o).includes(k)) : options;
   const pick = (v: string) => { onChange(v); setOpen(false); setQ(''); };
+  const custom = allowCustom && q.trim() && !options.some((o) => lower(o) === k) ? q.trim() : '';
   return (
     <View style={st.field}>
       <Text style={st.label}>{label}</Text>
@@ -158,10 +161,15 @@ export function SearchSelect({ label, options, value, onChange, allowEmpty, plac
       </Pressable>
       {open && (
         <View style={st.selectList}>
-          <TextInput value={q} onChangeText={setQ} placeholder="Ara…" placeholderTextColor={colors.muted} style={st.selectSearch} autoCorrect={false} accessibilityLabel={`${label} ara`} />
+          <TextInput value={q} onChangeText={setQ} placeholder={allowCustom ? 'Ara ya da yaz…' : 'Ara…'} placeholderTextColor={colors.muted} style={st.selectSearch} autoCorrect={false} accessibilityLabel={`${label} ara`} />
           {allowEmpty && value ? (
             <Pressable onPress={() => pick('')} style={st.selectItem}>
               <Text style={[st.chipText, { color: colors.brick }]}>Seçimi kaldır</Text>
+            </Pressable>
+          ) : null}
+          {custom ? (
+            <Pressable onPress={() => pick(custom)} style={st.selectItem} accessibilityRole="button">
+              <Text style={[st.chipText, { fontFamily: fonts.medium }]}>"{custom}" olarak yaz</Text>
             </Pressable>
           ) : null}
           <ScrollView style={{ maxHeight: 280 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
@@ -170,7 +178,7 @@ export function SearchSelect({ label, options, value, onChange, allowEmpty, plac
                 <Text style={[st.chipText, o === value && { fontFamily: fonts.medium }]}>{o}</Text>
               </Pressable>
             ))}
-            {shown.length === 0 && <Text style={[st.chipText, { padding: 12, color: colors.muted }]}>Sonuç yok</Text>}
+            {shown.length === 0 && !custom && <Text style={[st.chipText, { padding: 12, color: colors.muted }]}>Sonuç yok</Text>}
           </ScrollView>
         </View>
       )}
