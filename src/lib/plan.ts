@@ -6,8 +6,8 @@ export type Plan = 'free' | 'premium';
 /** Ücretsiz sürümün sınırları. Satılan, kiralanan ve pasif ilanlar sayılmaz. */
 export const FREE_LIMITS = { listings: 20, clients: 50, members: 1 } as const;
 
-/** Önerilen fiyatlar (ofis başına). Ödeme açılınca App Store'daki ürünle aynı olmalı. */
-export const PRICES = { monthly: 399, yearly: 3990 } as const;
+/** Fiyatlar (ofis başına; aylık 499 TL Salih onayladı 2026-12-11, yıllık = 10 ay). Ödeme açılınca App Store'daki ürünle aynı olmalı. */
+export const PRICES = { monthly: 499, yearly: 4990 } as const;
 
 export interface Feature {
   key: 'deals' | 'alerts' | 'team' | 'unlimited' | 'present' | 'reports';
