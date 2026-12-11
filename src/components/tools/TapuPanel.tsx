@@ -112,6 +112,21 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
           <LinkCard icon="link" title="TKGM e-Tahsilat" desc="Harç ve döner sermaye ödemesi" onPress={() => open(TKGM_LINKS.eTahsilat)} />
           <LinkCard icon="link" title="TKGM sıkça sorulan sorular" desc="Tapu işlemleri, randevu ve belgeler" onPress={() => open(TKGM_LINKS.sss)} />
         </Section>
+
+        <Section title="Tapu başvuru sorgulama">
+          <Text style={[ui.meta, { marginBottom: 10 }]}>
+            Tapu müdürlüğündeki başvurunun hangi aşamada olduğunu, eksik belge bildirimini ve randevu bilgisini TKGM'nin resmi sayfasında görebilirsiniz. Uygulama sorgu göndermez.
+          </Text>
+          <LinkCard icon="link" title="TKGM Başvuru Sorgulama" desc="İl, müdürlük, yıl ve başvuru numarasıyla durumu görün" onPress={() => open(TKGM_LINKS.basvuruSorgulama)} />
+          <Card style={{ marginBottom: 10 }}>
+            <Text style={[ui.bold, { marginBottom: 6 }]}>Nasıl sorgulanır?</Text>
+            <Text style={s.step}>1. Başvurunun yapıldığı ili ve tapu müdürlüğünü seçin.</Text>
+            <Text style={s.step}>2. Başvuru yılını ve müdürlüğün verdiği başvuru numarasını yazın.</Text>
+            <Text style={s.step}>3. Sorgulayan kişinin T.C. kimlik numarasını (yabancılar için yabancı kimlik numarasını) girin.</Text>
+            <Text style={s.step}>4. Güvenlik kodunu yazıp Sorgula'ya basın.</Text>
+            <Text style={[ui.meta, { marginTop: 4 }]}>Web Tapu'dan başlatılan başvurular Web Tapu hesabından da izlenebilir.</Text>
+          </Card>
+        </Section>
     </>
   );
 }

@@ -46,7 +46,7 @@ export default function Panel() {
       right={
         <>
           <IconButton name="chart" label="Raporlar" color={colors.ink} onPress={() => router.push('/raporlar')} />
-          <IconButton name="gear" label="Ayarlar" color={colors.ink} onPress={() => router.push('/ayarlar')} />
+          <Button small icon="gear" label="Ayarlar" onPress={() => router.push('/ayarlar')} />
         </>
       }
     >

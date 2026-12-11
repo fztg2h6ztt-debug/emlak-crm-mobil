@@ -274,6 +274,6 @@ describe('tapu sekmesi', () => {
     expect(parcelLine(EMPTY_QUERY)).toBe('');
   });
   it('yalnızca resmi https adresleri', () => {
-    for (const u of Object.values(TKGM_LINKS)) expect(u).toMatch(/^https:\/\/(parselsorgu\.tkgm\.gov\.tr|webtapu\.tkgm\.gov\.tr|www\.tkgm\.gov\.tr|www\.turkiye\.gov\.tr)\//);
+    for (const u of Object.values(TKGM_LINKS)) expect(u).toMatch(/^https:\/\/(parselsorgu\.tkgm\.gov\.tr|basvurusorgulama\.tkgm\.gov\.tr|webtapu\.tkgm\.gov\.tr|www\.tkgm\.gov\.tr|www\.turkiye\.gov\.tr)\//);
   });
 });

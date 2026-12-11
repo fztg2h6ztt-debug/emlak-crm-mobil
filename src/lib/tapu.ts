@@ -11,6 +11,7 @@ export const TKGM_LINKS = {
   eDevlet: 'https://www.turkiye.gov.tr/tapu-ve-kadastro-genel-mudurlugu',
   eTahsilat: 'https://www.tkgm.gov.tr/e-hizmetler/sik-kullanilanlar/e-tahsilat',
   sss: 'https://www.tkgm.gov.tr/sss',
+  basvuruSorgulama: 'https://basvurusorgulama.tkgm.gov.tr/',
 } as const;
 
 export type ParcelQuery = { city: string; district: string; hood: string; ada: string; parsel: string; lat?: number; lng?: number };
