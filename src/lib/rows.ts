@@ -1,6 +1,7 @@
 // Uygulama nesneleri ile veritabanı satırları arasında çeviri.
 // Veritabanında sütun adları alt çizgilidir; boş tarih ve bağlantılar null olarak tutulur.
-import type { Appointment, Client, LogEntry, Listing, Task } from '../data/types';
+import type { Appointment, Client, ClientNote, LogEntry, Listing, Task } from '../data/types';
+import { NOTE_KINDS, NOTE_MAX } from '../data/types';
 
 export type Table = 'listings' | 'clients' | 'appts' | 'tasks';
 export type Row = Record<string, unknown>;
@@ -40,16 +41,28 @@ export function rowToListing(r: Row): Listing {
   };
 }
 
+/** Görüşme notlarını güvenli biçime getirir: bozuk kayıtlar atılır, en yenisi önce, en çok NOTE_MAX. */
+export function cleanNotes(v: unknown): ClientNote[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((n): n is ClientNote => !!n && typeof n === 'object' && typeof n.id === 'string' && typeof n.text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(n.date)))
+    .map((n) => ({ id: n.id, date: n.date, kind: (NOTE_KINDS as readonly string[]).includes(n.kind) ? n.kind : 'Not', text: n.text.slice(0, 2000), ...(n.by ? { by: String(n.by) } : {}) }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, NOTE_MAX);
+}
+
 export function clientToRow(c: Client): Row {
   return {
     id: c.id, name: c.name, tel: c.tel, kind: c.kind, heat: c.heat, type: c.type, rooms: c.rooms, district: c.district, bud_min: c.budMin ?? null,
     bud_max: c.budMax ?? null, currency: c.currency || 'TRY', note: c.note, created: c.created, last: nul(c.last),
+    notes: cleanNotes(c.notes),
   };
 }
 export function rowToClient(r: Row): Client {
   return {
     id: str(r.id), name: str(r.name), tel: str(r.tel), kind: str(r.kind) as Client['kind'], heat: str(r.heat) as Client['heat'], type: str(r.type),
     rooms: str(r.rooms), district: str(r.district), budMin: num(r.bud_min), budMax: num(r.bud_max), currency: (str(r.currency) || 'TRY') as Client['currency'], note: str(r.note), created: str(r.created), last: str(r.last),
+    notes: cleanNotes(r.notes).length ? cleanNotes(r.notes) : undefined,
   };
 }
 

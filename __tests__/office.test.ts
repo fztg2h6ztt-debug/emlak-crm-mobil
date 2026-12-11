@@ -174,3 +174,34 @@ describe('sahibinden bağlantısı', () => {
     expect(rowToListing(listingToRow(l, 'o')).sahibinden).toBe('1234567890');
   });
 });
+
+describe('görüşme notları', () => {
+  const { reducer } = require('../src/state/Store');
+  const { cleanNotes, clientToRow, rowToClient } = require('../src/lib/rows');
+  const client = { id: 'c1', name: 'Ayşe Kaya', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', note: '', created: '2026-12-01', last: '2026-12-05' };
+  const base = { listings: [], clients: [client], appts: [], tasks: [], log: [], office: { name: 'Ofis', agent: 'Salih', tel: '' } };
+
+  it('not ekler, en yenisi önce, görüşme tarihini ileri taşır', () => {
+    let s = reducer(base, { type: 'addNote', clientId: 'c1', note: { id: 'n1', date: '2026-12-10', kind: 'Telefon', text: 'Bütçe 5 milyon' } });
+    s = reducer(s, { type: 'addNote', clientId: 'c1', note: { id: 'n2', date: '2026-12-11', kind: 'Yüz yüze', text: 'Moda dairesini gördü' } });
+    const c = s.clients[0];
+    expect(c.notes.map((n: { id: string }) => n.id)).toEqual(['n2', 'n1']);
+    expect(c.notes[0].by).toBe('Salih');
+    expect(c.last).toBe('2026-12-11');
+    expect(s.log[0].text).toBe('Görüşme notu: Ayşe Kaya');
+  });
+  it('düz not görüşme tarihini değiştirmez, silme çalışır', () => {
+    let s = reducer(base, { type: 'addNote', clientId: 'c1', note: { id: 'n1', date: '2026-12-11', kind: 'Not', text: 'Kredi onayı bekliyor' } });
+    expect(s.clients[0].last).toBe('2026-12-05');
+    s = reducer(s, { type: 'deleteNote', clientId: 'c1', noteId: 'n1' });
+    expect(s.clients[0].notes).toBeUndefined();
+  });
+  it('bozuk kayıtları atar ve veritabanına gidip gelir', () => {
+    expect(cleanNotes([{ id: 'a', date: 'dün', kind: 'Telefon', text: 'x' }, null, 'x', { id: 'b', date: '2026-12-11', kind: 'Bilinmeyen', text: 'y' }])).toEqual([
+      { id: 'b', date: '2026-12-11', kind: 'Not', text: 'y' },
+    ]);
+    const c = { ...client, notes: [{ id: 'n1', date: '2026-12-11', kind: 'Telefon', text: 'Aradım', by: 'Salih' }] };
+    expect(rowToClient(clientToRow(c))).toEqual({ ...c, currency: 'TRY' });
+    expect(rowToClient(clientToRow(client)).notes).toBeUndefined();
+  });
+});

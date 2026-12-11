@@ -79,6 +79,7 @@ alter table public.listings add column if not exists commission bigint check (co
 alter table public.listings add column if not exists commission_paid boolean not null default false;
 alter table public.listings add column if not exists auth_until date;
 alter table public.listings add column if not exists sahibinden text not null default '';
+alter table public.clients add column if not exists notes jsonb not null default '[]'::jsonb;
 
 create table if not exists public.clients (
   id          text primary key,
@@ -93,6 +94,8 @@ create table if not exists public.clients (
   bud_min     bigint,
   bud_max     bigint,
   note        text not null default '',
+  notes       jsonb not null default '[]'::jsonb  -- görüşme notu geçmişi, en yenisi önce
+              constraint clients_notes_array check (case when jsonb_typeof(notes) = 'array' then jsonb_array_length(notes) <= 200 else false end),
   created     date not null default current_date,
   last        date,
   created_by  uuid default auth.uid() references auth.users (id) on delete set null,

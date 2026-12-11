@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { call, whatsapp } from '../../components/contact';
+import { ClientNotes } from '../../components/ClientNotes';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { budget, fdate, today } from '../../lib/format';
@@ -77,6 +78,8 @@ export default function ClientDetail() {
         </View>
         {c.note ? <Text style={[ui.body16, { marginTop: 12 }]}>{c.note}</Text> : null}
       </Card>
+
+      <ClientNotes c={c} />
 
       {(c.kind === 'Alıcı' || c.kind === 'Kiracı') && (
         <Section title="Uygun ilanlar">

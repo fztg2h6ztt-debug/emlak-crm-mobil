@@ -17,6 +17,10 @@ export const HEATING = ['Kombi', 'Merkezi', 'Yerden ısıtma', 'Klima', 'Soba'] 
 export const LISTING_STATUS = ['Aktif', 'Opsiyonlu', 'Satıldı', 'Kiralandı', 'Pasif'] as const;
 export const CLIENT_KINDS = ['Alıcı', 'Kiracı', 'Satıcı', 'Ev sahibi'] as const;
 export const CLIENT_HEAT = ['Sıcak', 'Ilık', 'Soğuk'] as const;
+export const NOTE_KINDS = ['Telefon', 'Yüz yüze', 'WhatsApp', 'Not'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+/** Bir müşteride tutulan en çok görüşme notu; eskiler düşer. */
+export const NOTE_MAX = 200;
 export const APPT_KINDS = ['Yer gösterme', 'Toplantı', 'Telefon', 'Tapu', 'Sözleşme', 'Diğer'] as const;
 
 export type Deal = (typeof DEALS)[number];
@@ -79,6 +83,18 @@ export interface Client {
   note: string;
   created: string;
   last: string;
+  /** Görüşme notları, en yenisi önce. */
+  notes?: ClientNote[];
+}
+
+export interface ClientNote {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  kind: NoteKind;
+  text: string;
+  /** Notu yazan danışman */
+  by?: string;
 }
 
 export interface Appointment {

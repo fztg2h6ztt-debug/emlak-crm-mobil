@@ -105,8 +105,8 @@ export const listingsCsv = (ls: Listing[]) =>
 
 export const clientsCsv = (cs: Client[]) =>
   toCsv(
-    ['Ad soyad', 'Telefon', 'Tür', 'Durum', 'Aradığı tip', 'Oda', 'İlçe', 'Bütçe en az', 'Bütçe en çok', 'Para birimi', 'Son görüşme', 'Kayıt', 'Not'],
-    cs.map((c) => [c.name, c.tel, c.kind, c.heat, c.type, c.rooms, c.district, c.budMin, c.budMax, c.currency || 'TRY', c.last, c.created, c.note]),
+    ['Ad soyad', 'Telefon', 'Tür', 'Durum', 'Aradığı tip', 'Oda', 'İlçe', 'Bütçe en az', 'Bütçe en çok', 'Para birimi', 'Son görüşme', 'Kayıt', 'Not', 'Son görüşme notu', 'Görüşme notu sayısı'],
+    cs.map((c) => [c.name, c.tel, c.kind, c.heat, c.type, c.rooms, c.district, c.budMin, c.budMax, c.currency || 'TRY', c.last, c.created, c.note, c.notes?.[0]?.text ?? '', c.notes?.length ?? 0]),
   );
 
 

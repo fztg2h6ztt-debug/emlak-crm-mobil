@@ -6,9 +6,9 @@ import { AppState } from 'react-native';
 import { BRAND } from '../brand';
 import { CLOUD } from '../config';
 import { emptyState, sampleState } from '../data/sample';
-import type { Appointment, Client, CrmState, Listing, LogEntry, Office } from '../data/types';
+import type { Appointment, Client, ClientNote, CrmState, Listing, LogEntry, Office } from '../data/types';
 import { fdate, today, uid } from '../lib/format';
-import { fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
+import { cleanNotes, fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
 import { isNetworkError, supabase, trError } from '../lib/supabase';
 import { fetchAll, loadMembers, loadMembership, push, uploadPhoto, type Me, type Member } from './cloud';
 import { diff, isEmpty, markSynced, snapshot, TABLES, type Synced } from './sync';
@@ -23,6 +23,8 @@ export type Action =
   | { type: 'deleteAppt'; id: string }
   | { type: 'toggleAppt'; id: string }
   | { type: 'called'; id: string }
+  | { type: 'addNote'; clientId: string; note: ClientNote }
+  | { type: 'deleteNote'; clientId: string; noteId: string }
   | { type: 'addTask'; text: string; due: string }
   | { type: 'toggleTask'; id: string }
   | { type: 'deleteTask'; id: string }
@@ -99,6 +101,21 @@ export function reducer(s: CrmState, a: Action): CrmState {
       const c = s.clients.find((x) => x.id === a.id);
       if (!c) return s;
       return withLog({ ...s, clients: s.clients.map((x) => (x.id === a.id ? { ...x, last: today() } : x)) }, `Görüşüldü: ${c.name}`);
+    }
+    case 'addNote': {
+      const c = s.clients.find((x) => x.id === a.clientId);
+      if (!c) return s;
+      const note: ClientNote = { ...a.note, ...(s.office.agent && !a.note.by ? { by: s.office.agent } : {}) };
+      const notes = cleanNotes([note, ...(c.notes ?? [])]);
+      // Gerçek bir görüşme (telefon, yüz yüze, WhatsApp) son görüşme tarihini ileri taşır.
+      const last = note.kind !== 'Not' && note.date > (c.last || '') ? note.date : c.last;
+      return withLog({ ...s, clients: s.clients.map((x) => (x.id === c.id ? { ...x, notes, last } : x)) }, `Görüşme notu: ${c.name}`);
+    }
+    case 'deleteNote': {
+      const c = s.clients.find((x) => x.id === a.clientId);
+      if (!c) return s;
+      const notes = (c.notes ?? []).filter((n) => n.id !== a.noteId);
+      return { ...s, clients: s.clients.map((x) => (x.id === c.id ? { ...x, notes: notes.length ? notes : undefined } : x)) };
     }
     case 'addTask':
       return withLog({ ...s, tasks: [...s.tasks, { id: uid(), text: a.text, due: a.due, done: false }] }, `Görev eklendi: ${a.text}`);
