@@ -1,5 +1,5 @@
 -- Hesabı silme (App Store, uygulama içinde hesap silmeyi şart koşar).
--- TASLAK: canlı veritabanına henüz UYGULANMADI, Salih'in onayını bekliyor.
+-- 11 Aralık 2026: Salih onayladı, canlı veritabanına account_delete_function adıyla uygulandı.
 -- Uygulamadaki "Hesabı sil" düğmesi bu fonksiyonu çağırır (supabase.rpc('delete_account')).
 -- Ofis sahibi ayrılırken ofiste başka danışman varsa sahiplik en eski üyeye geçer;
 -- tek kişiyse ofis ve tüm kayıtları silinir (tablolar ofise ON DELETE CASCADE bağlı).
