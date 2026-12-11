@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { call, openPresentation, shareText, whatsapp } from '../../components/contact';
+import { call, shareText, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
 import { MatchRow } from '../../components/rows';
@@ -12,7 +12,6 @@ import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
 import { dealText } from '../../lib/deals';
-import { presentationHtml } from '../../lib/presentation';
 import { useAlerts } from '../../state/alerts';
 import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
@@ -187,9 +186,9 @@ export default function ListingDetail() {
               </Text>
             ) : null}
             <Text style={[ui.meta, { marginBottom: 10 }]}>
-              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle bir sayfa açılır; oradan PDF olarak kaydedip müşteriye gönderin.' : 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
+              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle sunum açılır; "PDF olarak kaydet" ile telefona kaydedin ya da "PDF olarak gönder" ile WhatsApp\'tan müşteriye yollayın; "Kapat" ile geri dönün.' : 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
             </Text>
-            <Button label="Sunumu aç (PDF)" icon="share" onPress={() => openPresentation(presentationHtml(l, state.office, logoUrl), text)} />
+            <Button label="Sunumu aç (PDF)" icon="share" onPress={() => router.push(`/sunum/${l.id}`)} />
           </Card>
         ) : (
           <PremiumLock title="Portföyü logolu PDF sunum olarak gönderin" text="Ofis logonuz ve fotoğraflarla tek sayfalık sunum Premium'da." />

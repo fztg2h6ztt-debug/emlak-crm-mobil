@@ -3,7 +3,8 @@ import type { Appointment, Client, Listing } from '../src/data/types';
 import { alertWhy, buildAlerts, offerText } from '../src/lib/alerts';
 import { dealText, findDeals } from '../src/lib/deals';
 import { FREE_LIMITS, canAdd, canInvite, listingNeedsSlot, planOf, usage } from '../src/lib/plan';
-import { presentationHtml } from '../src/lib/presentation';
+import { buildPdf, pdfFileName } from '../src/lib/pdf';
+import { presentationData, presentationHtml, presentationParts } from '../src/lib/presentation';
 import { agentReport, monthlyReport } from '../src/lib/reports';
 
 const listing = (o: Partial<Listing> = {}): Listing => ({
@@ -132,5 +133,53 @@ describe('logolu sunum', () => {
     expect(h).not.toContain('javascript:');
     expect(h).toContain('https://example.com/logo.png');
     expect(h).toContain('Kuzu Emlak');
+  });
+
+  it('uygulama içi yazdırma için stilleri sunum kutusuyla sınırlar', () => {
+    const p = presentationParts(listing({}), office);
+    expect(p.html.startsWith('<div class="pres">')).toBe(true);
+    const rules = p.css.replace(/@media print\{.*\}\}/s, '').split('}').map((r) => r.trim()).filter(Boolean);
+    for (const r of rules) {
+      if (r.startsWith('@page')) continue;
+      expect(r.startsWith('.pres')).toBe(true);
+    }
+    expect(p.html).not.toContain('<button');
+  });
+});
+
+describe('PDF dosyası', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const text = (b: Uint8Array) => Array.from(b, (x) => String.fromCharCode(x)).join('');
+
+  it('geçerli başlık, sayfa sayısı ve doğru xref adresleri yazar', () => {
+    const b = buildPdf([{ jpeg, width: 10, height: 14 }, { jpeg, width: 10, height: 14 }]);
+    const t = text(b);
+    expect(t.startsWith('%PDF-1.4')).toBe(true);
+    expect(t.trimEnd().endsWith('%%EOF')).toBe(true);
+    expect(t).toContain('/Count 2');
+    const xref = Number(t.match(/startxref\n(\d+)/)![1]);
+    expect(t.slice(xref, xref + 4)).toBe('xref');
+    const entries = t.slice(xref).split('\n').filter((r) => / 00000 n $/.test(r));
+    expect(entries).toHaveLength(8);
+    entries.forEach((r, i) => {
+      const at = Number(r.slice(0, 10));
+      expect(t.slice(at).startsWith(`${i + 1} 0 obj`)).toBe(true);
+    });
+  });
+
+  it('sayfasız dosya üretmez', () => {
+    expect(() => buildPdf([])).toThrow();
+  });
+
+  it('dosya adındaki Türkçe harfleri sadeleştirir', () => {
+    expect(pdfFileName('Kadıköy Moda 3+1 Şık Daire')).toBe('Kadikoy-Moda-3-1-Sik-Daire.pdf');
+    expect(pdfFileName('***')).toBe('Sunum.pdf');
+  });
+
+  it('sunum bilgisi kiralıkta aylık fiyat ve dolu özellikleri verir', () => {
+    const d = presentationData(listing({ deal: 'Kiralık', rooms: '2+1', heat: '' }), office);
+    expect(d.price.endsWith(' /ay')).toBe(true);
+    expect(d.specs.find(([k]) => k === 'Oda')).toEqual(['Oda', '2+1']);
+    expect(d.specs.find(([k]) => k === 'Isıtma')).toBeUndefined();
   });
 });
