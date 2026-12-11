@@ -29,8 +29,8 @@ const fail = (error: unknown) => {
 };
 
 export async function loadMembership(sb: SupabaseClient, userId: string, email: string): Promise<{ me: Me; officeName: string; officeTel: string } | null> {
-  // offices(*): plan sütunları veritabanına eklenmeden önce de sorgu bozulmasın diye tüm sütunlar.
-  const { data, error } = await sb.from('members').select('office_id, name, role, offices(*)').eq('user_id', userId).maybeSingle();
+  // plan ve plan_until 2026-12-11'de eklendi; offices tablosunda okuma izni sütun bazında, o yüzden sütunlar tek tek yazılı.
+  const { data, error } = await sb.from('members').select('office_id, name, role, offices(name, tel, join_code, plan, plan_until)').eq('user_id', userId).maybeSingle();
   fail(error);
   if (!data) return null;
   const o = (Array.isArray(data.offices) ? data.offices[0] : data.offices) as { name: string; tel: string; join_code: string; plan?: string; plan_until?: string } | null;

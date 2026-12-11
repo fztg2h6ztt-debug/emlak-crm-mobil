@@ -1,10 +1,13 @@
--- TASLAK, HENÜZ UYGULANMADI. Salih onaylamadan canlı veritabanına uygulanmaz.
+-- Salih onayıyla 2026-12-11'de canlı veritabanına uygulandı.
 -- Premium üyelik: ofis başına plan ve bitiş tarihi. Uygulama bu sütunlar yokken de çalışır (herkes ücretsiz sayılır).
 -- Plan yalnızca sunucu tarafında değişir (ileride ödeme doğrulaması); uygulama bu sütunları yazamaz,
 -- çünkü offices tablosunda istemciye yalnızca (name, tel) güncelleme izni var.
 alter table public.offices
   add column if not exists plan text not null default 'free' check (plan in ('free', 'premium')),
   add column if not exists plan_until timestamptz;
+
+-- offices tablosunda okuma izni sütun bazında; yeni sütunlar okunabilsin (yazma izni verilmez).
+grant select (plan, plan_until) on public.offices to authenticated;
 
 create or replace function public.office_is_premium(p_office uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -60,3 +63,8 @@ begin
   insert into public.members (office_id, user_id, name, role) values (o.id, auth.uid(), coalesce(trim(p_member_name), ''), 'agent');
   return o;
 end $$;
+
+-- Yardımcı ve tetikleyici fonksiyonlar istemciden doğrudan çağrılmaz.
+revoke all on function public.office_is_premium(uuid) from public, anon, authenticated;
+revoke all on function public.enforce_free_listing_limit() from public, anon, authenticated;
+revoke all on function public.enforce_free_client_limit() from public, anon, authenticated;
