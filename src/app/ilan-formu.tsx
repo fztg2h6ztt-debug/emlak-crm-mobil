@@ -205,7 +205,7 @@ export default function ListingForm() {
         label="sahibinden bağlantısı ya da ilan no"
         value={f.sahibinden ?? ''}
         onChangeText={(v) => set('sahibinden', v)}
-        placeholder="https://www.sahibinden.com/ilan/…"
+        placeholder="İlan no ya da sahibinden.com bağlantısı"
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={300}

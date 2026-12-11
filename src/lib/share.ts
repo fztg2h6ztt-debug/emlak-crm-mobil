@@ -48,12 +48,19 @@ export function sahibindenText(l: Listing): string {
 
 /**
  * Yazılanı sahibinden.com bağlantısı ve ilan numarası olarak okur.
- * Yalnızca sahibinden.com'a giden https bağlantıları açılır; düz numara yalnızca gösterilir.
+ * Yalnızca sahibinden.com'a giden https bağlantıları açılır. Yalnızca ilan numarası yazıldıysa
+ * sahibinden'in numarayla ilanı açan kısa adresi (www.sahibinden.com/<ilan no>) kullanılır.
  */
 export function sahibindenLink(raw?: string): { url?: string; no?: string } {
   const s = (raw ?? '').trim();
   if (!s) return {};
-  if (/^\d{6,12}$/.test(s)) return { no: s };
+  // Yalnızca ilan numarası: "1234567890", "#1234567890", "İlan No: 1234 567 890" gibi yazımlar.
+  const bare = s
+    .replace(/^[iİı]\u0307?lan\s*(?:no|numaras[ıi])?\s*[:.]?\s*/i, '')
+    .replace(/^(?:no|numara)\s*[:.]?\s*/i, '')
+    .replace(/^#/, '')
+    .replace(/[\s.]/g, '');
+  if (/^\d{6,12}$/.test(bare)) return { no: bare, url: `https://www.sahibinden.com/${bare}` };
   const m = s.match(/^(?:https?:\/\/)?((?:www\.|m\.)?sahibinden\.com)(\/[^\s]*)?$/i);
   if (!m) return {};
   const path = (m[2] ?? '/').split('#')[0];

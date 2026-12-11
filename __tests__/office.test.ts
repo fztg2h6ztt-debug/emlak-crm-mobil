@@ -160,8 +160,14 @@ describe('sahibinden bağlantısı', () => {
     });
     expect(sahibindenLink('sahibinden.com/ilan/x-1234567890/detay').url).toBe('https://sahibinden.com/ilan/x-1234567890/detay');
   });
-  it('düz numarayı yalnızca numara olarak alır', () => {
-    expect(sahibindenLink(' 1234567890 ')).toEqual({ no: '1234567890' });
+  it('yalnızca ilan numarası yazılınca da sahibinden adresini verir', () => {
+    const want = { no: '1234567890', url: 'https://www.sahibinden.com/1234567890' };
+    expect(sahibindenLink(' 1234567890 ')).toEqual(want);
+    expect(sahibindenLink('#1234567890')).toEqual(want);
+    expect(sahibindenLink('İlan No: 1234 567 890')).toEqual(want);
+    expect(sahibindenLink('ilan numarası 1234567890')).toEqual(want);
+    expect(sahibindenLink('12345')).toEqual({});
+    expect(sahibindenLink('abc 1234567890')).toEqual({});
   });
   it('başka siteye giden bağlantıyı kabul etmez', () => {
     expect(sahibindenLink('https://sahibinden.com.kotu.site/ilan/1')).toEqual({});
