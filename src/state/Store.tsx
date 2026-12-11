@@ -6,9 +6,9 @@ import { AppState } from 'react-native';
 import { BRAND } from '../brand';
 import { CLOUD } from '../config';
 import { emptyState, sampleState } from '../data/sample';
-import type { Appointment, Client, ClientNote, CrmState, Listing, LogEntry, Office } from '../data/types';
-import { fdate, today, uid } from '../lib/format';
-import { cleanNotes, fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
+import type { Appointment, Client, ClientNote, CrmState, Listing, LogEntry, Offer, Office } from '../data/types';
+import { fdate, money, today, uid } from '../lib/format';
+import { cleanNotes, cleanOffers, fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
 import { isNetworkError, supabase, trError } from '../lib/supabase';
 import { planOf, type Plan } from '../lib/plan';
 import { fetchAll, loadLogo, loadMembers, loadMembership, push, removeLogo, uploadLogo, uploadPhoto, type Me, type Member } from './cloud';
@@ -27,6 +27,10 @@ export type Action =
   | { type: 'addNote'; clientId: string; note: ClientNote }
   | { type: 'deleteNote'; clientId: string; noteId: string }
   | { type: 'offerSent'; clientName: string; listingTitle: string }
+  | { type: 'addOffer'; listingId: string; offer: Offer }
+  | { type: 'deleteOffer'; listingId: string; offerId: string }
+  | { type: 'reportSent'; listingId: string }
+  | { type: 'setNetwork'; listingId: string; on: boolean }
   | { type: 'addTask'; text: string; due: string; to?: string; toName?: string }
   | { type: 'assignTask'; id: string; to?: string; toName?: string }
   | { type: 'toggleTask'; id: string }
@@ -122,6 +126,34 @@ export function reducer(s: CrmState, a: Action): CrmState {
     }
     case 'offerSent':
       return withLog(s, `Fırsat gönderildi: ${a.clientName} · ${a.listingTitle}`);
+    case 'addOffer': {
+      const l = s.listings.find((x) => x.id === a.listingId);
+      if (!l) return s;
+      const offers = cleanOffers([a.offer, ...(l.offers ?? [])]);
+      return withLog(
+        { ...s, listings: s.listings.map((x) => (x.id === l.id ? { ...x, offers: offers.length ? offers : undefined } : x)) },
+        `Teklif: ${l.title} · ${money(a.offer.amount, a.offer.currency || l.currency)}`,
+      );
+    }
+    case 'deleteOffer': {
+      const l = s.listings.find((x) => x.id === a.listingId);
+      if (!l) return s;
+      const offers = (l.offers ?? []).filter((o) => o.id !== a.offerId);
+      return { ...s, listings: s.listings.map((x) => (x.id === l.id ? { ...x, offers: offers.length ? offers : undefined } : x)) };
+    }
+    case 'reportSent': {
+      const l = s.listings.find((x) => x.id === a.listingId);
+      if (!l) return s;
+      return withLog({ ...s, listings: s.listings.map((x) => (x.id === l.id ? { ...x, reportSent: today() } : x)) }, `Mal sahibi raporu gönderildi: ${l.title}`);
+    }
+    case 'setNetwork': {
+      const l = s.listings.find((x) => x.id === a.listingId);
+      if (!l) return s;
+      return withLog(
+        { ...s, listings: s.listings.map((x) => (x.id === l.id ? { ...x, network: a.on || undefined } : x)) },
+        `${a.on ? 'Ofis ağında paylaşıldı' : 'Ofis ağından çıkarıldı'}: ${l.title}`,
+      );
+    }
     case 'addTask':
       return withLog(
         { ...s, tasks: [...s.tasks, { id: uid(), text: a.text, due: a.due, done: false, ...(a.to ? { to: a.to } : {}) }] },
@@ -209,7 +241,7 @@ interface Ctx {
   syncError: string;
   /** Bu telefonda, ortak ofise aktarılabilecek kayıtlar (örnek veriler hariç). */
   localData: CrmState | null;
-  createOffice: (name: string, memberName: string, importLocal: boolean) => Promise<void>;
+  createOffice: (name: string, memberName: string, importLocal: boolean, networkOptin?: boolean) => Promise<void>;
   joinOffice: (code: string, memberName: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshMembers: () => Promise<void>;
@@ -488,10 +520,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const createOffice = useCallback(
-    async (name: string, memberName: string, importLocal: boolean) => {
+    async (name: string, memberName: string, importLocal: boolean, networkOptin = false) => {
       if (!supabase) return;
       const { error } = await supabase.rpc('create_office', { p_name: name, p_member_name: memberName });
       if (error) throw new Error(trError(error));
+      // Kayıtta verilen ofisler arası paylaşım onayı. Kaydedilemezse ofis yine kurulur; onay Ayarlar'dan verilebilir.
+      if (networkOptin) await supabase.rpc('set_network', { p_optin: true, p_tel: '' }).then(() => undefined, () => undefined);
       await afterJoin(importLocal);
     },
     [afterJoin],

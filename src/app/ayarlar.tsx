@@ -5,6 +5,7 @@ import { Image, Linking, Platform, Text, View } from 'react-native';
 
 import { BRAND } from '../brand';
 import { shareText } from '../components/contact';
+import { NetworkSettingsCard } from '../components/NetworkSettings';
 import { PremiumLock, PremiumTag } from '../components/Premium';
 import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
 import { PRIVACY_URL } from '../config';
@@ -128,6 +129,8 @@ export default function Settings() {
           </Card>
         </Section>
       )}
+
+      {cloud && me && !BRAND.demo ? <NetworkSettingsCard /> : null}
 
       {cloud && me && (
         <Section title="Ofis ve ekip">

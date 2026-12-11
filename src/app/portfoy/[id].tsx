@@ -4,6 +4,8 @@ import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { call, shareText, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
+import { NetworkToggle } from '../../components/NetworkToggle';
+import { Offers } from '../../components/Offers';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { fdate, money, today } from '../../lib/format';
@@ -12,6 +14,8 @@ import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
 import { dealText } from '../../lib/deals';
+import { canUse } from '../../lib/plan';
+import { REPORT_EVERY } from '../../lib/ownerReport';
 import { useAlerts } from '../../state/alerts';
 import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
@@ -146,6 +150,31 @@ export default function ListingDetail() {
           </Card>
         </Section>
       )}
+
+      {!CLOSED(l) ? (
+        <Section title="Teklifler">
+          <Offers l={l} />
+        </Section>
+      ) : null}
+
+      {!CLOSED(l) && (l.owner || l.ownerTel) ? (
+        <Section title="Mal sahibi raporu">
+          {canUse('owner', plan) ? (
+            <Card>
+              <Text style={[ui.meta, { marginBottom: 10 }]}>
+                {l.reportSent ? `Son rapor ${fdate(l.reportSent)} günü gönderildi. ` : ''}
+                Gösterim, ilgilenen müşteri ve teklif sayısı ofis logonuzla rapor olur; müşteri adları ve telefonları rapora girmez.
+                {` Her ${REPORT_EVERY} günde bir göndermeniz önerilir.`}
+              </Text>
+              <Button label="Raporu hazırla" icon="chart" onPress={() => router.push(`/rapor/${l.id}`)} />
+            </Card>
+          ) : (
+            <PremiumLock title="Mal sahibine haftalık rapor gönderin" text="Gösterim, ilgilenen müşteri ve teklifler; logolu ve tek dokunuşla WhatsApp'tan." />
+          )}
+        </Section>
+      ) : null}
+
+      {!CLOSED(l) ? <NetworkToggle l={l} /> : null}
 
       <Section title="İlgilenebilecek müşteriler">
         <Card style={{ paddingVertical: 4 }}>

@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BRAND } from '../../brand';
 import { Icon, type IconName } from '../../components/Icon';
 import { today } from '../../lib/format';
 import { myTasks } from '../../lib/tasks';
@@ -43,6 +44,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="musteriler" options={tab('Müşteriler', 'users')} />
       <Tabs.Screen name="takvim" options={tab('Takvim', 'cal', todayAppts)} />
       <Tabs.Screen name="gorevler" options={tab('Görevler', 'check', lateTasks)} />
+      {/* Ofis ağı: demo sürümde gizli (orada ofis hesabı yok). */}
+      <Tabs.Screen name="ag" options={BRAND.demo ? { href: null } : tab('Ağ', 'link')} />
     </Tabs>
   );
 }

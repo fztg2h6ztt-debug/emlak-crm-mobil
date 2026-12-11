@@ -14,6 +14,8 @@ import { topMatches } from '../../lib/match';
 import { myTasks } from '../../lib/tasks';
 import { authExpiring, authLeftText, commissionSummary, followUps } from '../../lib/office';
 import { alertWhy, offerText } from '../../lib/alerts';
+import { reportsDue } from '../../lib/ownerReport';
+import { canUse } from '../../lib/plan';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
@@ -146,6 +148,22 @@ export default function Panel() {
                   <Text style={ui.meta}>{[l.owner, `${fdate(l.authUntil)} bitiş`].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Text style={[ui.meta, { color: left < 0 ? colors.brick : colors.warn }]}>{authLeftText(left)}</Text>
+              </Pressable>
+            ))}
+          </Card>
+        </Section>
+      )}
+
+      {canUse('owner', plan) && reportsDue(state.listings).length > 0 && (
+        <Section title={`Mal sahibine rapor zamanı (${reportsDue(state.listings).length})`}>
+          <Card style={{ paddingVertical: 4 }}>
+            {reportsDue(state.listings).slice(0, 5).map((l) => (
+              <Pressable key={l.id} onPress={() => router.push(`/rapor/${l.id}`)} style={({ pressed }) => [s.log, pressed && ui.pressed]} accessibilityRole="button">
+                <View style={{ flex: 1 }}>
+                  <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{l.title}</Text>
+                  <Text style={ui.meta}>{[l.owner, l.reportSent ? `son rapor ${fdate(l.reportSent)}` : 'henüz rapor gönderilmedi'].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Text style={[ui.meta, { color: colors.brick }]}>Gönder</Text>
               </Pressable>
             ))}
           </Card>

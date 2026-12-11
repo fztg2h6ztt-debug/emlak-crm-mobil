@@ -1,0 +1,100 @@
+// Ayarlar'daki "Ofisler arası paylaşım" bölümü. Onayı yalnızca ofis sahibi verir ya da geri alır.
+// Onay verilince ofis "Onay veren işletmeler" listesinde adı ve seçtiği iletişim numarasıyla görünür.
+// Geri alınınca ofisin ağdaki bütün ilanları ağdan çıkar.
+import { useEffect, useState } from 'react';
+import { Switch, Text, View } from 'react-native';
+
+import { canUse } from '../lib/plan';
+import { loadNetworkSettings, setNetwork } from '../state/network';
+import { useStore } from '../state/Store';
+import { colors } from '../theme';
+import { PremiumLock } from './Premium';
+import { Button, Card, Field, Section, confirmDelete, st as ui } from './ui';
+
+export function NetworkSettingsCard() {
+  const { me, plan, state, dispatch } = useStore();
+  const [optin, setOptin] = useState<boolean | null>(null);
+  const [tel, setTel] = useState('');
+  const [savedTel, setSavedTel] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const owner = me?.role === 'owner';
+  const officeId = me?.officeId;
+
+  useEffect(() => {
+    if (!officeId) return;
+    let live = true;
+    loadNetworkSettings(officeId)
+      .then((s) => {
+        if (!live) return;
+        setOptin(!!s?.optin);
+        setTel(s?.tel ?? '');
+        setSavedTel(s?.tel ?? '');
+      })
+      .catch(() => live && setOptin(false));
+    return () => {
+      live = false;
+    };
+  }, [officeId]);
+
+  if (!me) return null;
+  if (!canUse('network', plan))
+    return (
+      <Section title="Ofisler arası paylaşım">
+        <PremiumLock compact title="Ofisler arası portföy ağı" text="Onay veren ofislerle seçtiğiniz ilanları paylaşın, ortak satış yapın." />
+      </Section>
+    );
+
+  const apply = async (on: boolean, phone = tel) => {
+    setBusy(true);
+    setMsg('');
+    try {
+      await setNetwork(on, phone);
+      setOptin(on);
+      setSavedTel(phone.trim());
+      if (!on) for (const l of state.listings) if (l.network) dispatch({ type: 'setNetwork', listingId: l.id, on: false });
+      setMsg(on ? 'Onay verildi. İlan sayfasından "Ofis ağında paylaş" ile ilan ekleyebilirsiniz.' : 'Paylaşım kapatıldı; ilanlarınız ağdan çıkarıldı.');
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = (on: boolean) => {
+    if (on) return void apply(true);
+    confirmDelete('Ofisler arası paylaşım kapanacak ve ağda paylaştığınız bütün ilanlar ağdan çıkarılacak.', () => void apply(false), 'Kapat');
+  };
+
+  return (
+    <Section title="Ofisler arası paylaşım">
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[ui.bold, { fontSize: 15 }]}>Ofisler arası portföy paylaşımını kabul ediyorum</Text>
+            <Text style={ui.meta}>
+              Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez.
+            </Text>
+          </View>
+          <Switch value={!!optin} disabled={!owner || busy || optin === null} onValueChange={toggle} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel="Ofisler arası paylaşım" />
+        </View>
+        {owner ? (
+          <>
+            <View style={[ui.sep, { marginVertical: 12 }]} />
+            <Field
+              label="Diğer ofislerin size ulaşacağı numara"
+              value={tel}
+              onChangeText={setTel}
+              keyboardType="phone-pad"
+              maxLength={40}
+              placeholder={state.office.tel ? `Boş bırakılırsa ofis telefonu: ${state.office.tel}` : 'Örn. 0532 000 00 00'}
+            />
+            {optin && tel.trim() !== savedTel ? <Button small label="Numarayı kaydet" disabled={busy} onPress={() => void apply(true)} /> : null}
+          </>
+        ) : (
+          <Text style={[ui.meta, { marginTop: 8 }]}>Bu ayarı ofis sahibi değiştirir.</Text>
+        )}
+        {msg ? <Text style={[ui.meta, { marginTop: 8, color: colors.ink }]}>{msg}</Text> : null}
+      </Card>
+    </Section>
+  );
+}

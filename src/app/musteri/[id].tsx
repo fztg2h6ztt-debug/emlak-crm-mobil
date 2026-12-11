@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { call, whatsapp } from '../../components/contact';
 import { ClientNotes } from '../../components/ClientNotes';
+import { NetworkMatches } from '../../components/NetworkMatches';
 import { MatchRow } from '../../components/rows';
 import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, st as ui } from '../../components/ui';
 import { budget, fdate, today } from '../../lib/format';
@@ -111,6 +112,8 @@ export default function ClientDetail() {
           ) : null}
         </Section>
       )}
+
+      {c.kind === 'Alıcı' || c.kind === 'Kiracı' ? <NetworkMatches c={c} /> : null}
 
       {shown.length > 0 && (
         <Section title={`Gösterilen ilanlar (${shown.length})`}>

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, Field, confirmDelete, st as ui } from '../components/ui';
+import { PREMIUM_ONLY } from '../lib/plan';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
@@ -18,6 +19,8 @@ export function OfficeSetup() {
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [importLocal, setImportLocal] = useState(true);
+  // Ofisler arası paylaşım onayı: işaretsiz başlar, sahibi isterse işaretler. Sonradan Ayarlar'dan değişir.
+  const [network, setNetworkOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,7 +39,7 @@ export function OfficeSetup() {
     if (mode === 'join' && code.trim().length < 6) return setError('6 karakterlik davet kodunu yazın.');
     setBusy(true);
     try {
-      if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData);
+      if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData, network);
       else await joinOffice(code.trim(), name.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -67,6 +70,16 @@ export function OfficeSetup() {
                 </Text>
               </Pressable>
             )}
+            <Pressable onPress={() => setNetworkOk((v) => !v)} style={s.check} accessibilityRole="checkbox" accessibilityState={{ checked: network }}>
+              <View style={[s.box, network && s.boxOn]}>{network ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}</View>
+              <View style={{ flex: 1 }}>
+                <Text style={[ui.body16, { fontSize: 15 }]}>Ofisler arası portföy paylaşımını kabul ediyorum</Text>
+                <Text style={ui.meta}>
+                  Onay veren ofisler, tek tek paylaşmayı seçtiğiniz ilanları görür ve size ortak satış talebi gönderebilir. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.
+                  {PREMIUM_ONLY.network ? ' Portföy ağı Premium üyelikte açılır.' : ''} Sonradan Ayarlar'dan değiştirebilirsiniz.
+                </Text>
+              </View>
+            </Pressable>
           </>
         ) : (
           <Field label="Davet kodu" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="Örn. 4F9A2C" style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />

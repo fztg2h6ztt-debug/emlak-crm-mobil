@@ -64,7 +64,27 @@ export interface Listing {
   authUntil?: string;
   /** sahibinden.com ilan bağlantısı ya da ilan numarası */
   sahibinden?: string;
+  /** Gelen teklifler, en yenisi önce. Mal sahibi raporunda yalnızca tarih ve tutar görünür. */
+  offers?: Offer[];
+  /** Mal sahibine son raporun gönderildiği gün, YYYY-MM-DD. */
+  reportSent?: string;
+  /** Ofisler arası portföy ağında paylaşılıyor mu. */
+  network?: boolean;
 }
+
+export interface Offer {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  amount: number;
+  currency?: Currency;
+  /** Teklifi veren müşteri; rapora girmez. */
+  clientId?: string;
+  note?: string;
+}
+
+/** Bir ilanda tutulan en çok teklif; eskiler düşer. */
+export const OFFER_MAX = 100;
 
 export const PHOTO_MAX = 15;
 

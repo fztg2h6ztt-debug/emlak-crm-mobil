@@ -1,0 +1,233 @@
+// Ağ sekmesi: ofisler arası portföy ağı.
+// Üç bölüm: ağdaki portföyler (kim paylaştı, iletişim, ortak satış talebi), onay veren işletmeler ve talepler.
+// Başka ofisten yalnızca ilan bilgisi ve ofisin paylaşmayı seçtiği iletişim numarası görünür.
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Image, Text, View } from 'react-native';
+
+import { call, whatsapp } from '../../components/contact';
+import { PremiumLock } from '../../components/Premium';
+import { Button, Card, Chips, Empty, Field, Pill, Screen, SearchSelect, Section, st as ui } from '../../components/ui';
+import { BRAND } from '../../brand';
+import { fdate, money } from '../../lib/format';
+import { clientsForNetworkListing, messageLeaks, parseShare, type NetworkListing, type NetworkRequest } from '../../lib/network';
+import { answerRequest, sendRequest, useNetwork } from '../../state/network';
+import { useStore } from '../../state/Store';
+import { colors } from '../../theme';
+
+const TABS = ['portfoy', 'isletme', 'talep'] as const;
+const TAB_LABELS = { portfoy: 'Ağdaki portföyler', isletme: 'Onay veren işletmeler', talep: 'Talepler' };
+
+function RequestForm({ n, onDone }: { n: NetworkListing; onDone: (msg: string) => void }) {
+  const { state } = useStore();
+  const [share, setShare] = useState('50');
+  const [text, setText] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const leak = messageLeaks(text, state.clients);
+  const send = async () => {
+    const p = parseShare(share);
+    if (p == null) return setErr('Komisyon payını 1 ile 100 arasında yazın.');
+    setBusy(true);
+    setErr('');
+    try {
+      await sendRequest(n.id, p, text);
+      onDone(`Talep ${n.officeName} ofisine gönderildi.`);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 10 }}>
+      <Field label="Teklif ettiğiniz komisyon payı (%)" value={share} onChangeText={setShare} keyboardType="decimal-pad" placeholder="Örn. 50" />
+      <Field label="Mesaj (isteğe bağlı)" value={text} onChangeText={setText} multiline maxLength={500} placeholder="Örn. 3+1 arayan, bütçesi uygun bir alıcım var; bu hafta gösterebilir miyiz?" />
+      <Text style={[ui.meta, { marginBottom: 6, color: leak ? colors.brick : colors.muted }]}>
+        {leak ? `${leak} Müşteri bilgisini talep kabul edildikten sonra telefonda paylaşmanızı öneririm.` : 'Müşterinizin adını ya da telefonunu yazmayın; talep kabul edilince iki ofis doğrudan görüşür.'}
+      </Text>
+      {err ? <Text style={[ui.meta, { color: colors.brick, marginBottom: 6 }]}>{err}</Text> : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label="Vazgeç" style={{ flex: 1 }} onPress={() => onDone('')} />
+        <Button label={busy ? 'Gönderiliyor…' : 'Talebi gönder'} kind="primary" style={{ flex: 1 }} disabled={busy} onPress={send} />
+      </View>
+    </View>
+  );
+}
+
+function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListing; mine: number; open: boolean; onOpen: () => void; onDone: (m: string) => void }) {
+  const photo = n.photos[0];
+  return (
+    <Card style={{ marginBottom: 10 }}>
+      {photo ? <Image source={{ uri: photo }} style={{ height: 150, borderRadius: 8, marginBottom: 8 }} accessibilityIgnoresInvertColors /> : null}
+      <Text style={[ui.bold, { fontSize: 16 }]}>{n.title}</Text>
+      <Text style={ui.meta}>{[n.deal, n.type, n.rooms, n.gross ? `${n.gross} m²` : '', [n.district, n.hood].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}</Text>
+      <Text style={[ui.bold, { fontSize: 16, marginTop: 4 }]}>{money(n.price, n.currency)}{n.deal === 'Kiralık' ? ' /ay' : ''}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+        <Text style={[ui.meta, { flex: 1 }]}>Paylaşan: <Text style={ui.bold}>{n.officeName}</Text></Text>
+        {mine ? <Pill label={`${mine} müşterinize uygun`} /> : null}
+      </View>
+      {n.officeTel ? (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(n.officeTel)} />
+          <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(n.officeTel, `Merhaba, ofisler arası ağda paylaştığınız "${n.title}" ilanı hakkında yazıyorum.`)} />
+        </View>
+      ) : null}
+      {open ? <RequestForm n={n} onDone={onDone} /> : <Button small label="Ortak satış talebi" icon="link" kind="primary" style={{ marginTop: 8 }} onPress={onOpen} />}
+    </Card>
+  );
+}
+
+function RequestCard({ r, onChange }: { r: NetworkRequest; onChange: (m: string) => void }) {
+  const [reply, setReply] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const act = async (s: 'Kabul' | 'Ret' | 'İptal') => {
+    setBusy(true);
+    setErr('');
+    try {
+      await answerRequest(r.id, s, reply);
+      onChange(s === 'Kabul' ? 'Talep kabul edildi; karşı ofis sizi arayabilir.' : s === 'Ret' ? 'Talep reddedildi.' : 'Talep geri çekildi.');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pending = r.status === 'Bekliyor';
+  return (
+    <Card style={{ marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[ui.bold, { flex: 1, fontSize: 15 }]}>{r.listingTitle}</Text>
+        <Pill label={r.status} />
+      </View>
+      <Text style={ui.meta}>
+        {r.incoming ? `${r.otherOffice}${r.otherAgent ? ` (${r.otherAgent})` : ''} ortak satış istiyor` : `${r.otherOffice} ofisine gönderdiniz`} · pay %{r.sharePct} · {fdate(r.createdAt.slice(0, 10))}
+      </Text>
+      {r.message ? <Text style={[ui.meta, { color: colors.ink, marginTop: 4 }]}>“{r.message}”</Text> : null}
+      {r.reply ? <Text style={[ui.meta, { color: colors.ink, marginTop: 4 }]}>Cevap: “{r.reply}”</Text> : null}
+      {r.otherTel ? (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(r.otherTel)} />
+          <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(r.otherTel, `Merhaba, "${r.listingTitle}" için ortak satış talebi hakkında yazıyorum.`)} />
+        </View>
+      ) : null}
+      {pending && r.incoming ? (
+        <View style={{ marginTop: 8 }}>
+          <Field label="Cevap (isteğe bağlı)" value={reply} onChangeText={setReply} maxLength={500} placeholder="Örn. Uygun, yarın 14:00'te gösterebiliriz." />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button label="Reddet" kind="danger" style={{ flex: 1 }} disabled={busy} onPress={() => act('Ret')} />
+            <Button label="Kabul et" kind="primary" style={{ flex: 1 }} disabled={busy} onPress={() => act('Kabul')} />
+          </View>
+        </View>
+      ) : null}
+      {pending && !r.incoming ? <Button small label="Talebi geri çek" style={{ marginTop: 8 }} disabled={busy} onPress={() => act('İptal')} /> : null}
+      {err ? <Text style={[ui.meta, { color: colors.brick, marginTop: 6 }]}>{err}</Text> : null}
+    </Card>
+  );
+}
+
+export default function NetworkTab() {
+  const { state, me } = useStore();
+  const net = useNetwork();
+  const [tab, setTab] = useState<(typeof TABS)[number]>('portfoy');
+  const [q, setQ] = useState('');
+  const [district, setDistrict] = useState('');
+  const [openId, setOpenId] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const districts = useMemo(() => [...new Set(net.listings.map((n) => n.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')), [net.listings]);
+  const shown = useMemo(() => {
+    const t = q.trim().toLocaleLowerCase('tr');
+    return net.listings
+      .filter((n) => (!district || n.district === district) && (!t || `${n.title} ${n.hood} ${n.officeName}`.toLocaleLowerCase('tr').includes(t)))
+      .map((n) => ({ n, mine: clientsForNetworkListing(n, state.clients).length }))
+      .sort((a, b) => b.mine - a.mine || b.n.created.localeCompare(a.n.created));
+  }, [net.listings, q, district, state.clients]);
+  const pending = net.requests.filter((r) => r.incoming && r.status === 'Bekliyor').length;
+
+  if (BRAND.demo || !me)
+    return (
+      <Screen title="Ofis ağı">
+        <Empty text="Ofisler arası portföy ağı, ofis hesabıyla giriş yapınca açılır. Onay veren ofislerin paylaştığı ilanları burada görür, kendi müşterinizle eşleştirip ortak satış talebi gönderirsiniz." />
+      </Screen>
+    );
+  if (!net.allowed)
+    return (
+      <Screen title="Ofis ağı">
+        <PremiumLock title="Ofisler arası portföy ağı" text="Onay veren ofislerin portföylerini görün, ortak satış talebi gönderin." />
+      </Screen>
+    );
+  if (net.settings && !net.settings.optin)
+    return (
+      <Screen title="Ofis ağı">
+        <Card>
+          <Text style={[ui.bold, { fontSize: 16 }]}>Ofisler arası paylaşım kapalı</Text>
+          <Text style={[ui.meta, { marginTop: 4, marginBottom: 10 }]}>
+            {me.role === 'owner'
+              ? 'Açınca, onay veren diğer ofislerin paylaştığı ilanları görürsünüz; sizin ilanlarınız ise yalnızca ilan sayfasında tek tek "Ağda paylaş" dediklerinizdir. Mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez.'
+              : 'Ofis sahibi Ayarlar\'dan ofisler arası paylaşımı açınca bu bölüm kullanılabilir.'}
+          </Text>
+          {me.role === 'owner' ? <Button label="Ayarlar'da aç" kind="primary" icon="gear" onPress={() => router.push('/ayarlar')} /> : null}
+        </Card>
+      </Screen>
+    );
+
+  return (
+    <Screen title="Ofis ağı" subtitle={`${net.listings.length} portföy, ${net.offices.length} işletme`} right={<Button small label={net.loading ? 'Yükleniyor' : 'Yenile'} onPress={net.refresh} disabled={net.loading} />}>
+      <Chips options={TABS} value={tab} onChange={(v) => v && setTab(v)} labels={{ ...TAB_LABELS, talep: pending ? `Talepler (${pending})` : 'Talepler' }} />
+      {net.error ? <Text style={[ui.meta, { color: colors.brick, marginBottom: 8 }]}>{net.error}</Text> : null}
+      {msg ? <Text style={[ui.meta, { color: colors.ok, marginBottom: 8 }]}>{msg}</Text> : null}
+
+      {tab === 'portfoy' ? (
+        <>
+          <Field label="Ara" value={q} onChangeText={setQ} placeholder="Başlık, mahalle ya da ofis adı" />
+          {districts.length > 1 ? <SearchSelect label="İlçe" options={districts} value={district} onChange={setDistrict} allowEmpty placeholder="Tümü" /> : null}
+          {shown.length ? (
+            shown.map(({ n, mine }) => (
+              <NetworkCard
+                key={n.id}
+                n={n}
+                mine={mine}
+                open={openId === n.id}
+                onOpen={() => { setOpenId(n.id); setMsg(''); }}
+                onDone={(m) => { setOpenId(''); if (m) { setMsg(m); net.refresh(); } }}
+              />
+            ))
+          ) : (
+            <Empty text={net.loading ? 'Yükleniyor…' : 'Ağda şu an paylaşılan portföy yok.'} />
+          )}
+        </>
+      ) : null}
+
+      {tab === 'isletme' ? (
+        <Section title="Ofis arası paylaşıma onay veren işletmeler">
+          {net.offices.length ? (
+            net.offices.map((o) => (
+              <Card key={o.id} style={{ marginBottom: 10 }}>
+                <Text style={[ui.bold, { fontSize: 16 }]}>{o.name}</Text>
+                <Text style={ui.meta}>{o.shared ? `Ağda ${o.shared} portföyü var` : 'Henüz portföy paylaşmadı'}{o.since ? ` · ${fdate(o.since.slice(0, 10))} tarihinden beri` : ''}</Text>
+                {o.tel ? (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                    <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(o.tel)} />
+                    <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(o.tel, 'Merhaba, ofisler arası portföy ağından yazıyorum.')} />
+                  </View>
+                ) : null}
+              </Card>
+            ))
+          ) : (
+            <Empty text="Sizden başka onay veren işletme henüz yok." />
+          )}
+        </Section>
+      ) : null}
+
+      {tab === 'talep' ? (
+        net.requests.length ? (
+          net.requests.map((r) => <RequestCard key={r.id} r={r} onChange={(m) => { setMsg(m); net.refresh(); }} />)
+        ) : (
+          <Empty text="Ortak satış talebi yok. Ağdaki bir portföyde 'Ortak satış talebi' ile başlatabilirsiniz." />
+        )
+      ) : null}
+    </Screen>
+  );
+}

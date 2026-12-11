@@ -1,7 +1,7 @@
 // Uygulama nesneleri ile veritabanı satırları arasında çeviri.
 // Veritabanında sütun adları alt çizgilidir; boş tarih ve bağlantılar null olarak tutulur.
-import type { Appointment, Client, ClientNote, LogEntry, Listing, Task } from '../data/types';
-import { NOTE_KINDS, NOTE_MAX } from '../data/types';
+import type { Appointment, Client, ClientNote, LogEntry, Listing, Offer, Task } from '../data/types';
+import { CURRENCIES, NOTE_KINDS, NOTE_MAX, OFFER_MAX } from '../data/types';
 
 export type Table = 'listings' | 'clients' | 'appts' | 'tasks';
 export type Row = Record<string, unknown>;
@@ -27,6 +27,7 @@ export function listingToRow(l: Listing): Row {
     closed_at: nul(l.closedAt), closed_price: l.closedPrice ?? null, buyer_id: nul(l.buyerId), commission: l.commission ?? null,
     commission_paid: !!l.commissionPaid, auth_until: nul(l.authUntil),
     sahibinden: (l.sahibinden ?? '').trim(),
+    offers: cleanOffers(l.offers), report_sent: nul(l.reportSent), network: !!l.network,
   };
 }
 export function rowToListing(r: Row): Listing {
@@ -38,7 +39,27 @@ export function rowToListing(r: Row): Listing {
     closedAt: opt(r.closed_at), closedPrice: num(r.closed_price), buyerId: opt(r.buyer_id), commission: num(r.commission), commissionPaid: r.commission_paid ? true : undefined,
     authUntil: opt(r.auth_until),
     sahibinden: opt(r.sahibinden),
+    offers: cleanOffers(r.offers).length ? cleanOffers(r.offers) : undefined,
+    reportSent: opt(r.report_sent),
+    network: r.network ? true : undefined,
   };
+}
+
+/** Teklifleri güvenli biçime getirir: bozuk kayıtlar atılır, en yenisi önce, en çok OFFER_MAX. */
+export function cleanOffers(v: unknown): Offer[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((o): o is Offer => !!o && typeof o === 'object' && typeof o.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(o.date)) && Number(o.amount) > 0)
+    .map((o) => ({
+      id: o.id,
+      date: o.date,
+      amount: Math.round(Number(o.amount)),
+      ...((CURRENCIES as readonly string[]).includes(String(o.currency)) ? { currency: o.currency } : {}),
+      ...(o.clientId ? { clientId: String(o.clientId) } : {}),
+      ...(o.note ? { note: String(o.note).slice(0, 500) } : {}),
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, OFFER_MAX);
 }
 
 /** Görüşme notlarını güvenli biçime getirir: bozuk kayıtlar atılır, en yenisi önce, en çok NOTE_MAX. */
