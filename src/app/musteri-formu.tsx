@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
 import { CURRENCIES, CURRENCY_LABELS, CLIENT_HEAT, CLIENT_KINDS, DISTRICTS, LISTING_TYPES, ROOMS, type Client } from '../data/types';
 import { budget, curSymbol, today, uid } from '../lib/format';
+import { withUsed } from '../lib/office';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -23,6 +24,7 @@ export default function ClientForm() {
   const [error, setError] = useState('');
   const set = <K extends keyof Client>(k: K, v: Client[K]) => setF((o) => ({ ...o, [k]: v }));
   const seeker = f.kind === 'Alıcı' || f.kind === 'Kiracı';
+  const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
 
   const save = () => {
     if (!f.name.trim()) return setError('Ad soyad gerekli.');
@@ -53,7 +55,7 @@ export default function ClientForm() {
       <Chips label="Durum" options={CLIENT_HEAT} value={f.heat} onChange={(v) => v && set('heat', v)} />
       <Chips label={seeker ? 'Aradığı tip' : 'Emlak tipi'} options={LISTING_TYPES} value={f.type as never} onChange={(v) => set('type', v)} allowEmpty />
       <Chips label="Oda" options={ROOMS} value={f.rooms as never} onChange={(v) => set('rooms', v)} allowEmpty />
-      <SearchSelect label="İlçe" options={DISTRICTS} value={f.district} onChange={(v) => set('district', v)} allowEmpty placeholder="Fark etmez" />
+      <SearchSelect label="İlçe" options={districts} value={f.district} onChange={(v) => set('district', v)} allowEmpty allowCustom placeholder="Fark etmez" />
       {seeker && (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>

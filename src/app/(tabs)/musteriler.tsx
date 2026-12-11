@@ -1,13 +1,14 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
 import { Chips, Empty, IconButton, Pill, st as ui } from '../../components/ui';
 import { CLIENT_HEAT, CLIENT_KINDS, type Client } from '../../data/types';
-import { budget, fdate, lower } from '../../lib/format';
+import { budget, fdate, lower, today } from '../../lib/format';
 import { matchesForClient } from '../../lib/match';
+import { followUps } from '../../lib/office';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -17,11 +18,18 @@ export default function Clients() {
   const [q, setQ] = useState('');
   const [kind, setKind] = useState<string>('');
   const [heat, setHeat] = useState<string>('');
+  const p = useLocalSearchParams<{ takip?: string }>();
+  const [follow, setFollow] = useState(p.takip === '1');
+  useEffect(() => {
+    if (p.takip === '1') setFollow(true);
+  }, [p.takip]);
+  const due = useMemo(() => followUps(state.clients, today()), [state.clients]);
 
   const list = useMemo(() => {
     const k = lower(q.trim());
-    return state.clients.filter((c) => (!kind || c.kind === kind) && (!heat || c.heat === heat) && (!k || lower([c.name, c.tel, c.district, c.note].join(' ')).includes(k)));
-  }, [state.clients, q, kind, heat]);
+    const base = follow ? due.map((f) => f.client) : state.clients;
+    return base.filter((c) => (!kind || c.kind === kind) && (!heat || c.heat === heat) && (!k || lower([c.name, c.tel, c.district, c.note].join(' ')).includes(k)));
+  }, [state.clients, due, follow, q, kind, heat]);
 
   return (
     <View style={ui.screen}>
@@ -46,6 +54,7 @@ export default function Clients() {
             <View style={{ height: 12 }} />
             <Chips options={CLIENT_KINDS} value={kind as never} onChange={setKind} allowEmpty />
             <Chips options={CLIENT_HEAT} value={heat as never} onChange={setHeat} allowEmpty />
+            <Chips options={['Aranacaklar'] as const} value={follow ? 'Aranacaklar' : ''} onChange={(v) => setFollow(!!v)} allowEmpty labels={{ Aranacaklar: `Aranacaklar (${due.length})` }} />
           </View>
         }
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}

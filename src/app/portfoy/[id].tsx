@@ -21,9 +21,10 @@ export default function ListingDetail() {
   const appts = state.appts.filter((a) => a.listingId === l.id).sort((a, b) => b.date.localeCompare(a.date));
   const facts: [string, string | number | undefined][] = [
     ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', l.floor], ['Bina yaşı', l.age],
-    ['Isıtma', l.heat], ['Konum', [l.district, l.hood].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
+    ['Isıtma', l.heat], ['Konum', [l.hood, l.district, l.city].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
   ];
   const text = listingShareText(l, state.office);
+  const shownTo = new Set(state.appts.filter((a) => a.listingId === l.id && a.done && a.kind === 'Yer gösterme').map((a) => a.clientId));
   const remove = () =>
     confirmDelete(`"${l.title}" silinecek. Bu ilana bağlı randevular kalır, yalnızca ilanla bağlantıları kalkar.`, () => {
       dispatch({ type: 'deleteListing', id: l.id });
@@ -88,7 +89,21 @@ export default function ListingDetail() {
       )}
 
       <Section title="İlgilenebilecek müşteriler">
-        <Card style={{ paddingVertical: 4 }}>{matches.length ? matches.map((m) => <MatchRow key={m.client.id} m={m} side="client" />) : <Empty text="Eşleşen müşteri yok." />}</Card>
+        <Card style={{ paddingVertical: 4 }}>
+          {matches.length ? (
+            matches.map((m) => (
+              <MatchRow
+                key={m.client.id}
+                m={m}
+                side="client"
+                onSend={m.client.tel ? () => whatsapp(m.client.tel, `Merhaba ${m.client.name.split(' ')[0]}, size uygun olabilecek bir ilan:\n\n${text}`) : undefined}
+                shown={shownTo.has(m.client.id) ? 'Bu ilan gösterildi' : undefined}
+              />
+            ))
+          ) : (
+            <Empty text="Eşleşen müşteri yok." />
+          )}
+        </Card>
       </Section>
 
       {appts.length > 0 && (

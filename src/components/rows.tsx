@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Appointment, Client, Listing, Task } from '../data/types';
 import { budget, fdate, money, today } from '../lib/format';
 import type { Match } from '../lib/match';
+import type { FollowUp } from '../lib/office';
+import { call, whatsapp } from './contact';
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
 import { ListingPhoto } from './HouseArt';
@@ -74,8 +76,26 @@ export function TaskRow({ t }: { t: Task }) {
   );
 }
 
-/** Eşleşme satırı. side, satırda hangi tarafın gösterileceğini seçer. */
-export function MatchRow({ m, side }: { m: Match; side: 'both' | 'listing' | 'client' }) {
+/** Aranma zamanı gelen müşteri: ara, WhatsApp ya da görüşüldü işareti. */
+export function FollowRow({ f }: { f: FollowUp }) {
+  const { dispatch } = useStore();
+  const c = f.client;
+  const when = c.last ? (f.days === 0 ? 'bugün görüşüldü' : `${f.days} gündür görüşülmedi`) : 'hiç görüşülmedi';
+  return (
+    <View style={s.follow}>
+      <Pressable style={{ flex: 1 }} onPress={() => router.push(`/musteri/${c.id}`)} accessibilityRole="button">
+        <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{c.name}</Text>
+        <Text style={ui.meta} numberOfLines={1}>{[c.heat, c.kind, when].join(' · ')}</Text>
+      </Pressable>
+      {c.tel ? <IconButton name="phone" label={`${c.name} adlı müşteriyi ara`} color={colors.ink} onPress={() => call(c.tel)} /> : null}
+      {c.tel ? <IconButton name="chat" label={`${c.name} adlı müşteriye WhatsApp`} color={colors.ink} onPress={() => whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]},`)} /> : null}
+      <IconButton name="check" label="Görüşüldü" color={colors.ok} onPress={() => dispatch({ type: 'called', id: c.id })} />
+    </View>
+  );
+}
+
+/** Eşleşme satırı. side, satırda hangi tarafın gösterileceğini seçer. onSend verilirse yanında WhatsApp düğmesi çıkar. */
+export function MatchRow({ m, side, onSend, shown }: { m: Match; side: 'both' | 'listing' | 'client'; onSend?: () => void; shown?: string }) {
   const { client: c, listing: l } = m;
   const go = () => (side === 'client' ? router.push(`/musteri/${c.id}`) : router.push(`/portfoy/${l.id}`));
   return (
@@ -85,8 +105,10 @@ export function MatchRow({ m, side }: { m: Match; side: 'both' | 'listing' | 'cl
           {side === 'both' ? `${c.name} → ${l.title}` : side === 'client' ? c.name : l.title}
         </Text>
         <Text style={ui.meta} numberOfLines={1}>{matchMeta(c, l, side)}</Text>
+        {shown ? <Text style={[ui.meta, { color: colors.ok }]}>{shown}</Text> : null}
       </View>
       <ScoreBar score={m.score} />
+      {onSend ? <IconButton name="chat" label="WhatsApp'tan gönder" color={colors.ink} onPress={onSend} /> : null}
     </Pressable>
   );
 }
@@ -110,5 +132,6 @@ const s = StyleSheet.create({
   boxOn: { backgroundColor: colors.brick, borderColor: colors.brick },
   taskText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
   due: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
+  follow: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   match: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
 });

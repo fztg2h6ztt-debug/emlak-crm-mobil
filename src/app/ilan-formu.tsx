@@ -1,12 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
 import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
 import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
+import { withUsed } from '../lib/office';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -31,6 +32,7 @@ export default function ListingForm() {
   const [mime, setMime] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
+  const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
 
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 10], quality: 0.6 });
@@ -43,7 +45,7 @@ export default function ListingForm() {
   const save = async () => {
     const p = num(price);
     if (!f.title.trim()) return setError('İlan başlığı gerekli.');
-    if (!f.district) return setError('İlçe seçin.');
+    if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
     if (!p) return setError('Fiyat gerekli.');
     let photo = f.photo;
     // Ortak ofiste fotoğraf, diğer telefonlarda da görünsün diye sunucuya yüklenir.
@@ -58,7 +60,7 @@ export default function ListingForm() {
       }
       setBusy(false);
     }
-    dispatch({ type: 'saveListing', listing: { ...f, title: f.title.trim(), price: p, photo } });
+    dispatch({ type: 'saveListing', listing: { ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photo } });
     router.back();
   };
 
@@ -109,7 +111,8 @@ export default function ListingForm() {
         <View style={{ flex: 1 }}><Field label="Bina yaşı" value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
       </View>
       {f.type !== 'Arsa' && <Chips label="Isıtma" options={HEATING} value={f.heat as never} onChange={(v) => set('heat', v)} allowEmpty />}
-      <SearchSelect label="İlçe" options={DISTRICTS} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin" />
+      <Field label="Şehir" value={f.city} onChangeText={(v) => set('city', v)} placeholder="İstanbul" autoCapitalize="words" />
+      <SearchSelect label="İlçe" options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin ya da yazın" allowCustom />
       <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
       <Field label="Mal sahibi" value={f.owner} onChangeText={(v) => set('owner', v)} />
       <Field label="Mal sahibi telefonu" value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
