@@ -58,6 +58,8 @@ export interface Listing {
   commissionPaid?: boolean;
   /** Yetki belgesinin bitiş tarihi, YYYY-MM-DD. */
   authUntil?: string;
+  /** sahibinden.com ilan bağlantısı ya da ilan numarası */
+  sahibinden?: string;
 }
 
 export const PHOTO_MAX = 15;

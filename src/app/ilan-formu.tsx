@@ -10,6 +10,7 @@ import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS,
 import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
+import { sahibindenLink } from '../lib/share';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -68,6 +69,8 @@ export default function ListingForm() {
     if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
     if (!p) return setError('Fiyat gerekli.');
     const authUntil = auth.trim() ? fromDmy(auth) : '';
+    if (f.sahibinden?.trim() && !sahibindenLink(f.sahibinden).url && !sahibindenLink(f.sahibinden).no)
+      return setError('sahibinden alanına ilanın sahibinden.com bağlantısını ya da ilan numarasını yazın.');
     if (auth.trim() && !authUntil) return setError('Yetki bitiş tarihini GG.AA.YYYY biçiminde yazın, örn. 11.06.2027.');
     const closeDay = closed && closedAt.trim() ? fromDmy(closedAt) : '';
     if (closed && closedAt.trim() && !closeDay) return setError('Kapanış tarihini GG.AA.YYYY biçiminde yazın.');
@@ -94,6 +97,7 @@ export default function ListingForm() {
       listing: {
         ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photos: list, photo: list[0] ?? '',
         authUntil: authUntil || undefined,
+        sahibinden: f.sahibinden?.trim() || undefined,
         closedAt: closed ? closeDay || undefined : undefined,
         closedPrice: closed ? num(closedPrice) ?? p : undefined,
         buyerId: closed ? f.buyerId || undefined : undefined,
@@ -197,6 +201,15 @@ export default function ListingForm() {
           </Pressable>
         ))}
       </View>
+      <Field
+        label="sahibinden bağlantısı ya da ilan no"
+        value={f.sahibinden ?? ''}
+        onChangeText={(v) => set('sahibinden', v)}
+        placeholder="https://www.sahibinden.com/ilan/…"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={300}
+      />
       <Field label="Açıklama" value={f.desc} onChangeText={(v) => set('desc', v)} multiline />
       {error ? <Text style={[ui.bold, { color: colors.brick }]}>{error}</Text> : null}
     </Screen>

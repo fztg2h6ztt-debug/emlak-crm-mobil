@@ -64,6 +64,7 @@ create table if not exists public.listings (
   commission  bigint check (commission >= 0),
   commission_paid boolean not null default false,
   auth_until  date,                                -- yetki belgesinin bitişi
+  sahibinden  text not null default '' constraint listings_sahibinden_len check (char_length(sahibinden) <= 300), -- sahibinden.com bağlantısı ya da ilan no
   created     date not null default current_date,
   created_by  uuid default auth.uid() references auth.users (id) on delete set null,
   updated_at  timestamptz not null default now()
@@ -77,6 +78,7 @@ alter table public.listings add column if not exists buyer_id text;
 alter table public.listings add column if not exists commission bigint check (commission >= 0);
 alter table public.listings add column if not exists commission_paid boolean not null default false;
 alter table public.listings add column if not exists auth_until date;
+alter table public.listings add column if not exists sahibinden text not null default '';
 
 create table if not exists public.clients (
   id          text primary key,

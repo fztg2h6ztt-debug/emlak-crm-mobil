@@ -151,3 +151,26 @@ describe('sahibinden metni', () => {
     expect(t.endsWith('Deniz manzaralı')).toBe(true);
   });
 });
+
+describe('sahibinden bağlantısı', () => {
+  const { sahibindenLink } = require('../src/lib/share');
+  it('bağlantıdan ilan numarasını çıkarır', () => {
+    expect(sahibindenLink('https://www.sahibinden.com/ilan/emlak-konut-satilik-moda-3-1-1234567890/detay')).toEqual({
+      url: 'https://www.sahibinden.com/ilan/emlak-konut-satilik-moda-3-1-1234567890/detay', no: '1234567890',
+    });
+    expect(sahibindenLink('sahibinden.com/ilan/x-1234567890/detay').url).toBe('https://sahibinden.com/ilan/x-1234567890/detay');
+  });
+  it('düz numarayı yalnızca numara olarak alır', () => {
+    expect(sahibindenLink(' 1234567890 ')).toEqual({ no: '1234567890' });
+  });
+  it('başka siteye giden bağlantıyı kabul etmez', () => {
+    expect(sahibindenLink('https://sahibinden.com.kotu.site/ilan/1')).toEqual({});
+    expect(sahibindenLink('https://example.com/sahibinden.com')).toEqual({});
+    expect(sahibindenLink('')).toEqual({});
+  });
+  it('veritabanı satırına gidip gelir', () => {
+    const { listingToRow, rowToListing } = require('../src/lib/rows');
+    const l = { id: 'x', title: 't', deal: 'Satılık', type: 'Daire', price: 1, currency: 'TRY', rooms: '', floor: '', heat: '', city: '', district: 'K', hood: '', owner: '', ownerTel: '', status: 'Aktif', desc: '', photo: '', created: '2026-12-11', sahibinden: '1234567890' };
+    expect(rowToListing(listingToRow(l, 'o')).sahibinden).toBe('1234567890');
+  });
+});

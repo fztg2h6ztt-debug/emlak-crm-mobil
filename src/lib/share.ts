@@ -45,3 +45,18 @@ export function sahibindenText(l: Listing): string {
     .join('\n')
     .trim();
 }
+
+/**
+ * Yazılanı sahibinden.com bağlantısı ve ilan numarası olarak okur.
+ * Yalnızca sahibinden.com'a giden https bağlantıları açılır; düz numara yalnızca gösterilir.
+ */
+export function sahibindenLink(raw?: string): { url?: string; no?: string } {
+  const s = (raw ?? '').trim();
+  if (!s) return {};
+  if (/^\d{6,12}$/.test(s)) return { no: s };
+  const m = s.match(/^(?:https?:\/\/)?((?:www\.|m\.)?sahibinden\.com)(\/[^\s]*)?$/i);
+  if (!m) return {};
+  const path = (m[2] ?? '/').split('#')[0];
+  const no = path.match(/(\d{6,12})(?:\/detay)?\/?(?:\?.*)?$/)?.[1];
+  return { url: `https://${m[1].toLowerCase()}${path}`, no };
+}

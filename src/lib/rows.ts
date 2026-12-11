@@ -25,6 +25,7 @@ export function listingToRow(l: Listing): Row {
     descr: l.desc, photo: listingPhotos(l)[0] ?? '', photos: listingPhotos(l), created: l.created,
     closed_at: nul(l.closedAt), closed_price: l.closedPrice ?? null, buyer_id: nul(l.buyerId), commission: l.commission ?? null,
     commission_paid: !!l.commissionPaid, auth_until: nul(l.authUntil),
+    sahibinden: (l.sahibinden ?? '').trim(),
   };
 }
 export function rowToListing(r: Row): Listing {
@@ -35,6 +36,7 @@ export function rowToListing(r: Row): Listing {
     photos: Array.isArray(r.photos) && r.photos.length ? (r.photos as unknown[]).map(str).filter(Boolean) : undefined, created: str(r.created),
     closedAt: opt(r.closed_at), closedPrice: num(r.closed_price), buyerId: opt(r.buyer_id), commission: num(r.commission), commissionPaid: r.commission_paid ? true : undefined,
     authUntil: opt(r.auth_until),
+    sahibinden: opt(r.sahibinden),
   };
 }
 

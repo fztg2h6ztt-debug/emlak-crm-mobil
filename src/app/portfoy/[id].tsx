@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { call, shareText, whatsapp } from '../../components/contact';
 import { ListingPhoto } from '../../components/HouseArt';
@@ -9,7 +9,7 @@ import { fdate, money, today } from '../../lib/format';
 import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office';
 import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
-import { listingShareText, sahibindenText } from '../../lib/share';
+import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -29,6 +29,7 @@ export default function ListingDetail() {
   const pics = listingPhotos(l);
   const left = authLeft(l, today());
   const authWarn = left != null && left <= AUTH_WARN_DAYS && !CLOSED(l) && l.status !== 'Pasif';
+  const sb = sahibindenLink(l.sahibinden);
   const buyer = l.buyerId ? state.clients.find((c) => c.id === l.buyerId) : undefined;
   const shownTo = new Set(state.appts.filter((a) => a.listingId === l.id && a.done && a.kind === 'Yer gösterme').map((a) => a.clientId));
   const remove = () =>
@@ -178,6 +179,19 @@ export default function ListingDetail() {
 
       <Section title="sahibinden.com için">
         <Card>
+          {sb.url || sb.no ? (
+            <View style={{ marginBottom: 12 }}>
+              <Text style={ui.meta}>Bu ilanın sahibinden kaydı</Text>
+              <Text style={[ui.bold, { fontSize: 15 }]}>{sb.no ? `İlan no ${sb.no}` : 'Bağlantı eklendi'}</Text>
+              {sb.url ? (
+                <View style={s.contactRow}>
+                  <Button small label="sahibinden'de aç" icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url!)} />
+                </View>
+              ) : (
+                <Text style={ui.meta}>Açma düğmesi için ilanın bağlantısını yapıştırın.</Text>
+              )}
+            </View>
+          ) : null}
           <Text style={[ui.meta, { marginBottom: 8 }]}>sahibinden'de ilan verirken alanları buradan kopyalayın. Fotoğrafları ayrıca yüklemeniz gerekir.</Text>
           <Text style={[ui.body16, { fontSize: 14 }]} selectable>{sahibindenText(l)}</Text>
           <View style={s.contactRow}>
