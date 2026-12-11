@@ -1,4 +1,4 @@
--- TASLAK, canlıya uygulanmadı. Onaydan sonra uygulanacak.
+-- 11.12.2026'da onayla canlıya uygulandı (client_notes_history).
 -- Müşteriye görüşme notu geçmişi: her not { id, date, kind, text, by }. En çok 200 not.
 -- Mevcut kayıtlara dokunmaz, hiçbir şey silmez; eski "note" alanı genel not olarak kalır.
 alter table public.clients
