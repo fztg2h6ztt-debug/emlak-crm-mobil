@@ -10,6 +10,7 @@ import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office
 import { listingPhotos } from '../../lib/rows';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
+import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 
@@ -75,7 +76,9 @@ export default function ListingDetail() {
         <Pill label={l.deal} />
         <Pill label={l.status} />
       </View>
+      <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 15 }} />
       {l.gross && l.deal === 'Satılık' && l.type !== 'Arsa' ? <Text style={ui.meta}>m² başına {money(Math.round(l.price / l.gross), l.currency)} (brüt)</Text> : null}
+      <FxNote style={{ marginTop: 2 }} />
 
       <Card style={{ marginTop: 14 }}>
         <View style={s.facts}>
@@ -94,12 +97,13 @@ export default function ListingDetail() {
           <Card>
             <View style={s.facts}>
               {l.closedAt ? <View style={s.fact}><Text style={ui.meta}>Tarih</Text><Text style={[ui.bold, { fontSize: 15 }]}>{fdate(l.closedAt)} {l.closedAt.slice(0, 4)}</Text></View> : null}
-              {l.closedPrice ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{money(l.closedPrice, l.currency)}</Text></View> : null}
+              {l.closedPrice ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{money(l.closedPrice, l.currency)}</Text><FxLine amount={l.closedPrice} cur={l.currency} style={{ fontSize: 12 }} /></View> : null}
               {buyer ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Kiracı' : 'Alıcı'}</Text><Text style={[ui.bold, { fontSize: 15 }]} onPress={() => router.push(`/musteri/${buyer.id}`)}>{buyer.name}</Text></View> : null}
               {l.commission ? (
                 <View style={s.fact}>
                   <Text style={ui.meta}>Komisyon</Text>
                   <Text style={[ui.bold, { fontSize: 15 }]}>{money(l.commission, l.currency)}</Text>
+                  <FxLine amount={l.commission} cur={l.currency} style={{ fontSize: 12 }} />
                   <Text style={[ui.meta, { color: l.commissionPaid ? colors.ok : colors.warn }]}>{l.commissionPaid ? 'Tahsil edildi' : 'Tahsil edilmedi'}</Text>
                 </View>
               ) : null}

@@ -7,11 +7,13 @@ import { Button, Card, Field, IconButton, Pill, Screen, Section, confirmDelete, 
 import { PRIVACY_URL } from '../config';
 import { today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
+import { useRates } from '../state/fx';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
 export default function Settings() {
   const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount } = useStore();
+  const rates = useRates();
   const [office, setOffice] = useState(state.office);
   const [saved, setSaved] = useState(false);
   const [backup, setBackup] = useState('');
@@ -120,9 +122,9 @@ export default function Settings() {
 
       <Section title="Excel'e aktar">
         <Card>
-          <Text style={[ui.body16, { marginBottom: 12 }]}>Portföy ve müşteri listesini Excel'de açılan bir tablo olarak alın; muhasebeye ya da ortağınıza göndermek için.</Text>
+          <Text style={[ui.body16, { marginBottom: 12 }]}>Portföy ve müşteri listesini Excel'de açılan bir tablo olarak alın; muhasebeye ya da ortağınıza göndermek için. Portföyde fiyatların güncel kurla TL, dolar ve euro karşılığı da yer alır.</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button small label={`Portföy (${state.listings.length})`} icon="share" style={{ flex: 1 }} onPress={() => exportCsv(`portfoy-${today()}.csv`, listingsCsv(state.listings))} disabled={!state.listings.length} />
+            <Button small label={`Portföy (${state.listings.length})`} icon="share" style={{ flex: 1 }} onPress={() => exportCsv(`portfoy-${today()}.csv`, listingsCsv(state.listings, rates))} disabled={!state.listings.length} />
             <Button small label={`Müşteriler (${state.clients.length})`} icon="share" style={{ flex: 1 }} onPress={() => exportCsv(`musteriler-${today()}.csv`, clientsCsv(state.clients))} disabled={!state.clients.length} />
           </View>
         </Card>

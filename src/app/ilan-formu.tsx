@@ -11,6 +11,7 @@ import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
 import { sahibindenLink } from '../lib/share';
+import { FxLine } from '../components/Fx';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -155,7 +156,7 @@ export default function ListingForm() {
       <Chips label="İşlem" options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
       <Chips label="Emlak tipi" options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
       <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
-      {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}</Text> : null}
+      {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}{'  '}<FxLine amount={num(price)} cur={f.currency} /></Text> : null}
       <Chips label="Para birimi" options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
       <Chips label="Durum" options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
       {closed && (

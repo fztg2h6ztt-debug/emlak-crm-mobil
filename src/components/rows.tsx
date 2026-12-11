@@ -8,6 +8,7 @@ import type { FollowUp } from '../lib/office';
 import { call, whatsapp } from './contact';
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
+import { FxLine } from './Fx';
 import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
 import { IconButton, Pill, ScoreBar, st as ui } from './ui';
@@ -27,6 +28,7 @@ export function ListingCard({ l }: { l: Listing }) {
           {money(l.price, l.currency)}
           {l.deal === 'Kiralık' ? <Text style={s.perMonth}> /ay</Text> : null}
         </Text>
+        <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 13 }} />
         <Text style={s.title} numberOfLines={2}>{l.title}</Text>
         <Text style={ui.meta}>{[l.type, l.rooms, (l.net ?? l.gross) ? `${l.net ?? l.gross} m²` : '', [l.district, l.hood].filter(Boolean).join(', ')].filter(Boolean).join('  ·  ')}</Text>
       </View>

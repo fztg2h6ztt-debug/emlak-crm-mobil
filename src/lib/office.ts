@@ -1,6 +1,7 @@
 // Ofisin günlük işine yardımcı saf işlevler: takip listesi, filtreler, gösterilen ilanlar, hatırlatma metni, Excel'e aktarma.
 import type { Appointment, Client, ClientHeat, Listing, Office } from '../data/types';
 import { addDays, DAYS, fdate, lower, moneyTotals, parseDay } from './format';
+import { convert, type Rates } from './fx';
 
 /** Müşterinin durumuna göre kaç günde bir aranması gerektiği. */
 export const FOLLOW_DAYS: Record<ClientHeat, number> = { Sıcak: 3, Ilık: 7, Soğuk: 30 };
@@ -97,10 +98,19 @@ export function toCsv(head: string[], rows: (string | number | undefined)[][]): 
   return [head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
 }
 
-export const listingsCsv = (ls: Listing[]) =>
+/** Fiyatın güncel kurla TL, USD ve EUR karşılığı; kur yoksa boş sütunlar. */
+const fxCols = (l: Listing, r?: Rates | null) => {
+  const c = (to: string) => {
+    const v = convert(l.price, l.currency, to, r);
+    return v == null ? undefined : Math.round(v);
+  };
+  return [c('TRY'), c('USD'), c('EUR'), r ? r.date : undefined];
+};
+
+export const listingsCsv = (ls: Listing[], r?: Rates | null) =>
   toCsv(
-    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
-    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
+    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'TL karşılığı', 'USD karşılığı', 'EUR karşılığı', 'Kur tarihi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
+    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', ...fxCols(l, r), l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
   );
 
 export const clientsCsv = (cs: Client[]) =>
