@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { TileMap } from '../../components/TileMap';
 import { ListingCard } from '../../components/rows';
-import { Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
+import { Button, Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
 import { DEALS, DISTRICTS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
 import { filterListings, withUsed } from '../../lib/office';
 import { dealText } from '../../lib/deals';
@@ -65,7 +65,7 @@ export default function Portfolio() {
           <Text style={ui.title}>Portföy</Text>
           <Text style={ui.subtitle}>{state.listings.length} ilan, {activeCount} aktif</Text>
         </View>
-        <IconButton name="calc" label="Kredi ve tapu harcı hesapla" onPress={() => router.push('/hesapla')} />
+        <Button small label="Hesapla" icon="calc" onPress={() => router.push('/hesapla')} />
         <IconButton name="plus" label="Portföy ekle" color={colors.brick} onPress={() => router.push('/ilan-formu')} />
       </View>
       <FlatList

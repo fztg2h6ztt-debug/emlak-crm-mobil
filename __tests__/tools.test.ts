@@ -255,3 +255,25 @@ describe('sözleşme şablonları', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 });
+
+import { coordLine, EMPTY_QUERY, missingFor, parcelLine, queryFromListing, TKGM_LINKS } from '../src/lib/tapu';
+
+describe('tapu sekmesi', () => {
+  const base = { id: 'x', title: 'Moda 3+1', city: 'İstanbul', district: 'Kadıköy', hood: 'Moda', ada: ' 123 ', parsel: '4', lat: 40.98712345, lng: 29.02512345 } as any;
+  it('ilandan sorgu bilgilerini doldurur', () => {
+    const q = queryFromListing(base);
+    expect(q.ada).toBe('123');
+    expect(parcelLine(q)).toBe('İstanbul / Kadıköy / Moda · Ada 123 Parsel 4');
+    expect(coordLine(q)).toBe('40.987123, 29.025123');
+    expect(missingFor(q)).toEqual([]);
+  });
+  it('konumsuz ve eksik ilan', () => {
+    const q = queryFromListing({ ...base, lat: undefined, lng: undefined, hood: '', parsel: '' });
+    expect(coordLine(q)).toBe('');
+    expect(missingFor(q)).toEqual(['mahalle', 'parsel']);
+    expect(parcelLine(EMPTY_QUERY)).toBe('');
+  });
+  it('yalnızca resmi https adresleri', () => {
+    for (const u of Object.values(TKGM_LINKS)) expect(u).toMatch(/^https:\/\/(parselsorgu\.tkgm\.gov\.tr|webtapu\.tkgm\.gov\.tr|www\.tkgm\.gov\.tr|www\.turkiye\.gov\.tr)\//);
+  });
+});

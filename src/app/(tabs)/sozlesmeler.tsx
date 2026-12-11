@@ -49,6 +49,13 @@ export default function Contracts() {
           {plan === 'premium' && logoUrl ? 'Belgelerin üstüne ofis logonuz basılır.' : plan === 'premium' ? 'Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.' : 'Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.'}
         </Text>
 
+        <Section title="Hesaplama araçları">
+          <View style={s.two}>
+            <Button label="Konut kredisi" icon="calc" onPress={() => router.push({ pathname: '/hesapla', params: { tab: 'kredi' } })} style={{ flex: 1 }} />
+            <Button label="Tapu harcı" icon="calc" onPress={() => router.push({ pathname: '/hesapla', params: { tab: 'tapu' } })} style={{ flex: 1 }} />
+          </View>
+        </Section>
+
         <Section title="Belge bilgileri" right={edit ? undefined : <Button small label="Düzenle" icon="edit" onPress={() => setEdit(true)} />}>
           {edit ? (
             <Card>
@@ -77,4 +84,5 @@ export default function Contracts() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  two: { flexDirection: 'row', gap: 10 },
 });

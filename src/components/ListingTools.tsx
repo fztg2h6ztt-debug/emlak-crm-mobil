@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import type { Listing } from '../data/types';
-import { directionsLink, listingPos, osmLink, PARSEL_SORGU_URL } from '../lib/geo';
+import { directionsLink, listingPos, osmLink } from '../lib/geo';
 import { canUse, type Plan } from '../lib/plan';
 import { TileMap } from './TileMap';
 import { Button, Card, Section, st as ui } from './ui';
@@ -35,9 +35,9 @@ export function ListingTools({ l, plan }: { l: Listing; plan: Plan }) {
               <Text style={ui.meta}>Tapu</Text>
               <Text style={[ui.bold, { fontSize: 15 }]}>{tapu || 'Ada ve parsel girilmemiş'}</Text>
             </View>
-            <Button small label="Parsel Sorgu" icon="link" onPress={() => Linking.openURL(PARSEL_SORGU_URL)} />
+            <Button small label="Parsel sorgula" icon="link" onPress={() => router.push({ pathname: '/tapu', params: { listingId: l.id } })} />
           </View>
-          {tapu ? <Text style={[ui.meta, { marginTop: 6 }]}>TKGM Parsel Sorgu'da il, ilçe ve mahalleyi seçip ada ve parseli yazın.</Text> : null}
+          {tapu ? <Text style={[ui.meta, { marginTop: 6 }]}>Tapu sekmesinde bilgiler hazır gelir; kopyalayıp TKGM Parsel Sorgu'da arayabilirsiniz.</Text> : null}
         </Card>
       </Section>
 
