@@ -1,0 +1,68 @@
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+export const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+export const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** Yerel tarih, YYYY-MM-DD. toISOString UTC'ye çevirdiği için kullanılmaz. */
+export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const today = () => ymd(new Date());
+export const addDays = (n: number, from = new Date()) => {
+  const d = new Date(from);
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+};
+/** YYYY-MM-DD'yi yerel gece yarısı olarak okur (Date('2026-01-02') UTC olurdu). */
+export const parseDay = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+export const fdate = (s?: string) => {
+  if (!s) return '';
+  const d = parseDay(s);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+export const dayLabel = (s: string) => {
+  if (s === today()) return 'Bugün';
+  if (s === addDays(1)) return 'Yarın';
+  if (s === addDays(-1)) return 'Dün';
+  return DAYS[parseDay(s).getDay()];
+};
+
+const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+const SYMBOL: Record<string, string> = { TRY: 'TL', USD: '$', EUR: '€', GBP: '£', CHF: 'CHF', RUB: '₽', AED: 'AED', SAR: 'SAR' };
+export const curSymbol = (cur?: string) => SYMBOL[cur || 'TRY'] ?? cur ?? 'TL';
+/** Tutar ve para birimi: 14.750.000 TL, 250.000 €. */
+export const money = (n?: number, cur?: string) => (n || n === 0 ? `${nf.format(n)} ${curSymbol(cur)}` : '—');
+export const tl = (n?: number) => money(n, 'TRY');
+export const budget = (min?: number, max?: number, cur?: string) => (max ? `${money(min ?? 0, cur)} – ${money(max, cur)}` : '');
+/** Farklı para birimlerindeki tutarları ayrı ayrı toplar: "14.750.000 TL · 450.000 €". */
+export const moneyTotals = (items: { price: number; currency?: string }[]) => {
+  const sums = new Map<string, number>();
+  for (const i of items) sums.set(i.currency || 'TRY', (sums.get(i.currency || 'TRY') ?? 0) + (i.price || 0));
+  if (!sums.size) return money(0);
+  return [...sums].sort((a, b) => (a[0] === 'TRY' ? -1 : b[0] === 'TRY' ? 1 : a[0].localeCompare(b[0]))).map(([c, n]) => money(n, c)).join(' · ');
+};
+
+export const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+export const ago = (t: number, now = Date.now()) => {
+  const m = Math.round((now - t) / 60000);
+  if (m < 1) return 'az önce';
+  if (m < 60) return `${m} dk önce`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} sa önce`;
+  return `${Math.round(h / 24)} gün önce`;
+};
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/** "0532 555 01 12" → "905325550112" (WhatsApp ve arama bağlantıları için). */
+export const intlPhone = (tel: string) => {
+  const d = tel.replace(/\D/g, '');
+  if (d.startsWith('90')) return d;
+  if (d.startsWith('0')) return '9' + d;
+  return d.length === 10 ? '90' + d : d;
+};
+
+export const lower = (s: string) => s.toLocaleLowerCase('tr');

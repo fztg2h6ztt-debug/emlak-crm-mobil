@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "FG Hair Studio",
+    "slug": "fg-hair-randevu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#070912"
+    },
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.fghair.randevu" },
+    "android": { "package": "com.fghair.randevu" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "FG Hair Studio",
+      "shortName": "FG Hair",
+      "themeColor": "#070912",
+      "backgroundColor": "#070912"
+    },
+    "plugins": [["expo-router", { "asyncRoutes": false }], "expo-font"],
+    "scheme": "fghair",
+    "experiments": { "typedRoutes": false }
+  }
+}

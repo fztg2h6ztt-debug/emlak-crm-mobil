@@ -16,7 +16,9 @@ if (brand && !fs.existsSync(brandDir)) throw new Error(`assets/brands/${brand} y
 
 // Standart derleme docs/ içini yeniler ama firma klasörlerini (docs/<firma>/) korur.
 // expo export çıktı klasörünü tümüyle sildiği için firma klasörleri derleme süresince kenara alınır.
-const keep = brand ? [] : (fs.existsSync(path.join(__dirname, '..', 'assets', 'brands')) ? fs.readdirSync(path.join(__dirname, '..', 'assets', 'brands')) : []).filter((f) => fs.existsSync(path.join(docs, f)));
+// fg-hair: kuafor/ klasöründeki ayrı FG Hair Studio randevu uygulaması (kendi derleme betiği var).
+const OTHER_APPS = ['fg-hair'];
+const keep = brand ? [] : [...(fs.existsSync(path.join(__dirname, '..', 'assets', 'brands')) ? fs.readdirSync(path.join(__dirname, '..', 'assets', 'brands')) : []), ...OTHER_APPS].filter((f) => fs.existsSync(path.join(docs, f)));
 const aside = keep.length ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'pages-')) : '';
 for (const f of keep) fs.cpSync(path.join(docs, f), path.join(aside, f), { recursive: true });
 if (brand) fs.rmSync(out, { recursive: true, force: true });
