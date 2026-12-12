@@ -1,0 +1,68 @@
+// /paylas: karşıdaki kişiye gösterilip uygulamayı yükletecek kare kod.
+// Emlak CRM'de App Store sayfasını, markalı sürümlerde (Mostar) kendi web sürümünü açar (config.ts installUrl).
+// Alt sekme çubuğuna eklenmez; Panel'in üstündeki "Uygulamayı paylaş" sekmesinden açılır.
+import { useState } from 'react';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { BRAND } from '../brand';
+import { QrCode } from '../components/QrCode';
+import { shareText, whatsapp } from '../components/contact';
+import { Button, Card, Screen, st as ui } from '../components/ui';
+import { APP_STORE_URL, installUrl } from '../config';
+import { colors, fonts } from '../theme';
+
+export default function Paylas() {
+  const { width } = useWindowDimensions();
+  const url = installUrl();
+  const store = !!APP_STORE_URL.trim() && url === APP_STORE_URL.trim();
+  const size = Math.min(width - 88, 320);
+  const [copied, setCopied] = useState(false);
+  const message = store
+    ? `${BRAND.appName} uygulamasını App Store'dan indirebilirsin: ${url}`
+    : `${BRAND.appName} uygulamasını buradan açabilirsin: ${url}\niPhone'da Safari'de açıp Paylaş > Ana Ekrana Ekle ile uygulama gibi kullanabilirsin.`;
+  return (
+    <Screen title="Uygulamayı paylaş" back>
+      <Text style={[ui.body16, { marginBottom: 14 }]}>
+        Karşınızdaki kişi telefonunun kamerasını bu kare koda tutsun; açılan bağlantıdan {store ? 'uygulamayı indirir' : `${BRAND.appName}'i açar`}.
+      </Text>
+      <Card style={s.card}>
+        <View style={s.qr}>
+          <QrCode value={url} size={size} label={`${BRAND.appName} yükleme kare kodu`} />
+        </View>
+        <Text style={s.url} selectable numberOfLines={2}>{url.replace(/^https:\/\//, '')}</Text>
+      </Card>
+
+      {store ? null : (
+        <Card style={{ marginTop: 14 }}>
+          <Text style={[ui.bold, { fontSize: 16, marginBottom: 6 }]}>Telefona uygulama gibi eklemek için</Text>
+          <Text style={ui.body16}>iPhone: Safari'de açılan sayfada Paylaş düğmesi, sonra "Ana Ekrana Ekle".</Text>
+          <Text style={[ui.body16, { marginTop: 6 }]}>Android: Chrome menüsünden "Ana ekrana ekle" ya da "Uygulamayı yükle".</Text>
+          <Text style={[ui.meta, { marginTop: 8 }]}>Uygulama App Store'a çıkınca bu kare kod mağaza sayfasını açacak.</Text>
+        </Card>
+      )}
+
+      <View style={s.row}>
+        <Button label="WhatsApp'ta gönder" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', message)} />
+        <Button label={copied ? 'Kopyalandı' : 'Paylaş'} icon="share" style={{ flex: 1 }} onPress={() => share(message, setCopied)} />
+      </View>
+    </Screen>
+  );
+}
+
+/** Telefonda paylaş menüsü; bilgisayarda paylaş menüsü yoksa metni panoya kopyalar. */
+async function share(text: string, setCopied: (v: boolean) => void) {
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && !navigator.share && navigator.clipboard) {
+    await navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    return;
+  }
+  shareText(text);
+}
+
+const s = StyleSheet.create({
+  card: { alignItems: 'center', paddingVertical: 22 },
+  qr: { padding: 6, backgroundColor: '#FFFFFF', borderRadius: 12 },
+  url: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted, marginTop: 12, textAlign: 'center' },
+  row: { flexDirection: 'row', gap: 8, marginTop: 16 },
+});

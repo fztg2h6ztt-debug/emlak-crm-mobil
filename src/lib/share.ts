@@ -1,5 +1,6 @@
 import type { Client, Listing, Office } from '../data/types';
 import { budget, money } from './format';
+import { tourLink } from './tour';
 
 export function listingShareText(l: Listing, o: Office): string {
   const lines = [
@@ -14,6 +15,8 @@ export function listingShareText(l: Listing, o: Office): string {
   if (l.heat) lines.push(`🔥 ${l.heat}`);
   if (l.features?.length) lines.push(`✅ ${l.features.join(' · ')}`);
   if (l.desc) lines.push('', l.desc);
+  const tour = tourLink(l.tourUrl);
+  if (tour.url) lines.push('', `🧭 3D tur: ${tour.url}`);
   lines.push('', [o.name, o.agent].filter(Boolean).join(' – '));
   if (o.tel) lines.push(`☎ ${o.tel}`);
   return lines.join('\n');

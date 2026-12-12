@@ -67,6 +67,7 @@ export default function Panel() {
         <TopTab icon="calc" label="Hesapla" onPress={() => router.push('/hesapla')} />
         <TopTab icon="edit" label="Çizim" onPress={() => router.push('/cizim')} />
         {BRAND.demo || !SHOW_NETWORK ? null : <TopTab icon="link" label="Ofis ağı" onPress={() => router.push('/ag')} />}
+        <TopTab icon="qr" label="Uygulamayı paylaş" onPress={() => router.push('/paylas')} />
       </ScrollView>
 
       <View style={s.actions}>

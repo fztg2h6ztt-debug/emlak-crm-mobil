@@ -35,3 +35,17 @@ export const IOS_PREMIUM = true;
 export const PREMIUM_PRODUCTS = { monthly: 'emlakcrm_premium_aylik', yearly: 'emlakcrm_premium_yillik' } as const;
 /** Abonelik koşulları: Apple'ın standart kullanım sözleşmesi (EULA). */
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+/** Uygulamanın web sürümü (GitHub Pages). Telefonda açılınca Ana Ekrana eklenerek uygulama gibi kullanılır. */
+export const APP_WEB_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/';
+/** App Store bağlantısı (Emlak CRM: Portföy Takip, 14 Aralık 2026'da yayına girdi). */
+export const APP_STORE_URL = 'https://apps.apple.com/tr/app/id6846528890';
+
+/**
+ * Paylaşma kare kodunun açacağı adres: markalı sürümlerde (ör. Mostar) kendi web adresi,
+ * Emlak CRM'de mağaza bağlantısı, o da yoksa web sürümü.
+ */
+export function installUrl(storeUrl: string = APP_STORE_URL): string {
+  if (BRAND.id) return `${APP_WEB_URL}${BRAND.id}/`;
+  if (storeUrl.trim()) return storeUrl.trim();
+  return APP_WEB_URL;
+}

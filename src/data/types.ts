@@ -95,6 +95,10 @@ export interface Listing {
   lng?: number;
   /** Seçilen site / işyeri özellikleri (SITE_FEATURES, WORK_FEATURES). */
   features?: string[];
+  /** 360° fotoğraflar; uygulamada parmakla sürükleyerek gezilir. En çok PANO_MAX. */
+  panoramas?: string[];
+  /** Dışarıdaki 3D / sanal tur bağlantısı (Matterport, Kuula vb.). */
+  tourUrl?: string;
 }
 
 export interface Offer {
@@ -112,6 +116,8 @@ export interface Offer {
 export const OFFER_MAX = 100;
 
 export const PHOTO_MAX = 15;
+/** Bir ilanda en çok 360° fotoğraf. */
+export const PANO_MAX = 10;
 
 export interface Client {
   id: string;

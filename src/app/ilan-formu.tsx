@@ -6,12 +6,13 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Icon } from '../components/Icon';
 import { Picker } from '../components/Picker';
 import { Button, Chips, Field, MultiChips, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
-import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
+import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
 import { cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
 import { sahibindenLink } from '../lib/share';
+import { cleanPanoramas, tourLink } from '../lib/tour';
 import { FxLine } from '../components/Fx';
 import { LocationPicker } from '../components/LocationPicker';
 import { geocodeQuery, listingPos } from '../lib/geo';
@@ -41,6 +42,7 @@ export default function ListingForm() {
   const [error, setError] = useState('');
   const [photos, setPhotos] = useState<string[]>(existing ? listingPhotos(existing) : []);
   const [mimes, setMimes] = useState<Record<string, string | undefined>>({});
+  const [panos, setPanos] = useState<string[]>(existing ? cleanPanoramas(existing.panoramas) : []);
   const [busy, setBusy] = useState('');
   const [auth, setAuth] = useState(toDmy(existing?.authUntil));
   const [closedAt, setClosedAt] = useState(toDmy(existing?.closedAt));
@@ -67,6 +69,17 @@ export default function ListingForm() {
     setPhotos((p) => [...p, ...assets.map((a) => a.uri)]);
     setMimes((m) => ({ ...m, ...Object.fromEntries(assets.map((a) => [a.uri, a.mimeType ?? undefined])) }));
   };
+  const pickPano = async () => {
+    const left = PANO_MAX - panos.length;
+    if (left <= 0) return;
+    // 360° fotoğraflar büyük olur; kalite biraz yüksek tutulur ki gezerken net görünsün.
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: left, quality: 0.8 });
+    if (r.canceled) return;
+    const assets = r.assets.slice(0, left);
+    setPanos((p) => [...p, ...assets.map((a) => a.uri)]);
+    setMimes((m) => ({ ...m, ...Object.fromEntries(assets.map((a) => [a.uri, a.mimeType ?? undefined])) }));
+  };
+  const dropPano = (i: number) => setPanos((p) => p.filter((_, j) => j !== i));
   const cover = (i: number) => setPhotos((p) => [p[i], ...p.filter((_, j) => j !== i)]);
   const drop = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i));
   const setStatus = (v: Listing['status']) => {
@@ -87,15 +100,23 @@ export default function ListingForm() {
     if (auth.trim() && !authUntil) return setError('Yetki bitiş tarihini GG.AA.YYYY biçiminde yazın, örn. 11.06.2027.');
     const closeDay = closed && closedAt.trim() ? fromDmy(closedAt) : '';
     if (closed && closedAt.trim() && !closeDay) return setError('Kapanış tarihini GG.AA.YYYY biçiminde yazın.');
+    const tour = tourLink(f.tourUrl);
+    if (f.tourUrl?.trim() && !tour.url) return setError('3D tur bağlantısını https:// ile başlayan tam adres olarak yapıştırın (Matterport, Kuula vb.).');
     let list = photos;
+    let panoList = panos;
     // Ortak ofiste fotoğraflar, diğer telefonlarda da görünsün diye sunucuya yüklenir.
     const local = list.filter((u) => !/^https?:/.test(u));
-    if (cloud && local.length) {
+    const localPanos = panoList.filter((u) => !/^https?:/.test(u));
+    if (cloud && (local.length || localPanos.length)) {
       setError('');
       const done: Record<string, string> = {};
       try {
         for (const [i, u] of local.entries()) {
           setBusy(`Fotoğraf yükleniyor ${i + 1}/${local.length}…`);
+          done[u] = await uploadPhoto(f.id, u, mimes[u]);
+        }
+        for (const [i, u] of localPanos.entries()) {
+          setBusy(`360° fotoğraf yükleniyor ${i + 1}/${localPanos.length}…`);
           done[u] = await uploadPhoto(f.id, u, mimes[u]);
         }
       } catch {
@@ -104,6 +125,7 @@ export default function ListingForm() {
       }
       setBusy('');
       list = list.map((u) => done[u] ?? u);
+      panoList = panoList.map((u) => done[u] ?? u);
     }
     dispatch({
       type: 'saveListing',
@@ -116,6 +138,8 @@ export default function ListingForm() {
         })(),
         authUntil: authUntil || undefined,
         sahibinden: f.sahibinden?.trim() || undefined,
+        panoramas: panoList.length ? panoList : undefined,
+        tourUrl: tour.url,
         ada: f.ada?.trim() || undefined,
         parsel: f.parsel?.trim() || undefined,
         closedAt: closed ? closeDay || undefined : undefined,
@@ -175,6 +199,40 @@ export default function ListingForm() {
           </Pressable>
         )}
       </ScrollView>
+
+      <Text style={ui.label}>3D gezinti: 360° fotoğraflar ({panos.length}/{PANO_MAX})</Text>
+      <Text style={[ui.meta, { marginTop: -4, marginBottom: 8 }]}>
+        360° kamerayla ya da telefonun 360/panorama modunda çekilen fotoğrafları ekleyin; ilan sayfasında parmakla sürükleyerek odalar gezilir.
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }} style={{ marginBottom: 10 }}>
+        {panos.map((u, i) => (
+          <View key={u + i} style={s.panoBox}>
+            <Image source={{ uri: u }} style={s.pano} />
+            <Text style={s.coverTag}>360°</Text>
+            <View style={s.thumbActions}>
+              <Text style={ui.meta}>{i + 1}. oda</Text>
+              <Pressable onPress={() => dropPano(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. 360° fotoğrafı kaldır`} hitSlop={6}>
+                <Text style={[s.thumbBtn, { color: colors.brick }]}>Kaldır</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+        {panos.length < PANO_MAX && (
+          <Pressable onPress={pickPano} style={s.add} accessibilityRole="button" accessibilityLabel="360° fotoğraf ekle">
+            <Icon name="cube" size={26} color={colors.muted} />
+            <Text style={ui.meta}>{panos.length ? 'Ekle' : '360° ekle'}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+      <Field
+        label="3D tur bağlantısı (isteğe bağlı)"
+        value={f.tourUrl ?? ''}
+        onChangeText={(v) => set('tourUrl', v)}
+        placeholder="Matterport, Kuula vb. tur bağlantısı"
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+      />
 
       <Field label="İlan başlığı" value={f.title} onChangeText={(v) => set('title', v)} placeholder="Örn. Moda'da deniz manzaralı 3+1" />
       <Chips label="İşlem" options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
@@ -261,6 +319,8 @@ const s = StyleSheet.create({
   thumb: { width: 150, height: 100, borderRadius: 10, backgroundColor: colors.lineSoft },
   coverTag: { position: 'absolute', top: 6, left: 6, backgroundColor: colors.dark, color: '#fff', fontSize: 12, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
   thumbActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, minHeight: 24 },
+  panoBox: { width: 200 },
+  pano: { width: 200, height: 100, borderRadius: 10, backgroundColor: colors.lineSoft },
   thumbBtn: { fontSize: 13, color: colors.ink, textDecorationLine: 'underline' },
   add: { width: 110, height: 100, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 4 },
   box: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, marginBottom: 14, backgroundColor: colors.surface },

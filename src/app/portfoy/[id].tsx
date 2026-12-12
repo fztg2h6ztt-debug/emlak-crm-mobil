@@ -7,6 +7,8 @@ import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
 import { ListingTools } from '../../components/ListingTools';
 import { PhotoViewer } from '../../components/PhotoViewer';
+import { PanoramaViewer } from '../../components/PanoramaViewer';
+import { Icon } from '../../components/Icon';
 import { NetworkToggle } from '../../components/NetworkToggle';
 import { Offers } from '../../components/Offers';
 import { MatchRow } from '../../components/rows';
@@ -15,6 +17,7 @@ import { fdate, money, today } from '../../lib/format';
 import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office';
 import { listingPhotos } from '../../lib/rows';
 import { featureGroup } from '../../lib/features';
+import { cleanPanoramas, tourLink } from '../../lib/tour';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
 import { dealText } from '../../lib/deals';
@@ -32,6 +35,7 @@ export default function ListingDetail() {
   const premium = plan === 'premium';
   const { deals } = useAlerts();
   const [viewing, setViewing] = useState<number | null>(null);
+  const [touring, setTouring] = useState<number | null>(null);
   const l = state.listings.find((x) => x.id === id);
   if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
 
@@ -43,6 +47,8 @@ export default function ListingDetail() {
   ];
   const text = listingShareText(l, state.office);
   const pics = listingPhotos(l);
+  const panos = cleanPanoramas(l.panoramas);
+  const tour = tourLink(l.tourUrl);
   const left = authLeft(l, today());
   const authWarn = left != null && left <= AUTH_WARN_DAYS && !CLOSED(l) && l.status !== 'Pasif';
   const sb = sahibindenLink(l.sahibinden);
@@ -123,6 +129,35 @@ export default function ListingDetail() {
         ) : null}
         {l.desc ? <Text style={[ui.body16, { marginTop: 12 }]}>{l.desc}</Text> : null}
       </Card>
+
+      {panos.length || tour.url ? (
+        <Section title="3D gezinti">
+          <Card>
+            {panos.length ? (
+              <>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {panos.map((u, i) => (
+                    <Pressable key={u + i} onPress={() => setTouring(i)} accessibilityRole="button" accessibilityLabel={`${l.title}, 360° fotoğraf ${i + 1}/${panos.length}, gezmek için dokunun`} style={({ pressed }) => pressed && ui.pressed}>
+                      <Image source={{ uri: u }} style={s.panoImg} accessibilityIgnoresInvertColors />
+                      <View style={s.panoTag}>
+                        <Icon name="cube" size={14} color="#fff" />
+                        <Text style={s.panoTagText}>360°</Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <Text style={[ui.meta, { marginTop: 8 }]}>Dokunun, parmakla sağa sola sürükleyerek odayı gezin.</Text>
+              </>
+            ) : null}
+            {tour.url ? (
+              <View style={s.contactRow}>
+                <Button small label={`3D turu aç (${tour.label})`} icon="cube" style={{ flex: 1 }} onPress={() => Linking.openURL(tour.url!).catch(() => {})} />
+              </View>
+            ) : null}
+          </Card>
+          <PanoramaViewer urls={panos} index={touring} onClose={() => setTouring(null)} title={l.title} />
+        </Section>
+      ) : null}
 
       <ListingTools l={l} plan={plan} />
 
@@ -293,5 +328,8 @@ const s = StyleSheet.create({
   fact: { width: '50%', paddingRight: 8 },
   feats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   feat: { fontFamily: fonts.regular, fontSize: 14, color: colors.ink, backgroundColor: colors.lineSoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  panoImg: { width: 240, height: 120, borderRadius: 10, backgroundColor: colors.lineSoft },
+  panoTag: { position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  panoTagText: { color: '#fff', fontFamily: fonts.medium, fontSize: 12 },
   contactRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
 });
