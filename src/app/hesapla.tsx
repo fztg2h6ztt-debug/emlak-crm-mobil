@@ -1,4 +1,4 @@
-// /hesapla: Araçlar ekranı, Hesapla sekmesi açık (kredi ve tapu harcı).
+// /hesapla: Araçlar ekranı, Hesapla sekmesi açık (kredi, tapu harcı, satışta gelir vergisi).
 import { ToolsScreen } from '../components/tools/ToolsScreen';
 
 export default function Hesapla() {

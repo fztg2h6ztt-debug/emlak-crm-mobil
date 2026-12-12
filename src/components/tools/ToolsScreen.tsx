@@ -1,4 +1,4 @@
-// Araçlar: üstte sekmeli tek ekran. Sözleşmeler, Tapu (parsel sorgu, Web Tapu) ve Hesapla (kredi, tapu harcı).
+// Araçlar: üstte sekmeli tek ekran. Sözleşmeler, Tapu (parsel sorgu, Web Tapu) ve Hesapla (kredi, tapu harcı, gelir vergisi).
 // Alttaki sekme çubuğuna eklenmez; Panel ve Portföy'ün üstündeki Araçlar düğmesinden ve ilan sayfasından açılır.
 import { useState } from 'react';
 

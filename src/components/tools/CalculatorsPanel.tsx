@@ -1,31 +1,34 @@
-// Konut kredisi ve tapu harcı hesaplayıcıları. Oranlar düzenlenebilir ve telefonda saklanır.
+// Konut kredisi, tapu harcı ve satışta gelir vergisi (değer artışı) hesaplayıcıları. Oranlar düzenlenebilir ve telefonda saklanır.
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { shareText } from '../contact';
 import { Button, Card, Chips, Field, st as ui } from '../ui';
 import { annualFromMonthly, DEFAULTS, deedFee, loan, parseAmount, parseRate, VADELER } from '../../lib/calc';
 import { convert } from '../../lib/fx';
+import { dmyToIso, hesaplaVergi, maskDmy, monthLabel, VERGI_NOTICE, VERGI_SOURCES, vergiText, YIUFE_LAST, type Acquire } from '../../lib/vergi';
 import { tl } from '../../lib/format';
 import { useRates } from '../../state/fx';
 import { usePref } from '../../state/prefs';
 import { colors, fonts } from '../../theme';
 
-const TABS = ['kredi', 'tapu'] as const;
-const TAB_LABELS = { kredi: 'Konut kredisi', tapu: 'Tapu harcı' };
+const TABS = ['kredi', 'tapu', 'vergi'] as const;
+export type CalcTab = (typeof TABS)[number];
+const TAB_LABELS = { kredi: 'Konut kredisi', tapu: 'Tapu harcı', vergi: 'Gelir vergisi' };
+const ACQ_LABELS: Record<Acquire, string> = { bedelli: 'Satın alma', bedelsiz: 'Miras veya bağış' };
 const LOAN_DEF: { rate: string; months: number; down: string } = { rate: String(DEFAULTS.loanRate).replace('.', ','), months: DEFAULTS.loanMonths, down: String(DEFAULTS.downPct) };
 const DEED_DEF = { rate: String(DEFAULTS.deedRateEach).replace('.', ','), fee: '' };
 const grp = (n: number) => (n ? Math.round(n).toLocaleString('tr-TR') : '');
 const amountInput = (v: string) => grp(parseAmount(v));
 const pct = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 
-export function CalculatorsPanel({ initialTab }: { initialTab?: 'kredi' | 'tapu' } = {}) {
+export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) {
   const p = useLocalSearchParams<{ tab?: string; price?: string; cur?: string; title?: string }>();
   const rates = useRates();
   const startTl = p.price ? convert(Number(p.price), p.cur || 'TRY', 'TRY', rates) : undefined;
   const converted = !!p.price && (p.cur || 'TRY') !== 'TRY';
-  const [tab, setTab] = useState<(typeof TABS)[number]>(initialTab ?? (p.tab === 'tapu' ? 'tapu' : 'kredi'));
+  const [tab, setTab] = useState<CalcTab>(initialTab ?? (p.tab === 'tapu' || p.tab === 'vergi' ? p.tab : 'kredi'));
   const [price, setPrice] = useState(startTl ? grp(startTl) : '');
 
   const [lp, setLp] = usePref('calc-loan', LOAN_DEF);
@@ -33,12 +36,28 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: 'kredi' | 'tapu'
   const [taxValue, setTaxValue] = useState('');
   const [buyerAll, setBuyerAll] = useState(false);
 
+  const [acq, setAcq] = useState<Acquire>('bedelli');
+  const [buyDate, setBuyDate] = useState('');
+  const [saleDate, setSaleDate] = useState('');
+  const [buyPrice, setBuyPrice] = useState('');
+  const [expenses, setExpenses] = useState('');
+  const [other, setOther] = useState('');
+  const [buyIdx, setBuyIdx] = useState('');
+  const [saleIdx, setSaleIdx] = useState('');
+
   const P = parseAmount(price);
   const down = Math.min(100, parseRate(lp.down));
   const principal = Math.max(0, P - (P * down) / 100);
   const rate = parseRate(lp.rate);
   const k = loan(principal, rate, lp.months);
   const d = deedFee(P, parseRate(deedP.rate), { taxValue: parseAmount(taxValue), fee: parseAmount(deedP.fee), buyerPaysAll: buyerAll });
+
+  const vIn = {
+    acquire: acq, buyDate: dmyToIso(buyDate), saleDate: dmyToIso(saleDate), buyPrice: parseAmount(buyPrice), salePrice: P,
+    expenses: parseAmount(expenses), otherIncome: parseAmount(other), buyIndex: parseRate(buyIdx), saleIndex: parseRate(saleIdx),
+  };
+  const v = useMemo(() => hesaplaVergi(vIn), [JSON.stringify(vIn)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vTone = v.status === 'vergi' ? colors.brick : v.status === 'eksik' ? colors.ink : colors.ok;
 
   const loanText = () =>
     [
@@ -63,7 +82,15 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: 'kredi' | 'tapu'
   return (
     <>
       <Chips options={TABS} value={tab} onChange={(v) => v && setTab(v)} labels={TAB_LABELS} />
-      <Field label="Konut fiyatı (TL)" value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder="Örn. 5.000.000" />
+      {tab === 'vergi' ? <Chips options={['bedelli', 'bedelsiz'] as const} value={acq} onChange={(x) => x && setAcq(x)} labels={ACQ_LABELS} /> : null}
+      {tab === 'vergi' && acq === 'bedelli' ? (
+        <View style={s.two}>
+          <View style={{ flex: 1 }}><Field label="Alış tarihi" value={buyDate} onChangeText={(x) => setBuyDate(maskDmy(x))} placeholder="GG.AA.YYYY" keyboardType="number-pad" maxLength={10} /></View>
+          <View style={{ flex: 1 }}><Field label="Alış bedeli (TL)" value={buyPrice} onChangeText={(x) => setBuyPrice(amountInput(x))} keyboardType="number-pad" placeholder="Tapudaki bedel" /></View>
+        </View>
+      ) : null}
+      {tab === 'vergi' && acq === 'bedelli' ? <Field label="Satış tarihi" value={saleDate} onChangeText={(x) => setSaleDate(maskDmy(x))} placeholder="GG.AA.YYYY" keyboardType="number-pad" maxLength={10} /> : null}
+      {tab === 'vergi' && acq === 'bedelsiz' ? null : <Field label={tab === 'vergi' ? 'Satış bedeli (TL)' : 'Konut fiyatı (TL)'} value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder="Örn. 5.000.000" />}
       {converted && startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>İlan fiyatı güncel kurla TL'ye çevrildi.</Text> : null}
       {converted && !startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>Kur alınamadı; fiyatı TL olarak yazın.</Text> : null}
 
@@ -99,7 +126,7 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: 'kredi' | 'tapu'
             <Button label="Varsayılana dön" onPress={() => setLp(LOAN_DEF)} />
           </View>
         </>
-      ) : (
+      ) : tab === 'tapu' ? (
         <>
           <Field label="Emlak vergi değeri (TL, isteğe bağlı)" value={taxValue} onChangeText={(v) => setTaxValue(amountInput(v))} keyboardType="number-pad" placeholder="Belediyeden öğrenilir" />
           <View style={s.two}>
@@ -122,6 +149,60 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: 'kredi' | 'tapu'
             <Button label="Varsayılana dön" onPress={() => setDeedP(DEED_DEF)} />
           </View>
         </>
+      ) : (
+        <>
+          {acq === 'bedelli' ? (
+            <>
+              <View style={s.two}>
+                <View style={{ flex: 1 }}><Field label="Satış giderleri (TL)" value={expenses} onChangeText={(x) => setExpenses(amountInput(x))} keyboardType="number-pad" placeholder="Komisyon, harç" /></View>
+                <View style={{ flex: 1 }}><Field label="Yıl içindeki diğer gelir (TL)" value={other} onChangeText={(x) => setOther(amountInput(x))} keyboardType="number-pad" placeholder="İsteğe bağlı" /></View>
+              </View>
+              {v.missingIndex?.length ? (
+                <>
+                  <Text style={[ui.meta, { marginBottom: 8 }]}>
+                    {v.missingIndex.map(monthLabel).join(' ve ')} Yİ-ÜFE endeksi uygulamada yok (son eklenen ay {monthLabel(YIUFE_LAST)}). TÜİK'te yayımlanan değeri yazın.
+                  </Text>
+                  <View style={s.two}>
+                    {v.missingIndex.includes(v.buyIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={`Yİ-ÜFE ${monthLabel(v.buyIndexMonth ?? '')}`} value={buyIdx} onChangeText={(x) => setBuyIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
+                    {v.missingIndex.includes(v.saleIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={`Yİ-ÜFE ${monthLabel(v.saleIndexMonth ?? '')}`} value={saleIdx} onChangeText={(x) => setSaleIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
+                  </View>
+                </>
+              ) : null}
+            </>
+          ) : null}
+          <Card>
+            <Text style={ui.meta}>Gelir vergisi</Text>
+            <Text style={[s.verdict, { color: vTone }]}>{v.headline}</Text>
+            {v.fiveYear ? <Row k="5 yılın dolduğu gün" v={v.fiveYear.split('-').reverse().join('.')} /> : null}
+            {v.cost !== undefined ? (
+              <>
+                <Row k={v.indexed ? 'Endekslenmiş alış bedeli' : 'Alış bedeli'} v={tl(Math.round(v.cost))} />
+                {v.indexRise !== undefined ? <Row k={`Yİ-ÜFE artışı (${monthLabel(v.buyIndexMonth ?? '')} → ${monthLabel(v.saleIndexMonth ?? '')})`} v={`%${pct(v.indexRise)}`} /> : null}
+                <Row k="Kazanç" v={tl(Math.round(Math.max(0, v.gain ?? 0)))} />
+                <Row k={`İstisna (${v.rule?.year})`} v={tl(v.exemption ?? 0)} />
+              </>
+            ) : null}
+            {v.status === 'vergi' ? (
+              <>
+                <Row k="Vergiye tabi kazanç" v={tl(Math.round(v.base ?? 0))} />
+                <Row k="Yaklaşık gelir vergisi" v={tl(Math.round(v.tax ?? 0))} />
+                <Row k="Ortalama oran" v={`%${pct(v.rate ?? 0)}`} />
+              </>
+            ) : null}
+          </Card>
+          {v.nearLimit && v.status !== 'bedelsiz' ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>Satış 5 yıl sınırına 30 günden yakın. Edinme tarihi kural olarak tapu tescil tarihidir; tapudan önce fiilen teslim aldıysanız tarih değişebilir. Mali müşavirle teyit edin.</Text> : null}
+          {v.indexRise !== undefined && !v.indexed ? <Text style={[ui.meta, { marginTop: 10 }]}>Yİ-ÜFE artışı %10'un altında kaldığı için alış bedeli endekslenmedi.</Text> : null}
+          {v.ruleNote ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>{v.ruleNote}</Text> : null}
+          {v.filing ? <Text style={[ui.meta, { marginTop: 10 }]}>{v.filing}</Text> : null}
+          <Text style={[ui.meta, { marginTop: 10 }]}>
+            Satış giderleri: satışta sizin ödediğiniz, belgeli komisyon ve satıcı tapu harcı gibi giderler. Diğer gelir: aynı yıl beyan edeceğiniz kira gibi gelirlerin vergiye tabi tutarı; dilimi değiştirir. Aynı yıl birden çok satışta istisna bir kez uygulanır.
+          </Text>
+          <Text style={[ui.meta, { marginTop: 10, color: colors.ink }]}>{VERGI_NOTICE}</Text>
+          <Text style={[ui.meta, { marginTop: 6 }]}>Kaynak: {VERGI_SOURCES.join(' ')}</Text>
+          <View style={s.actions}>
+            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(vergiText(vIn, v, p.title))} disabled={v.status === 'eksik'} style={{ flex: 1 }} />
+          </View>
+        </>
       )}
     </>
   );
@@ -139,6 +220,7 @@ function Row({ k, v }: { k: string; v: string }) {
 const s = StyleSheet.create({
   two: { flexDirection: 'row', gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
+  verdict: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, marginTop: 4, marginBottom: 8 },
   big: { fontFamily: fonts.heavy, fontSize: 30, color: colors.ink, marginTop: 2, marginBottom: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   actions: { flexDirection: 'row', gap: 8, marginTop: 14 },
