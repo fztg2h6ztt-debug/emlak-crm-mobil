@@ -140,6 +140,34 @@ export function Chips<T extends string>({ label, options, value, onChange, allow
   );
 }
 
+/** Birden çok seçilebilen çipler (ör. ısıtma tipleri, site özellikleri). */
+export function MultiChips({ label, hint, options, value, onChange }: {
+  label?: string; hint?: string; options: readonly string[]; value: readonly string[]; onChange: (v: string[]) => void;
+}) {
+  return (
+    <View style={st.field}>
+      {label ? <Text style={st.label}>{label}{value.length ? ` (${value.length})` : ''}</Text> : null}
+      {hint ? <Text style={[st.meta, { marginTop: -4, marginBottom: 8 }]}>{hint}</Text> : null}
+      <View style={st.chips}>
+        {options.map((o) => {
+          const on = value.includes(o);
+          return (
+            <Pressable
+              key={o}
+              onPress={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              style={({ pressed }) => [st.chip, on && st.chipOn, pressed && st.pressed]}
+            >
+              <Text style={[st.chipText, on && { color: '#fff' }]}>{on ? '✓ ' : ''}{o}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 /** Uzun seçenek listesi için açılır, aranabilir seçici (ör. 39 ilçe). */
 export function SearchSelect({ label, options, value, onChange, allowEmpty, allowCustom, placeholder = 'Seçin' }: {
   label: string; options: readonly string[]; value: string; onChange: (v: string) => void; allowEmpty?: boolean; placeholder?: string;

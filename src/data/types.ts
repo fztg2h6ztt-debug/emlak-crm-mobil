@@ -13,7 +13,24 @@ export const DISTRICTS = [
 export const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP', 'CHF', 'RUB', 'AED', 'SAR'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const CURRENCY_LABELS: Record<Currency, string> = { TRY: 'TL', USD: 'Dolar $', EUR: 'Euro €', GBP: 'Sterlin £', CHF: 'Frank CHF', RUB: 'Ruble ₽', AED: 'Dirhem AED', SAR: 'Riyal SAR' };
-export const HEATING = ['Kombi', 'Merkezi', 'Yerden ısıtma', 'Klima', 'Soba'] as const;
+/** Isıtma tipleri. Bir ilanda birden çok seçilebilir; veritabanında virgülle ayrılmış tek metin olarak tutulur. */
+export const HEATING = ['Kombi', 'Merkezi', 'Merkezi (pay ölçer)', 'Yerden ısıtma', 'Klima', 'Isı pompası', 'Soba'] as const;
+
+/** Konut tiplerinde seçilebilen site ve toplu konut özellikleri. */
+export const SITE_FEATURES = [
+  'Site içinde', '7/24 güvenlik', 'Kamera sistemi', 'Kapalı otopark', 'Açık otopark', 'Sosyal tesis', 'Çocuk oyun parkı',
+  'Fitness salonu', 'Açık yüzme havuzu', 'Kapalı yüzme havuzu', 'Sauna', 'Tenis kortu', 'Basketbol sahası', 'Futbol sahası',
+  'Yürüyüş parkuru', 'Yeşil alan', 'Kreş', 'Market', 'Kapıcı', 'Asansör', 'Jeneratör', 'Hidrofor', 'Su deposu',
+  'Isı yalıtımı', 'Engelli erişimi', 'Evcil hayvan uygun',
+] as const;
+/** İşyeri ve dükkan ilanlarında seçilebilen özellikler. */
+export const WORK_FEATURES = [
+  'Depolu', 'Asma katlı', 'Bodrum katlı', 'Vitrinli', 'Köşe', 'Ana cadde üzerinde', 'Yüksek tavan', 'Yük asansörü', 'Rampa',
+  'Tır girişi', 'Otopark', 'Güvenlik', 'Jeneratör', 'Sanayi elektriği', 'Doğalgaz', 'Klima', 'Mutfak', 'WC', 'Yangın sistemi',
+  'Kepenk', 'İskanlı',
+] as const;
+export const HOME_TYPES = ['Daire', 'Villa', 'Müstakil ev', 'Rezidans'] as const;
+export const WORK_TYPES = ['İşyeri', 'Dükkan'] as const;
 export const LISTING_STATUS = ['Aktif', 'Opsiyonlu', 'Satıldı', 'Kiralandı', 'Pasif'] as const;
 export const CLIENT_KINDS = ['Alıcı', 'Kiracı', 'Satıcı', 'Ev sahibi'] as const;
 export const CLIENT_HEAT = ['Sıcak', 'Ilık', 'Soğuk'] as const;
@@ -76,6 +93,8 @@ export interface Listing {
   /** Haritadaki konum (WGS84). */
   lat?: number;
   lng?: number;
+  /** Seçilen site / işyeri özellikleri (SITE_FEATURES, WORK_FEATURES). */
+  features?: string[];
 }
 
 export interface Offer {

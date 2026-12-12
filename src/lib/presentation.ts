@@ -35,6 +35,7 @@ export function presentationData(l: Listing, o: Office, logo?: string): Presenta
     ['Kat', l.floor],
     ['Bina yaşı', l.age],
     ['Isıtma', l.heat],
+    ['Özellikler', l.features?.join(', ')],
   ];
   return {
     title: `${l.title} · ${o.name}`,

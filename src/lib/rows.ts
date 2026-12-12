@@ -2,6 +2,7 @@
 // Veritabanında sütun adları alt çizgilidir; boş tarih ve bağlantılar null olarak tutulur.
 import type { Appointment, Client, ClientNote, LogEntry, Listing, Offer, Task } from '../data/types';
 import { CURRENCIES, NOTE_KINDS, NOTE_MAX, OFFER_MAX } from '../data/types';
+import { cleanFeatures } from './features';
 
 export type Table = 'listings' | 'clients' | 'appts' | 'tasks';
 export type Row = Record<string, unknown>;
@@ -29,6 +30,7 @@ export function listingToRow(l: Listing): Row {
     sahibinden: (l.sahibinden ?? '').trim(),
     offers: cleanOffers(l.offers), report_sent: nul(l.reportSent), network: !!l.network,
     ada: (l.ada ?? '').trim(), parsel: (l.parsel ?? '').trim(), ...coords(l.lat, l.lng),
+    features: cleanFeatures(l.features),
   };
 }
 export function rowToListing(r: Row): Listing {
@@ -45,6 +47,7 @@ export function rowToListing(r: Row): Listing {
     network: r.network ? true : undefined,
     ada: opt(r.ada),
     parsel: opt(r.parsel),
+    ...(cleanFeatures(r.features).length ? { features: cleanFeatures(r.features) } : {}),
     ...(() => {
       const c = coords(num(r.lat), num(r.lng));
       return c.lat == null ? {} : { lat: c.lat, lng: c.lng! };

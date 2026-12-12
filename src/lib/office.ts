@@ -116,8 +116,8 @@ const fxCols = (l: Listing, r?: Rates | null) => {
 
 export const listingsCsv = (ls: Listing[], r?: Rates | null) =>
   toCsv(
-    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'TL karşılığı', 'USD karşılığı', 'EUR karşılığı', 'Kur tarihi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
-    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', ...fxCols(l, r), l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
+    ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'TL karşılığı', 'USD karşılığı', 'EUR karşılığı', 'Kur tarihi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Özellikler', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
+    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', ...fxCols(l, r), l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.features?.join(', '), l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
   );
 
 export const clientsCsv = (cs: Client[]) =>

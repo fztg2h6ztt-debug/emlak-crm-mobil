@@ -14,6 +14,7 @@ import { Button, Card, Empty, IconButton, Pill, Screen, Section, confirmDelete, 
 import { fdate, money, today } from '../../lib/format';
 import { AUTH_WARN_DAYS, CLOSED, authLeft, authLeftText } from '../../lib/office';
 import { listingPhotos } from '../../lib/rows';
+import { featureGroup } from '../../lib/features';
 import { matchesForListing } from '../../lib/match';
 import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/share';
 import { dealText } from '../../lib/deals';
@@ -109,6 +110,16 @@ export default function ListingDetail() {
             </View>
           ))}
         </View>
+        {l.features?.length ? (
+          <View style={{ marginTop: 14 }}>
+            <Text style={ui.meta}>{featureGroup(l.type)?.title ?? 'Özellikler'}</Text>
+            <View style={s.feats}>
+              {l.features.map((x) => (
+                <Text key={x} style={s.feat}>✓ {x}</Text>
+              ))}
+            </View>
+          </View>
+        ) : null}
         {l.desc ? <Text style={[ui.body16, { marginTop: 12 }]}>{l.desc}</Text> : null}
       </Card>
 
@@ -279,5 +290,7 @@ const s = StyleSheet.create({
   price: { fontFamily: fonts.heavy, fontSize: 28, letterSpacing: -0.6, color: colors.ink, marginRight: 4 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   fact: { width: '50%', paddingRight: 8 },
+  feats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  feat: { fontFamily: fonts.regular, fontSize: 14, color: colors.ink, backgroundColor: colors.lineSoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
   contactRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
 });

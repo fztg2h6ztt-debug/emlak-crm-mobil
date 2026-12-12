@@ -12,6 +12,7 @@ export function listingShareText(l: Listing, o: Office): string {
   const extra = [l.floor && `Kat: ${l.floor}`, l.age != null && `Bina yaşı: ${l.age}`].filter(Boolean).join(' · ');
   if (extra) lines.push(`🏢 ${extra}`);
   if (l.heat) lines.push(`🔥 ${l.heat}`);
+  if (l.features?.length) lines.push(`✅ ${l.features.join(' · ')}`);
   if (l.desc) lines.push('', l.desc);
   lines.push('', [o.name, o.agent].filter(Boolean).join(' – '));
   if (o.tel) lines.push(`☎ ${o.tel}`);
@@ -34,6 +35,7 @@ export function sahibindenText(l: Listing): string {
     row('Bina yaşı', l.age),
     row('Bulunduğu kat', l.floor),
     row('Isıtma', l.heat),
+    row('Özellikler', l.features?.join(', ')),
     row('İl', l.city),
     row('İlçe', l.district),
     row('Mahalle', l.hood),

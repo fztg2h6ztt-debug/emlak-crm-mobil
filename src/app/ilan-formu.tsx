@@ -5,11 +5,12 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { Icon } from '../components/Icon';
 import { Picker } from '../components/Picker';
-import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
+import { Button, Chips, Field, MultiChips, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
 import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
 import { listingPhotos } from '../lib/rows';
+import { cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
 import { sahibindenLink } from '../lib/share';
 import { FxLine } from '../components/Fx';
 import { LocationPicker } from '../components/LocationPicker';
@@ -47,6 +48,10 @@ export default function ListingForm() {
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
   const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
   const closed = f.status === 'Satıldı' || f.status === 'Kiralandı';
+  const heats = heatList(f.heat);
+  // Eski kayıtta listede olmayan bir ısıtma yazılıysa o da seçenek olarak görünür, kaldırılabilir.
+  const heatOptions = [...HEATING, ...heats.filter((h) => !(HEATING as readonly string[]).includes(h))];
+  const group = featureGroup(f.type);
   const buyers = useMemo(
     () => [...state.clients].sort((a, b) => Number(b.kind === 'Alıcı' || b.kind === 'Kiracı') - Number(a.kind === 'Alıcı' || a.kind === 'Kiracı') || a.name.localeCompare(b.name, 'tr')),
     [state.clients],
@@ -103,6 +108,11 @@ export default function ListingForm() {
       type: 'saveListing',
       listing: {
         ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photos: list, photo: list[0] ?? '',
+        heat: heatText(heatList(f.heat)),
+        features: (() => {
+          const fs = cleanFeatures(f.features, f.type);
+          return fs.length ? fs : undefined;
+        })(),
         authUntil: authUntil || undefined,
         sahibinden: f.sahibinden?.trim() || undefined,
         ada: f.ada?.trim() || undefined,
@@ -201,7 +211,17 @@ export default function ListingForm() {
         <View style={{ flex: 1 }}><Field label="Bulunduğu kat" value={f.floor} onChangeText={(v) => set('floor', v)} placeholder="Örn. 3, Zemin" /></View>
         <View style={{ flex: 1 }}><Field label="Bina yaşı" value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
       </View>
-      {f.type !== 'Arsa' && <Chips label="Isıtma" options={HEATING} value={f.heat as never} onChange={(v) => set('heat', v)} allowEmpty />}
+      {f.type !== 'Arsa' && (
+        <MultiChips label="Isıtma" hint="Birden çok seçebilirsiniz." options={heatOptions} value={heats} onChange={(v) => set('heat', heatText(v))} />
+      )}
+      {group && (
+        <MultiChips
+          label={group.title}
+          options={group.options}
+          value={cleanFeatures(f.features, f.type)}
+          onChange={(v) => set('features', v)}
+        />
+      )}
       <Field label="Şehir" value={f.city} onChangeText={(v) => set('city', v)} placeholder="İstanbul" autoCapitalize="words" />
       <SearchSelect label="İlçe" options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin ya da yazın" allowCustom />
       <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
