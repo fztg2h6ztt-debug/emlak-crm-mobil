@@ -11,15 +11,31 @@ import { call, whatsapp } from './contact';
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
 import { FxLine } from './Fx';
+import { PhotoViewer } from './PhotoViewer';
+import { listingPhotos } from '../lib/rows';
 import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
 import { Chips, IconButton, Pill, ScoreBar, st as ui } from './ui';
 
 export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
+  const pics = listingPhotos(l);
+  const [viewing, setViewing] = useState<number | null>(null);
   return (
+    <>
     <Pressable onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.card, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, ${money(l.price, l.currency)}`}>
       <View>
-        <ListingPhoto listing={l} height={170} />
+        {pics.length ? (
+          <Pressable onPress={() => setViewing(0)} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğrafı büyüt`}>
+            <ListingPhoto listing={l} height={170} />
+          </Pressable>
+        ) : (
+          <ListingPhoto listing={l} height={170} />
+        )}
+        {pics.length > 1 ? (
+          <View style={s.count} pointerEvents="none">
+            <Text style={s.countText}>{pics.length} fotoğraf</Text>
+          </View>
+        ) : null}
         <View style={[s.tag, l.deal === 'Kiralık' && { backgroundColor: colors.brick }]}>
           <Text style={s.tagText}>{l.deal}</Text>
         </View>
@@ -40,6 +56,8 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
         <Text style={ui.meta}>{[l.type, l.rooms, (l.net ?? l.gross) ? `${l.net ?? l.gross} m²` : '', [l.district, l.hood].filter(Boolean).join(', ')].filter(Boolean).join('  ·  ')}</Text>
       </View>
     </Pressable>
+    <PhotoViewer photos={pics} index={viewing} onClose={() => setViewing(null)} title={l.title} />
+    </>
   );
 }
 
@@ -164,6 +182,8 @@ const s = StyleSheet.create({
   status: { position: 'absolute', top: 10, right: 10 },
   deal: { position: 'absolute', bottom: 10, left: 10, backgroundColor: colors.ok, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 3 },
   dealText: { color: '#fff', fontFamily: fonts.bold, fontSize: 12 },
+  count: { position: 'absolute', bottom: 10, right: 10, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  countText: { color: '#fff', fontFamily: fonts.medium, fontSize: 12 },
   price: { fontFamily: fonts.heavy, fontSize: 22, letterSpacing: -0.4, color: colors.ink },
   perMonth: { fontFamily: fonts.medium, fontSize: 14 },
   title: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, lineHeight: 21 },

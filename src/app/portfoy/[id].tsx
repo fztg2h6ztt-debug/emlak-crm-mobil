@@ -1,10 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { call, shareText, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
 import { ListingTools } from '../../components/ListingTools';
+import { PhotoViewer } from '../../components/PhotoViewer';
 import { NetworkToggle } from '../../components/NetworkToggle';
 import { Offers } from '../../components/Offers';
 import { MatchRow } from '../../components/rows';
@@ -27,6 +29,7 @@ export default function ListingDetail() {
   const { state, dispatch, plan, logoUrl } = useStore();
   const premium = plan === 'premium';
   const { deals } = useAlerts();
+  const [viewing, setViewing] = useState<number | null>(null);
   const l = state.listings.find((x) => x.id === id);
   if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
 
@@ -69,15 +72,22 @@ export default function ListingDetail() {
       {pics.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginTop: 6 }}>
           {pics.map((u, i) => (
-            <Image key={u + i} source={{ uri: u }} style={s.galleryImg} accessibilityLabel={`${l.title}, fotoğraf ${i + 1}/${pics.length}`} />
+            <Pressable key={u + i} onPress={() => setViewing(i)} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğraf ${i + 1}/${pics.length}, büyütmek için dokunun`} style={({ pressed }) => pressed && ui.pressed}>
+              <Image source={{ uri: u }} style={s.galleryImg} accessibilityIgnoresInvertColors />
+            </Pressable>
           ))}
         </ScrollView>
+      ) : pics.length === 1 ? (
+        <Pressable onPress={() => setViewing(0)} style={({ pressed }) => [s.photo, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğrafı büyütmek için dokunun`}>
+          <ListingPhoto listing={l} height={220} />
+        </Pressable>
       ) : (
         <View style={s.photo}>
           <ListingPhoto listing={l} height={220} />
         </View>
       )}
-      {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} fotoğraf, kaydırarak bakın</Text> : null}
+      {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} fotoğraf, kaydırarak bakın, büyütmek için dokunun</Text> : null}
+      <PhotoViewer photos={pics} index={viewing} onClose={() => setViewing(null)} title={l.title} />
       <View style={s.priceRow}>
         <Text style={s.price}>
           {money(l.price, l.currency)}
