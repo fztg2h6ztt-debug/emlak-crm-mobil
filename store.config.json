@@ -1,0 +1,101 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "categories": [
+      "BUSINESS",
+      "PRODUCTIVITY"
+    ],
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gunsOrOtherWeapons": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "advertising": false,
+      "ageAssurance": false,
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false
+    },
+    "release": {
+      "automaticRelease": false
+    },
+    "info": {
+      "tr": {
+        "title": "Emlak CRM: Portföy Takip",
+        "subtitle": "Portföy, müşteri ve randevu",
+        "promoText": "Emlak ofisinizin ilanlarını, müşterilerini, randevularını ve görevlerini tek uygulamada ekibinizle birlikte takip edin.",
+        "description": "Emlak CRM, emlak ofisleri ve danışmanlar için yapılmış bir portföy ve müşteri takip uygulamasıdır. Ofisteki herkes aynı kayıtları görür, bir danışmanın yaptığı değişiklik diğer telefonlara anında düşer.\n\nPORTFÖY\n• Satılık ve kiralık ilanlar: fiyat, m², oda sayısı, kat, bina yaşı, ısıtma, konum\n• Galeriden ilan başına birden çok fotoğraf\n• Fiyatın güncel kurla dolar ve euro karşılığı\n• Yetki belgesi bitiş tarihi; biten yetkiler panelde öne çıkar\n• Satış ve kiralamada komisyon takibi\n• sahibinden ilan numarası ve bağlantısı; sahibinden hesabınıza tek dokunuşla geçiş\n• Başlık, mahalle veya mal sahibine göre arama; tip, ilçe ve duruma göre filtre\n• İlan metnini tek dokunuşla WhatsApp veya mesajla paylaşma\n\nMÜŞTERİLER\n• Alıcı, kiracı, satıcı ve ev sahibi kayıtları\n• Bütçe, aradığı tip, oda ve ilçe bilgisi\n• Sıcak, ılık, soğuk durumu ve son görüşme tarihi\n• Arama ve WhatsApp kısayolları\n• Görüşme notu geçmişi: telefon, yüz yüze ve WhatsApp görüşmeleri tarihleriyle\n• Aranma zamanı gelen müşteriler panelde\n\nEŞLEŞTİRME\n• Her alıcı ve kiracıya bütçe, tip, oda ve ilçe uyumuna göre puanlanmış ilan önerileri\n• Müşterinin isteklerine göre sahibinden'de hazır arama\n\nTAKVİM VE GÖREVLER\n• Yer gösterme, tapu, toplantı ve telefon randevuları\n• Son tarihli görevler; gecikenler öne çıkar\n• Görevi ekipten bir danışmana atama; herkes kendi görevlerini ayrı görür\n\nEKİPLE ÇALIŞMA\n• Ofis sahibi ofisi kurar, danışmanlar 6 karakterlik davet koduyla katılır\n• Son hareketlerde kimin ne yaptığı görünür\n• İnternet yokken de son kayıtlar görünür, değişiklikler bağlantı gelince gönderilir\n\nVerileriniz yalnızca kendi ofisinizin üyelerine açıktır. Hesabınızı istediğiniz an uygulamanın içinden silebilirsiniz.",
+        "keywords": [
+          "emlak",
+          "emlakçı",
+          "portföy",
+          "gayrimenkul",
+          "ilan",
+          "müşteri takip",
+          "danışman",
+          "satılık",
+          "kiralık",
+          "randevu",
+          "ofis"
+        ],
+        "supportUrl": "https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html",
+        "privacyPolicyUrl": "https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "store/apple/screenshot/tr/APP_IPHONE_67/01-panel.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/02-portfoy.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/03-musteriler.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/04-takvim.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/05-eslesme.png"
+          ]
+        }
+      },
+      "en-US": {
+        "title": "Emlak CRM: Portföy Takip",
+        "subtitle": "Listings, clients, showings",
+        "promoText": "Track your real estate office's listings, clients, appointments and tasks together with your team in one app.",
+        "description": "Emlak CRM is a listing and client tracking app for real estate offices and agents in Turkey. Everyone in the office sees the same records, and a change made by one agent shows up on the other phones right away. The app is in Turkish.\n\nLISTINGS\n• Sale and rental listings: price, m², rooms, floor, building age, heating, location\n• Several photos per listing from your gallery\n• Price equivalent in US dollars and euros at the current rate\n• Listing authorization end date; expiring authorizations stand out on the dashboard\n• Commission tracking for sales and rentals\n• sahibinden listing number and link; one tap to your sahibinden account\n• Search by title, neighborhood or owner; filter by type, district and status\n• Share listing text on WhatsApp or by message in one tap\n\nCLIENTS\n• Buyer, tenant, seller and landlord records\n• Budget, wanted property type, rooms and district\n• Hot, warm, cold status and last contact date\n• Call and WhatsApp shortcuts\n• Contact history: phone, in-person and WhatsApp conversations with dates\n• Clients due for a call appear on the dashboard\n\nMATCHING\n• Scored listing suggestions for each buyer and tenant by budget, type, rooms and district\n• Ready-made sahibinden search based on the client's wishes\n\nCALENDAR AND TASKS\n• Showing, title deed, meeting and phone appointments\n• Tasks with due dates; overdue tasks stand out\n• Assign a task to an agent on your team; everyone sees their own tasks separately\n\nTEAMWORK\n• The office owner sets up the office, agents join with a 6-character invite code\n• Recent activity shows who did what\n• Recent records stay visible offline, and changes are sent when the connection returns\n\nYour data is visible only to members of your own office. You can delete your account inside the app at any time.",
+        "keywords": [
+          "real estate",
+          "realtor",
+          "crm",
+          "listings",
+          "clients",
+          "property",
+          "agent",
+          "broker",
+          "showings",
+          "portfolio",
+          "emlak"
+        ],
+        "supportUrl": "https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html",
+        "privacyPolicyUrl": "https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "store/apple/screenshot/tr/APP_IPHONE_67/01-panel.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/02-portfoy.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/03-musteriler.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/04-takvim.png",
+            "store/apple/screenshot/tr/APP_IPHONE_67/05-eslesme.png"
+          ]
+        }
+      }
+    }
+  }
+}
