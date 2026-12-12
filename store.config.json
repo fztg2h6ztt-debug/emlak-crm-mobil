@@ -5,33 +5,6 @@
       "BUSINESS",
       "PRODUCTIVITY"
     ],
-    "advisory": {
-      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
-      "contests": "NONE",
-      "gamblingSimulated": "NONE",
-      "horrorOrFearThemes": "NONE",
-      "matureOrSuggestiveThemes": "NONE",
-      "medicalOrTreatmentInformation": "NONE",
-      "profanityOrCrudeHumor": "NONE",
-      "sexualContentGraphicAndNudity": "NONE",
-      "sexualContentOrNudity": "NONE",
-      "violenceCartoonOrFantasy": "NONE",
-      "violenceRealistic": "NONE",
-      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
-      "gunsOrOtherWeapons": "NONE",
-      "gambling": false,
-      "unrestrictedWebAccess": false,
-      "kidsAgeBand": null,
-      "ageRatingOverride": "NONE",
-      "koreaAgeRatingOverride": "NONE",
-      "lootBox": false,
-      "advertising": false,
-      "ageAssurance": false,
-      "healthOrWellnessTopics": false,
-      "messagingAndChat": false,
-      "parentalControls": false,
-      "userGeneratedContent": false
-    },
     "release": {
       "automaticRelease": false
     },
