@@ -11,10 +11,14 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-nativ
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, st as ui } from '../components/ui';
+import { homeScreenTopGap } from '../lib/homeScreen';
 import { AuthScreen } from '../screens/AuthScreen';
 import { OfficeSetup } from '../screens/OfficeSetup';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
+
+// iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
+const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ SchibstedGrotesk_400Regular, SchibstedGrotesk_500Medium, SchibstedGrotesk_700Bold, SchibstedGrotesk_800ExtraBold });
@@ -25,7 +29,7 @@ export default function RootLayout() {
       <StoreProvider>
         <StatusBar style="dark" />
         <View style={st.outer}>
-          <View style={st.frame}>
+          <View style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
             <WhenReady>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                 <Stack.Screen name="(tabs)" />
