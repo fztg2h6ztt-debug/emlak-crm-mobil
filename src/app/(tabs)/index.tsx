@@ -16,6 +16,7 @@ import { authExpiring, authLeftText, commissionSummary, followUps } from '../../
 import { alertWhy, offerText } from '../../lib/alerts';
 import { reportsDue } from '../../lib/ownerReport';
 import { canUse } from '../../lib/plan';
+import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
@@ -45,7 +46,7 @@ export default function Panel() {
       subtitle={`${state.office.name} · ${d.getDate()} ${MONTHS[d.getMonth()]}, ${DAYS[d.getDay()]}`}
       right={
         <>
-          <IconButton name="chart" label="Raporlar" color={colors.ink} onPress={() => router.push('/raporlar')} />
+          {SHOW_PAID || premium ? <IconButton name="chart" label="Raporlar" color={colors.ink} onPress={() => router.push('/raporlar')} /> : null}
           <Button small icon="gear" label="Ayarlar" onPress={() => router.push('/ayarlar')} />
         </>
       }
@@ -62,7 +63,7 @@ export default function Panel() {
         <TopTab icon="doc" label="Sözleşmeler" onPress={() => router.push('/sozlesmeler')} />
         <TopTab icon="pin" label="Tapu" onPress={() => router.push('/tapu')} />
         <TopTab icon="calc" label="Hesapla" onPress={() => router.push('/hesapla')} />
-        {BRAND.demo ? null : <TopTab icon="link" label="Ofis ağı" onPress={() => router.push('/ag')} />}
+        {BRAND.demo || !SHOW_NETWORK ? null : <TopTab icon="link" label="Ofis ağı" onPress={() => router.push('/ag')} />}
       </ScrollView>
 
       <View style={s.actions}>

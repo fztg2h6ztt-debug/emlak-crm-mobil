@@ -20,6 +20,7 @@ import { listingShareText, sahibindenLink, sahibindenText } from '../../lib/shar
 import { dealText } from '../../lib/deals';
 import { canUse } from '../../lib/plan';
 import { REPORT_EVERY } from '../../lib/ownerReport';
+import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
 import { useAlerts } from '../../state/alerts';
 import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
@@ -198,7 +199,7 @@ export default function ListingDetail() {
         </Section>
       ) : null}
 
-      {!CLOSED(l) ? <NetworkToggle l={l} /> : null}
+      {!CLOSED(l) && SHOW_NETWORK ? <NetworkToggle l={l} /> : null}
 
       <Section title="İlgilenebilecek müşteriler">
         <Card style={{ paddingVertical: 4 }}>
@@ -239,7 +240,7 @@ export default function ListingDetail() {
               </Text>
             ) : null}
             <Text style={[ui.meta, { marginBottom: 10 }]}>
-              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle sunum açılır; "PDF olarak kaydet" ile telefona kaydedin ya da "PDF olarak gönder" ile WhatsApp\'tan müşteriye yollayın; "Kapat" ile geri dönün.' : 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
+              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle sunum açılır; "PDF olarak kaydet" ile telefona kaydedin ya da "PDF olarak gönder" ile WhatsApp\'tan müşteriye yollayın; "Kapat" ile geri dönün.' : SHOW_PAID ? 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.' : 'Ayarlar > Ofis logosu bölümünden logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
             </Text>
             <Button label="Sunumu aç (PDF)" icon="share" onPress={() => router.push(`/sunum/${l.id}`)} />
           </Card>

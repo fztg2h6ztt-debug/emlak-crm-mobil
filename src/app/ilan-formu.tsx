@@ -17,6 +17,7 @@ import { LocationPicker } from '../components/LocationPicker';
 import { geocodeQuery, listingPos } from '../lib/geo';
 import { PremiumLock } from '../components/Premium';
 import { FREE_LIMITS, canAdd, listingNeedsSlot, usage } from '../lib/plan';
+import { SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -79,7 +80,7 @@ export default function ListingForm() {
     if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
     if (!p) return setError('Fiyat gerekli.');
     if (listingNeedsSlot(existing, f) && !canAdd('listing', plan, usage(state.listings, state.clients)))
-      return setError(`Ücretsiz sürümde en çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin veya Premium'a geçin.`);
+      return setError(SHOW_PAID ? `Ücretsiz sürümde en çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin veya Premium'a geçin.` : `En çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin.`);
     const authUntil = auth.trim() ? fromDmy(auth) : '';
     if (f.sahibinden?.trim() && !sahibindenLink(f.sahibinden).url && !sahibindenLink(f.sahibinden).no)
       return setError('sahibinden alanına ilanın sahibinden.com bağlantısını ya da ilan numarasını yazın.');
@@ -146,7 +147,7 @@ export default function ListingForm() {
     >
       {!existing && !canAdd('listing', plan, usage(state.listings, state.clients)) ? (
         <View style={{ marginBottom: 14 }}>
-          <PremiumLock title={`${FREE_LIMITS.listings} aktif portföy sınırına ulaştınız`} text="Sınırsız portföy için Premium'a geçin. Satılan ya da pasife alınan ilanlar sayılmaz." />
+          <PremiumLock title={`${FREE_LIMITS.listings} aktif portföy sınırına ulaştınız`} text="Sınırsız portföy için Premium'a geçin. Satılan ya da pasife alınan ilanlar sayılmaz." nativeText="Satılan ya da pasife alınan ilanlar sayılmaz." />
         </View>
       ) : null}
       <Text style={ui.label}>Fotoğraflar ({photos.length}/{PHOTO_MAX})</Text>

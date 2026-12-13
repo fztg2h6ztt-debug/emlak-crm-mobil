@@ -581,7 +581,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (m) {
       await AsyncStorage.multiRemove([officeKey(m.officeId), `emlak-crm/me/${m.userId}/v1`]).catch(() => {});
     }
-    await supabase.auth.signOut({ scope: 'local' });
+    // Hesap silindikten sonra oturum her durumda kapanır. Çıkış çağrısı hata verirse (kullanıcı artık yok)
+    // telefonda kayıtlı oturum elle silinir; ardından ekran giriş sayfasına döner.
+    let outFailed = false;
+    try {
+      const { error: outErr } = await supabase.auth.signOut({ scope: 'local' });
+      outFailed = !!outErr;
+    } catch {
+      outFailed = true;
+    }
+    if (outFailed) {
+      const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
+      const auth = keys.filter((k: string) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+      if (auth.length) await AsyncStorage.multiRemove(auth).catch(() => {});
+    }
+    sessionRef.current = null;
+    stopRealtime();
+    synced.current = null;
+    setMe(null);
+    setMembers([]);
+    dispatch({ type: 'hydrate', state: emptyState() });
+    setStatus('signedOut');
   }, [members]);
 
   const upload = useCallback(async (listingId: string, uri: string, mime?: string) => {

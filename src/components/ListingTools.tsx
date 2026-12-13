@@ -6,6 +6,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { Listing } from '../data/types';
 import { directionsLink, listingPos, osmLink } from '../lib/geo';
 import { canUse, type Plan } from '../lib/plan';
+import { SHOW_PAID } from '../lib/storeRules';
 import { TileMap } from './TileMap';
 import { Button, Card, Section, st as ui } from './ui';
 
@@ -43,7 +44,9 @@ export function ListingTools({ l, plan }: { l: Listing; plan: Plan }) {
 
       <Section title="Araçlar">
         <View style={s.grid}>
-          <Button label={canUse('emsal', plan) ? 'Emsal analizi' : 'Emsal analizi ★'} icon="chart" onPress={() => router.push(`/emsal/${l.id}`)} style={s.cell} />
+          {SHOW_PAID || canUse('emsal', plan) ? (
+            <Button label={canUse('emsal', plan) ? 'Emsal analizi' : 'Emsal analizi ★'} icon="chart" onPress={() => router.push(`/emsal/${l.id}`)} style={s.cell} />
+          ) : null}
           <Button label="Yer gösterme belgesi" icon="doc" onPress={() => router.push({ pathname: '/belge', params: { kind: 'gosterme', listingId: l.id } })} style={s.cell} />
           {l.deal === 'Satılık' ? <Button label="Kredi hesapla" icon="calc" onPress={() => calc('kredi')} style={s.cell} /> : null}
           {l.deal === 'Satılık' ? <Button label="Tapu harcı" icon="calc" onPress={() => calc('tapu')} style={s.cell} /> : null}

@@ -10,6 +10,7 @@ import { budget, fdate, today } from '../../lib/format';
 import { matchesForClient } from '../../lib/match';
 import { shownListings } from '../../lib/office';
 import { listingShareText, sahibindenSearch } from '../../lib/share';
+import { SHOW_NETWORK } from '../../lib/storeRules';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 
@@ -113,7 +114,7 @@ export default function ClientDetail() {
         </Section>
       )}
 
-      {c.kind === 'Alıcı' || c.kind === 'Kiracı' ? <NetworkMatches c={c} /> : null}
+      {SHOW_NETWORK && (c.kind === 'Alıcı' || c.kind === 'Kiracı') ? <NetworkMatches c={c} /> : null}
 
       {shown.length > 0 && (
         <Section title={`Gösterilen ilanlar (${shown.length})`}>

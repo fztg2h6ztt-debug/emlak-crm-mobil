@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { Button, Card, Field, confirmDelete, st as ui } from '../components/ui';
 import { PREMIUM_ONLY } from '../lib/plan';
 import { supabase } from '../lib/supabase';
+import { SHOW_NETWORK } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
@@ -39,7 +40,7 @@ export function OfficeSetup() {
     if (mode === 'join' && code.trim().length < 6) return setError('6 karakterlik davet kodunu yazın.');
     setBusy(true);
     try {
-      if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData, network);
+      if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData, SHOW_NETWORK && network);
       else await joinOffice(code.trim(), name.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -70,6 +71,7 @@ export function OfficeSetup() {
                 </Text>
               </Pressable>
             )}
+            {SHOW_NETWORK ? (
             <Pressable onPress={() => setNetworkOk((v) => !v)} style={s.check} accessibilityRole="checkbox" accessibilityState={{ checked: network }}>
               <View style={[s.box, network && s.boxOn]}>{network ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}</View>
               <View style={{ flex: 1 }}>
@@ -80,6 +82,7 @@ export function OfficeSetup() {
                 </Text>
               </View>
             </Pressable>
+            ) : null}
           </>
         ) : (
           <Field label="Davet kodu" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="Örn. 4F9A2C" style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />

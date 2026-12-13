@@ -4,9 +4,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '../theme';
 import { Icon } from './Icon';
 import { Card, st as ui } from './ui';
+import { SHOW_PAID } from '../lib/storeRules';
 
-/** Kilitli özellik kartı: ne kazandıracağını söyler, dokununca Premium ekranı açılır. */
-export function PremiumLock({ title, text, compact }: { title: string; text?: string; compact?: boolean }) {
+/**
+ * Kilitli özellik kartı: ne kazandıracağını söyler, dokununca Premium ekranı açılır.
+ * Telefon uygulamasında fiyat ve yükseltme gösterilmez: nativeText verilmişse yalnızca bilgi kartı, yoksa hiçbir şey.
+ */
+export function PremiumLock({ title, text, compact, nativeText }: { title: string; text?: string; compact?: boolean; nativeText?: string }) {
+  if (!SHOW_PAID)
+    return nativeText ? (
+      <Card style={compact ? { paddingVertical: 10 } : undefined}>
+        <Text style={[ui.bold, { fontSize: 15 }]}>{title}</Text>
+        <Text style={[ui.meta, { marginTop: 2 }]}>{nativeText}</Text>
+      </Card>
+    ) : null;
   return (
     <Card onPress={() => router.push('/premium')} style={[s.card, compact && { paddingVertical: 10 }]}>
       <View style={s.row}>
@@ -25,6 +36,7 @@ export function PremiumLock({ title, text, compact }: { title: string; text?: st
 
 /** Başlık yanında küçük "Premium" etiketi. */
 export function PremiumTag({ onPress }: { onPress?: () => void }) {
+  if (!SHOW_PAID) return null;
   return (
     <Pressable onPress={onPress ?? (() => router.push('/premium'))} accessibilityRole="button" accessibilityLabel="Premium" style={s.tag}>
       <Icon name="star" size={11} color="#fff" strokeWidth={2.6} />

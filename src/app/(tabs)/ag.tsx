@@ -1,7 +1,7 @@
 // Ağ sekmesi: ofisler arası portföy ağı.
 // Üç bölüm: ağdaki portföyler (kim paylaştı, iletişim, ortak satış talebi), onay veren işletmeler ve talepler.
 // Başka ofisten yalnızca ilan bilgisi ve ofisin paylaşmayı seçtiği iletişim numarası görünür.
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { call, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { Button, Card, Chips, Empty, Field, Pill, Screen, SearchSelect, Section, st as ui } from '../../components/ui';
 import { BRAND } from '../../brand';
+import { SHOW_NETWORK } from '../../lib/storeRules';
 import { fdate, money } from '../../lib/format';
 import { clientsForNetworkListing, messageLeaks, parseShare, type NetworkListing, type NetworkRequest } from '../../lib/network';
 import { answerRequest, sendRequest, useNetwork } from '../../state/network';
@@ -127,7 +128,12 @@ function RequestCard({ r, onChange }: { r: NetworkRequest; onChange: (m: string)
   );
 }
 
-export default function NetworkTab() {
+// Telefon uygulamasında ofis ağı gizli (Apple 1.2: şikayet ve engelleme gelene kadar).
+export default function NetworkRoute() {
+  return SHOW_NETWORK ? <NetworkTab /> : <Redirect href="/" />;
+}
+
+function NetworkTab() {
   const { state, me } = useStore();
   const net = useNetwork();
   const [tab, setTab] = useState<(typeof TABS)[number]>('portfoy');

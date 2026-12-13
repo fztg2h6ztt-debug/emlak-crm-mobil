@@ -12,6 +12,7 @@ import { PRIVACY_URL } from '../config';
 import { today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
 import { FREE_LIMITS, canInvite, usage } from '../lib/plan';
+import { SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
 import { useRates } from '../state/fx';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
@@ -100,9 +101,12 @@ export default function Settings() {
         <Button label={saved ? 'Kaydedildi' : 'Kaydet'} kind="primary" onPress={saveOffice} disabled={saved} />
       </Card>
 
-      {!BRAND.demo && (
-        <Section title="Üyelik">
+      {/* Telefon uygulamasında üyelik ve fiyat yok (Apple 3.1.1); Premium ofis yalnızca logosunu yönetir. */}
+      {!BRAND.demo && (SHOW_PAID || (cloud && owner && plan === 'premium')) && (
+        <Section title={SHOW_PAID ? 'Üyelik' : 'Ofis logosu'}>
           <Card>
+            {SHOW_PAID ? (
+              <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <Text style={[ui.bold, { fontSize: 16 }]}>{plan === 'premium' ? 'Premium' : 'Ücretsiz sürüm'}</Text>
               {plan === 'premium' ? <PremiumTag /> : null}
@@ -113,10 +117,12 @@ export default function Settings() {
                 : `${used.listings}/${FREE_LIMITS.listings} aktif portföy, ${used.clients}/${FREE_LIMITS.clients} müşteri kullanılıyor.`}
             </Text>
             <Button small label={plan === 'premium' ? 'Üyelik ayrıntıları' : "Premium'a geç"} kind={plan === 'premium' ? undefined : 'primary'} icon="star" onPress={() => router.push('/premium')} />
+              </>
+            ) : null}
             {cloud && owner && plan === 'premium' && (
               <>
-                <View style={[ui.sep, { marginVertical: 14 }]} />
-                <Text style={[ui.bold, { fontSize: 16, marginBottom: 4 }]}>Ofis logosu</Text>
+                {SHOW_PAID ? <View style={[ui.sep, { marginVertical: 14 }]} /> : null}
+                {SHOW_PAID ? <Text style={[ui.bold, { fontSize: 16, marginBottom: 4 }]}>Ofis logosu</Text> : null}
                 <Text style={[ui.meta, { marginBottom: 10 }]}>Logolu portföy sunumunun üst köşesinde görünür. PNG ya da JPG, en çok 2 MB.</Text>
                 {logoUrl ? <Image source={{ uri: logoUrl }} style={s.logo} resizeMode="contain" accessibilityLabel="Ofis logosu" /> : null}
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -130,7 +136,7 @@ export default function Settings() {
         </Section>
       )}
 
-      {cloud && me && !BRAND.demo ? <NetworkSettingsCard /> : null}
+      {cloud && me && !BRAND.demo && SHOW_NETWORK ? <NetworkSettingsCard /> : null}
 
       {cloud && me && (
         <Section title="Ofis ve ekip">
