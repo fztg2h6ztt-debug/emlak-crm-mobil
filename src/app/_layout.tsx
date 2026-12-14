@@ -54,6 +54,7 @@ export default function RootLayout() {
                 <Stack.Screen name="belge" />
                 {/* Çizimde soldan kaydırma geri gitmesin. */}
                 <Stack.Screen name="cizim" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="harita" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="ilan-formu" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="musteri-formu" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="randevu" options={{ presentation: 'modal' }} />

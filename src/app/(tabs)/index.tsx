@@ -61,6 +61,7 @@ export default function Panel() {
       {/* Üst sekmeler: alt çubuğa eklenmeyen araçlar burada. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.topTabs} style={{ marginBottom: 12 }}>
         <TopTab icon="star" label="Eşleşme" onPress={() => router.push('/eslesme')} />
+        <TopTab icon="map" label="Harita" onPress={() => router.push('/harita')} />
         <TopTab icon="doc" label="Sözleşmeler" onPress={() => router.push('/sozlesmeler')} />
         <TopTab icon="pin" label="Tapu" onPress={() => router.push('/tapu')} />
         <TopTab icon="calc" label="Hesapla" onPress={() => router.push('/hesapla')} />
