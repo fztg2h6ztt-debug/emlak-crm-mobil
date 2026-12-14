@@ -7,7 +7,7 @@ import {
   initConnection, purchaseErrorListener, purchaseUpdatedListener, requestPurchase,
 } from 'expo-iap';
 import { PREMIUM_PRODUCTS } from '../config';
-import { sb } from './supabase';
+import { supabase } from './supabase';
 import { APPLE_IAP } from './storeRules';
 
 export type Period = keyof typeof PREMIUM_PRODUCTS;
@@ -22,7 +22,8 @@ let subs: { remove: () => void }[] = [];
 async function verifyOnServer(p: Purchase): Promise<IapResult & { retry?: boolean }> {
   const jws = p.purchaseToken;
   if (!jws) return { ok: false, error: 'Satın alma bilgisi okunamadı.', retry: true };
-  const { data, error } = await sb.functions.invoke('premium-dogrula', { body: { signedTransaction: jws } });
+  if (!supabase) return { ok: false, error: 'Premium için ortak ofis hesabıyla giriş yapın.', retry: true };
+  const { data, error } = await supabase.functions.invoke('premium-dogrula', { body: { signedTransaction: jws } });
   if (error) {
     let msg = 'Satın alma doğrulanamadı. Biraz sonra "Satın alımları geri yükle" ile tekrar deneyin.';
     let status = 0;
