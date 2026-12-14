@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { shareText } from '../contact';
 import { Button, Card, Chips, Field, st as ui } from '../ui';
-import { annualFromMonthly, DEFAULTS, deedFee, loan, parseAmount, parseRate, VADELER } from '../../lib/calc';
+import { annualFromMonthly, DEFAULTS, deedFee, loan, parseAmount, parseRate, payback, VADELER, yearsText } from '../../lib/calc';
 import { convert } from '../../lib/fx';
 import { dmyToIso, hesaplaVergi, maskDmy, monthLabel, VERGI_NOTICE, VERGI_SOURCES, vergiText, YIUFE_LAST, type Acquire } from '../../lib/vergi';
 import { tl } from '../../lib/format';
@@ -13,9 +13,9 @@ import { useRates } from '../../state/fx';
 import { usePref } from '../../state/prefs';
 import { colors, fonts } from '../../theme';
 
-const TABS = ['kredi', 'tapu', 'vergi'] as const;
+const TABS = ['kredi', 'tapu', 'vergi', 'getiri'] as const;
 export type CalcTab = (typeof TABS)[number];
-const TAB_LABELS = { kredi: 'Konut kredisi', tapu: 'Tapu harcı', vergi: 'Gelir vergisi' };
+const TAB_LABELS = { kredi: 'Konut kredisi', tapu: 'Tapu harcı', vergi: 'Gelir vergisi', getiri: 'Geri dönüş' };
 const ACQ_LABELS: Record<Acquire, string> = { bedelli: 'Satın alma', bedelsiz: 'Miras veya bağış' };
 const LOAN_DEF: { rate: string; months: number; down: string } = { rate: String(DEFAULTS.loanRate).replace('.', ','), months: DEFAULTS.loanMonths, down: String(DEFAULTS.downPct) };
 const DEED_DEF = { rate: String(DEFAULTS.deedRateEach).replace('.', ','), fee: '' };
@@ -28,13 +28,16 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
   const rates = useRates();
   const startTl = p.price ? convert(Number(p.price), p.cur || 'TRY', 'TRY', rates) : undefined;
   const converted = !!p.price && (p.cur || 'TRY') !== 'TRY';
-  const [tab, setTab] = useState<CalcTab>(initialTab ?? (p.tab === 'tapu' || p.tab === 'vergi' ? p.tab : 'kredi'));
+  const [tab, setTab] = useState<CalcTab>(initialTab ?? (p.tab === 'tapu' || p.tab === 'vergi' || p.tab === 'getiri' ? p.tab : 'kredi'));
   const [price, setPrice] = useState(startTl ? grp(startTl) : '');
 
   const [lp, setLp] = usePref('calc-loan', LOAN_DEF);
   const [deedP, setDeedP] = usePref('calc-deed', DEED_DEF);
   const [taxValue, setTaxValue] = useState('');
   const [buyerAll, setBuyerAll] = useState(false);
+
+  const [rent, setRent] = useState('');
+  const [yearCost, setYearCost] = useState('');
 
   const [acq, setAcq] = useState<Acquire>('bedelli');
   const [buyDate, setBuyDate] = useState('');
@@ -57,6 +60,7 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
     expenses: parseAmount(expenses), otherIncome: parseAmount(other), buyIndex: parseRate(buyIdx), saleIndex: parseRate(saleIdx),
   };
   const v = useMemo(() => hesaplaVergi(vIn), [JSON.stringify(vIn)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pb = payback(P, parseAmount(rent), parseAmount(yearCost));
   const vTone = v.status === 'vergi' ? colors.brick : v.status === 'eksik' ? colors.ink : colors.ok;
 
   const loanText = () =>
@@ -68,6 +72,17 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
       `Aylık taksit: ${tl(Math.round(k.payment))}`,
       `Toplam geri ödeme: ${tl(Math.round(k.total))} (faiz ${tl(Math.round(k.interest))})`,
       'Tahminî hesaptır; dosya masrafı ve sigortalar dahil değildir. Kesin oran ve taksit için bankaya danışın.',
+    ].filter(Boolean).join('\n');
+  const paybackText = () =>
+    [
+      p.title ? `${p.title}` : '',
+      `Fiyat: ${tl(P)}`,
+      `Aylık kira: ${tl(parseAmount(rent))}`,
+      parseAmount(yearCost) ? `Yıllık gider: ${tl(parseAmount(yearCost))}` : '',
+      `Brüt kira getirisi: %${pct(pb.grossPct)}`,
+      parseAmount(yearCost) ? `Net kira getirisi: %${pct(pb.netPct)}` : '',
+      `Geri dönüş süresi: ${yearsText(pb.years)}`,
+      'Kira artışı hesaba katılmamıştır; karşılaştırma içindir.',
     ].filter(Boolean).join('\n');
   const deedText = () =>
     [
@@ -90,7 +105,7 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
         </View>
       ) : null}
       {tab === 'vergi' && acq === 'bedelli' ? <Field label="Satış tarihi" value={saleDate} onChangeText={(x) => setSaleDate(maskDmy(x))} placeholder="GG.AA.YYYY" keyboardType="number-pad" maxLength={10} /> : null}
-      {tab === 'vergi' && acq === 'bedelsiz' ? null : <Field label={tab === 'vergi' ? 'Satış bedeli (TL)' : 'Konut fiyatı (TL)'} value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder="Örn. 5.000.000" />}
+      {tab === 'vergi' && acq === 'bedelsiz' ? null : <Field label={tab === 'vergi' ? 'Satış bedeli (TL)' : tab === 'getiri' ? 'Satış fiyatı (TL)' : 'Konut fiyatı (TL)'} value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder="Örn. 5.000.000" />}
       {converted && startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>İlan fiyatı güncel kurla TL'ye çevrildi.</Text> : null}
       {converted && !startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>Kur alınamadı; fiyatı TL olarak yazın.</Text> : null}
 
@@ -124,6 +139,27 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
           <View style={s.actions}>
             <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(loanText())} disabled={!principal} style={{ flex: 1 }} />
             <Button label="Varsayılana dön" onPress={() => setLp(LOAN_DEF)} />
+          </View>
+        </>
+      ) : tab === 'getiri' ? (
+        <>
+          <View style={s.two}>
+            <View style={{ flex: 1 }}><Field label="Aylık kira (TL)" value={rent} onChangeText={(x) => setRent(amountInput(x))} keyboardType="number-pad" placeholder="Örn. 25.000" /></View>
+            <View style={{ flex: 1 }}><Field label="Yıllık gider (TL)" value={yearCost} onChangeText={(x) => setYearCost(amountInput(x))} keyboardType="number-pad" placeholder="İsteğe bağlı" /></View>
+          </View>
+          <Card>
+            <Text style={ui.meta}>Geri dönüş süresi</Text>
+            <Text style={s.big}>{P && parseAmount(rent) ? yearsText(pb.years) : '—'}</Text>
+            <Row k="Yıllık kira" v={tl(Math.round(pb.grossYear))} />
+            <Row k="Brüt kira getirisi" v={P && pb.grossYear ? `%${pct(pb.grossPct)}` : '—'} />
+            {parseAmount(yearCost) ? <Row k="Net yıllık kira" v={tl(Math.round(pb.netYear))} /> : null}
+            {parseAmount(yearCost) ? <Row k="Net kira getirisi" v={P && pb.netYear ? `%${pct(pb.netPct)}` : '—'} /> : null}
+          </Card>
+          <Text style={[ui.meta, { marginTop: 10 }]}>
+            Fiyat ÷ yıllık kira. Kira artışı ve enflasyon hesaba katılmaz; ilanları birbiriyle karşılaştırmak içindir. Yıllık gider: ev sahibinin ödediği emlak vergisi, DASK, bakım gibi kalemler.
+          </Text>
+          <View style={s.actions}>
+            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(paybackText())} disabled={!P || !parseAmount(rent)} style={{ flex: 1 }} />
           </View>
         </>
       ) : tab === 'tapu' ? (

@@ -106,3 +106,46 @@ export function parseRate(v: string): number {
   const n = Number((v || '').replace(',', '.').replace(/[^\d.]/g, ''));
   return Number.isFinite(n) ? n : 0;
 }
+
+export interface PaybackResult {
+  /** Yıllık brüt kira. */
+  grossYear: number;
+  /** Yıllık giderler düşülmüş kira. */
+  netYear: number;
+  /** Brüt ve net kira getirisi, yüzde. */
+  grossPct: number;
+  netPct: number;
+  /** Fiyatın kirayla kaç yılda geri döndüğü (net kira, artışsız). Kira yoksa Infinity. */
+  years: number;
+  /** Aynı hesap ay olarak. */
+  months: number;
+}
+
+/**
+ * Kira getirisi ve geri dönüş (amortisman) süresi. Kira artışı ve enflasyon hesaba katılmaz;
+ * emsal karşılaştırması için kullanılan basit, piyasada yaygın hesaptır.
+ * yearlyCost: ev sahibinin ödediği yıllık giderler (emlak vergisi, DASK, bakım, boş kalma payı).
+ */
+export function payback(price: number, monthlyRent: number, yearlyCost = 0): PaybackResult {
+  const P = Math.max(0, price || 0);
+  const grossYear = Math.max(0, monthlyRent || 0) * 12;
+  const netYear = Math.max(0, grossYear - Math.max(0, yearlyCost || 0));
+  const years = netYear > 0 && P > 0 ? P / netYear : Infinity;
+  return {
+    grossYear,
+    netYear,
+    grossPct: P ? (grossYear / P) * 100 : 0,
+    netPct: P ? (netYear / P) * 100 : 0,
+    years,
+    months: years === Infinity ? Infinity : years * 12,
+  };
+}
+
+/** "17 yıl 4 ay" gibi okunur süre. */
+export function yearsText(years: number): string {
+  if (!isFinite(years) || years <= 0) return '—';
+  const total = Math.round(years * 12);
+  const y = Math.floor(total / 12);
+  const m = total % 12;
+  return [y ? `${y} yıl` : '', m ? `${m} ay` : ''].filter(Boolean).join(' ') || '1 aydan az';
+}

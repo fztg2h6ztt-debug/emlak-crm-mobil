@@ -48,6 +48,8 @@ export function ListingTools({ l, plan }: { l: Listing; plan: Plan }) {
           {l.deal === 'Satılık' ? <Button label="Kredi hesapla" icon="calc" onPress={() => calc('kredi')} style={s.cell} /> : null}
           {l.deal === 'Satılık' ? <Button label="Tapu harcı" icon="calc" onPress={() => calc('tapu')} style={s.cell} /> : null}
           <Button label="Sözleşme hazırla" icon="doc" onPress={() => router.push({ pathname: '/sozlesmeler', params: { listingId: l.id } })} style={s.cell} />
+          <Button label="Fotoğrafa çiz" icon="edit" onPress={() => router.push({ pathname: '/cizim', params: { listingId: l.id } })} style={s.cell} />
+          {l.deal === 'Satılık' ? <Button label="Geri dönüş" icon="calc" onPress={() => router.push({ pathname: '/hesapla', params: { tab: 'getiri', price: String(l.price || ''), cur: l.currency || 'TRY', title: l.title } })} style={s.cell} /> : null}
         </View>
       </Section>
     </>
