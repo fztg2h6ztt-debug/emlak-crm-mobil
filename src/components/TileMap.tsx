@@ -13,6 +13,10 @@ export interface MapPin {
   /** Seçili iğne daha büyük ve koyu çizilir. */
   active?: boolean;
   tone?: 'brick' | 'ink' | 'muted';
+  /** Tonun yerine özel renk (ör. ağ ilanları için mavi). */
+  color?: string;
+  /** Birden çok ilanı toplayan iğnede sayı yazılır. */
+  count?: number;
 }
 
 export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initialZoom }: {
@@ -81,8 +85,9 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
         pins.map((p) => {
           const at = toScreen(p.pos, center, zoom, size.w, size.h);
           if (at.x < -20 || at.y < -20 || at.x > size.w + 20 || at.y > size.h + 20) return null;
-          const bg = p.tone === 'muted' ? colors.muted : p.tone === 'ink' || p.active ? colors.ink : colors.brick;
-          const d = p.active ? 22 : 16;
+          const bg = p.color ?? (p.tone === 'muted' ? colors.muted : p.tone === 'ink' || p.active ? colors.ink : colors.brick);
+          const many = (p.count ?? 1) > 1;
+          const d = many ? (p.active ? 30 : 26) : p.active ? 22 : 16;
           return (
             <Pressable
               key={p.id}
@@ -91,8 +96,10 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
               accessibilityRole={onPinPress ? 'button' : undefined}
               accessibilityLabel={p.label}
               hitSlop={10}
-              style={[s.pin, { left: at.x - d / 2, top: at.y - d / 2, width: d, height: d, borderRadius: d / 2, backgroundColor: bg }]}
-            />
+              style={[s.pin, { left: at.x - d / 2, top: at.y - d / 2, width: d, height: d, borderRadius: d / 2, backgroundColor: bg }, many && s.pinMany, p.active && many && s.pinActive]}
+            >
+              {many ? <Text style={s.pinText}>{(p.count ?? 0) > 99 ? '99+' : p.count}</Text> : null}
+            </Pressable>
           );
         })}
       <View style={s.zoom}>
@@ -111,6 +118,9 @@ const s = StyleSheet.create({
   box: { overflow: 'hidden', borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: '#E8E4DC' },
   tile: { position: 'absolute', width: 256, height: 256 },
   pin: { position: 'absolute', borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  pinMany: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  pinActive: { borderColor: colors.ink },
+  pinText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   zoom: { position: 'absolute', right: 10, top: 10, backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.line },
   zBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   zText: { fontSize: 22, color: colors.ink, fontWeight: '600' },

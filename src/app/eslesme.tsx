@@ -50,7 +50,7 @@ export default function Matching() {
   const noSeekers = res.seekers === 0;
 
   return (
-    <Screen title="Eşleşme" subtitle="Talepleri portföyünüzle karşılaştırır: bütçe, tip, oda ve ilçe. %50 ve üzeri gösterilir." back>
+    <Screen title="Eşleşme" subtitle="Talepleri portföyünüzle karşılaştırır: bütçe, tip, oda ve ilçe. %50 ve üzeri gösterilir." back right={<Button small label="Harita" icon="map" onPress={() => router.push("/harita?f=eslesen")} />}>
       <View style={s.engine}>
         <View style={s.engineIcon}>
           <Icon name="star" size={22} color="#fff" />
