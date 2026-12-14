@@ -63,3 +63,72 @@ export function topMatches(clients: Client[], listings: Listing[], n = 5): Match
     .sort((a, b) => b.score - a.score)
     .slice(0, n);
 }
+
+/** Eşleşmenin kalıcı anahtarı (favori ve "yeni" işareti için). */
+export const matchKey = (m: { client: Client; listing: Listing }) => `${m.client.id}:${m.listing.id}`;
+
+/** Eşleşmenin neden tuttuğunu ya da nerede kaçtığını kısa cümlelerle söyler; danışman müşteriye anlatırken kullanır. */
+export function matchReasons(c: Client, l: Listing): string[] {
+  const out: string[] = [];
+  const sameCur = (c.currency || 'TRY') === (l.currency || 'TRY');
+  if (c.budMin || c.budMax) {
+    const mn = c.budMin ?? 0;
+    const mx = c.budMax || Infinity;
+    if (!sameCur) out.push('Bütçe başka para biriminde');
+    else if (l.price >= mn && l.price <= mx) out.push('Bütçeye uygun');
+    else if (l.price > mx) out.push(`Bütçeyi %${Math.round(((l.price - mx) / mx) * 100)} aşıyor`);
+    else if (mn) out.push(`Bütçenin %${Math.round(((mn - l.price) / mn) * 100)} altında`);
+  }
+  if (c.type) out.push(c.type === l.type ? `${l.type}` : `${l.type} (istenen ${c.type})`);
+  if (c.rooms) out.push(c.rooms === l.rooms ? `${l.rooms}` : `${l.rooms || 'Oda yok'} (istenen ${c.rooms})`);
+  if (c.district) out.push(c.district === l.district ? `${l.district}` : `${l.district || 'İlçe yok'} (istenen ${c.district})`);
+  return out;
+}
+
+export interface EngineRun {
+  /** Çalışma zamanı, ISO. */
+  at: string;
+  /** Bu çalışmada bulunan eşleşme anahtarları. */
+  keys: string[];
+}
+
+export interface EngineResult {
+  matches: Match[];
+  /** Önceki çalışmada olmayan eşleşmeler. */
+  fresh: Set<string>;
+  /** Talebi olan (alıcı, kiracı) müşteri sayısı. */
+  seekers: number;
+  /** Hiç uygun ilanı olmayan talepler. */
+  unmatched: Client[];
+  /** Eşleşmeye girebilecek (aktif ya da opsiyonlu) ilan sayısı. */
+  open: number;
+}
+
+/** Bütün talepleri bütün portföyle karşılaştırır; en yüksek puan önce. prev verilirse yeni eşleşmeler işaretlenir. */
+export function runEngine(clients: Client[], listings: Listing[], prev?: EngineRun | null): EngineResult {
+  const seekers = clients.filter((c) => c.kind === 'Alıcı' || c.kind === 'Kiracı');
+  const all: Match[] = [];
+  const unmatched: Client[] = [];
+  for (const c of seekers) {
+    const ms = matchesForClient(c, listings);
+    if (!ms.length) unmatched.push(c);
+    all.push(...ms);
+  }
+  all.sort((a, b) => b.score - a.score || a.client.name.localeCompare(b.client.name, 'tr'));
+  const before = new Set(prev?.keys ?? []);
+  const fresh = new Set(prev ? all.map(matchKey).filter((k) => !before.has(k)) : []);
+  const open = listings.filter((l) => l.status === 'Aktif' || l.status === 'Opsiyonlu').length;
+  return { matches: all, fresh, seekers: seekers.length, unmatched, open };
+}
+
+/** Favoriye alınmış eşleşmeler; artık tutmayan (ilan satıldı, müşteri silindi) anahtarlar düşer. */
+export function favoriteMatches(favs: string[], clients: Client[], listings: Listing[]): Match[] {
+  const out: Match[] = [];
+  for (const k of favs) {
+    const [cid, lid] = k.split(':');
+    const c = clients.find((x) => x.id === cid);
+    const l = listings.find((x) => x.id === lid);
+    if (c && l) out.push({ client: c, listing: l, score: matchScore(c, l) });
+  }
+  return out;
+}
