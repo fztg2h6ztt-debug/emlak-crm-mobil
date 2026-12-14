@@ -108,7 +108,7 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [attached, setAttached] = useState(false);
-  const host = useRef<View>(null);
+  const host = useRef<any>(null);
   const svgRef = useRef<Svg>(null);
 
   const view = fit(nat.w, nat.h, box.w, box.h);
