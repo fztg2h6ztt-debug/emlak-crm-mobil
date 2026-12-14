@@ -13,5 +13,18 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || FALLBACK_KEY
 // Firmaya özel deneme sürümü ortak veritabanına hiç bağlanmaz.
 export const CLOUD = !BRAND.demo && !!(SUPABASE_URL && SUPABASE_KEY);
 
+/** Web sürümünün adresi (şifre yenileme bağlantısı buraya döner). */
+export const WEB_APP_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/';
+
+/** KVKK aydınlatma metni. Kayıt olurken okunduğu işaretlenir. */
+export const KVKK_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/kvkk.html';
+
+/**
+ * WhatsApp'tan hoş geldin mesajı. Meta hesabı, numara ve onaylı şablon hazır olunca true yapılır;
+ * o zaman kayıt formunda isteğe bağlı cep telefonu alanı çıkar ve ilk girişte mesaj gönderilir.
+ * Sunucu tarafı ayrıca supabase/functions/hosgeldin-whatsapp içindeki anahtarlarla açılır.
+ */
+export const WHATSAPP_WELCOME = false;
+
 /** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
 export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';
