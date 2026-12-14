@@ -8,6 +8,7 @@ import { budget, curSymbol, today, uid } from '../lib/format';
 import { withUsed } from '../lib/office';
 import { PremiumLock } from '../components/Premium';
 import { FREE_LIMITS, canAdd, usage } from '../lib/plan';
+import { SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -31,7 +32,7 @@ export default function ClientForm() {
   const full = !existing && !canAdd('client', plan, usage(state.listings, state.clients));
   const save = () => {
     if (!f.name.trim()) return setError('Ad soyad gerekli.');
-    if (full) return setError(`Ücretsiz sürümde en çok ${FREE_LIMITS.clients} müşteri kaydedilebilir. Sınırsız kayıt için Premium'a geçin.`);
+    if (full) return setError(SHOW_PAID ? `Ücretsiz sürümde en çok ${FREE_LIMITS.clients} müşteri kaydedilebilir. Sınırsız kayıt için Premium'a geçin.` : `En çok ${FREE_LIMITS.clients} müşteri kaydedilebilir.`);
     if (f.budMin && f.budMax && f.budMin > f.budMax) return setError('En az bütçe, en çok bütçeden büyük olamaz.');
     dispatch({ type: 'saveClient', client: { ...f, name: f.name.trim() } });
     router.back();
@@ -55,7 +56,7 @@ export default function ClientForm() {
     >
       {full ? (
         <View style={{ marginBottom: 14 }}>
-          <PremiumLock title={`${FREE_LIMITS.clients} müşteri sınırına ulaştınız`} text="Sınırsız müşteri kaydı için Premium'a geçin." />
+          <PremiumLock title={`${FREE_LIMITS.clients} müşteri sınırına ulaştınız`} text="Sınırsız müşteri kaydı için Premium'a geçin." nativeText="Yeni müşteri için eski kayıtlardan birini silebilirsiniz." />
         </View>
       ) : null}
       <Field label="Ad soyad" value={f.name} onChangeText={(v) => set('name', v)} autoCapitalize="words" />

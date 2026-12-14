@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,12 +7,18 @@ import { Button, Card, Chips, Screen, Section, st as ui } from '../components/ui
 import { fdate } from '../lib/format';
 import { FEATURES, FREE_LIMITS, PRICES, usage } from '../lib/plan';
 import { startPurchase } from '../lib/purchase';
+import { SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
 const nf = new Intl.NumberFormat('tr-TR');
 
-export default function PremiumScreen() {
+// Telefon uygulamasında üyelik ve fiyat ekranı yok (Apple 3.1.1); bağlantıyla gelinirse Panel'e döner.
+export default function PremiumRoute() {
+  return SHOW_PAID ? <PremiumScreen /> : <Redirect href="/" />;
+}
+
+function PremiumScreen() {
   const { plan, me, cloud, state } = useStore();
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('yearly');
   const [msg, setMsg] = useState('');

@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../Icon';
 import { Button, Card, Field, Section, st as ui } from '../ui';
 import { EMPTY_SETTINGS, TEMPLATES, type DocSettings } from '../../lib/contracts';
+import { SHOW_PAID } from '../../lib/storeRules';
 import { usePref } from '../../state/prefs';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
@@ -38,7 +39,7 @@ export function ContractsPanel() {
           </Card>
         ))}
         <Text style={[ui.meta, { marginTop: 4 }]}>
-          {plan === 'premium' && logoUrl ? 'Belgelerin üstüne ofis logonuz basılır.' : plan === 'premium' ? 'Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.' : 'Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.'}
+          {plan === 'premium' && logoUrl ? 'Belgelerin üstüne ofis logonuz basılır.' : plan === 'premium' ? (SHOW_PAID ? 'Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.' : 'Ayarlar > Ofis logosu bölümünden logo eklerseniz belgelerin üstüne basılır.') : SHOW_PAID ? 'Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.' : 'Belgelerin üstünde ofis adınız yazar.'}
         </Text>
 
         <Section title="Belge bilgileri" right={edit ? undefined : <Button small label="Düzenle" icon="edit" onPress={() => setEdit(true)} />}>

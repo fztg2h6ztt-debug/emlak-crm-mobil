@@ -6,7 +6,7 @@ import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grot
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -14,6 +14,9 @@ import { Button, st as ui } from '../components/ui';
 import { homeScreenTopGap } from '../lib/homeScreen';
 import { AuthScreen } from '../screens/AuthScreen';
 import { OfficeSetup } from '../screens/OfficeSetup';
+import { ResetPasswordScreen } from '../screens/ResetPassword';
+import { useWelcomeMessage } from '../lib/welcome';
+import { recovery, useRecovery } from '../state/recovery';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
 
@@ -68,6 +71,14 @@ export default function RootLayout() {
  */
 function WhenReady({ children }: { children: ReactNode }) {
   const { status, syncError, reconnect, signOut } = useStore();
+  const { pending } = useRecovery();
+  useWelcomeMessage(status === 'ready' && !pending);
+  // Bağlantı geçersiz çıktıysa (oturum açılamadı) giriş ekranına dönülür.
+  useEffect(() => {
+    if (pending && status === 'signedOut') recovery.done();
+  }, [pending, status]);
+  // Şifre yenileme bağlantısıyla gelindiyse önce yeni şifre istenir.
+  if (pending && status !== 'signedOut') return <ResetPasswordScreen />;
   if (status === 'ready') return <>{children}</>;
   if (status === 'signedOut') return <AuthScreen />;
   if (status === 'noOffice') return <OfficeSetup />;

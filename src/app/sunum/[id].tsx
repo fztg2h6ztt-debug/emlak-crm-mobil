@@ -10,6 +10,7 @@ import { canShareFile, downloadFile, isIOS, presentationPdf } from '../../compon
 import { Button, Empty, Screen, st as ui } from '../../components/ui';
 import { presentationData, presentationHtml, presentationParts } from '../../lib/presentation';
 import { listingShareText } from '../../lib/share';
+import { SHOW_PAID } from '../../lib/storeRules';
 import { useStore } from '../../state/Store';
 
 const close = (id?: string) => (router.canGoBack() ? router.back() : router.replace(id ? `/portfoy/${id}` : '/'));
@@ -67,7 +68,7 @@ export default function Presentation() {
   }, [web, ok, l, state.office, logoUrl]);
 
   if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
-  if (!ok) return <Screen title="Logolu sunum" back><Empty text="Logolu sunum Premium'da." /></Screen>;
+  if (!ok) return <Screen title="Logolu sunum" back><Empty text={SHOW_PAID ? "Logolu sunum Premium'da." : 'Logolu sunum bu ofiste açık değil.'} /></Screen>;
 
   const shareFile = async (f: File) => {
     try {
