@@ -51,6 +51,7 @@
         }
       ],
       "expo-font",
+      "expo-iap",
       [
         "expo-image-picker",
         {

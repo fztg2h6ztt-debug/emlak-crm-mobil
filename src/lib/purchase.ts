@@ -1,12 +1,33 @@
-// Premium satın alma. iOS'ta uygulama içi abonelik Apple'ın sistemiyle alınmak zorunda; App Store Connect'te
-// abonelik ürünü ve ödeme altyapısı (ör. RevenueCat) kurulunca burası gerçek satın almayı başlatacak.
-// Şimdilik hiçbir ödeme alınmaz ve hiçbir yere bağlanılmaz.
-export const PAYMENTS_LIVE = false;
+// Premium satın alma. iPhone'da Apple aboneliği (lib/iap); web'de ödeme henüz açık değil.
+import { useEffect } from 'react';
+import { APPLE_IAP } from './storeRules';
+import type { Period } from './iap';
 
-export async function startPurchase(period: 'monthly' | 'yearly'): Promise<{ ok: boolean; message: string }> {
-  void period;
-  return {
-    ok: false,
-    message: 'Ödeme henüz açık değil. Uygulama App Store\'a çıkınca Premium buradan, Apple hesabınızla alınabilecek.',
-  };
+export const PAYMENTS_LIVE = APPLE_IAP;
+
+export async function startPurchase(period: Period, userId?: string): Promise<{ ok: boolean; message: string }> {
+  if (APPLE_IAP && userId) {
+    const { buyPremium } = await import('./iap');
+    const r = await buyPremium(period, userId);
+    return r.ok ? { ok: true, message: 'Ofisiniz Premium oldu.' } : { ok: false, message: r.error };
+  }
+  return { ok: false, message: 'Web\'de ödeme henüz açık değil. Premium\'u iPhone uygulamasından, Apple hesabınızla alabilirsiniz.' };
+}
+
+export async function restorePurchases(): Promise<{ ok: boolean; message: string }> {
+  if (!APPLE_IAP) return { ok: false, message: '' };
+  const { syncActive } = await import('./iap');
+  const r = await syncActive();
+  if (!r) return { ok: false, message: 'Bu Apple hesabında geçerli bir Premium aboneliği bulunamadı.' };
+  return r.ok ? { ok: true, message: 'Premium aboneliğiniz geri yüklendi.' } : { ok: false, message: r.error };
+}
+
+/** iPhone: ofis sahibi girince abonelik dinlenir ve geçerli abonelik sunucuya iletilir (yenilemeler dahil); çıkınca kapanır. */
+export function usePremiumSync(owner: boolean) {
+  useEffect(() => {
+    if (!APPLE_IAP) return;
+    let off = false;
+    import('./iap').then((m) => (owner && !off ? m.startIap() : m.stopIap())).catch(() => {});
+    return () => { off = true; };
+  }, [owner]);
 }

@@ -1,13 +1,15 @@
 import { Redirect } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, Chips, Screen, Section, st as ui } from '../components/ui';
 import { fdate } from '../lib/format';
 import { FEATURES, FREE_LIMITS, PRICES, usage } from '../lib/plan';
-import { startPurchase } from '../lib/purchase';
-import { SHOW_PAID } from '../lib/storeRules';
+import { PRIVACY_URL, TERMS_URL } from '../config';
+import type { Period } from '../lib/iap';
+import { restorePurchases, startPurchase } from '../lib/purchase';
+import { APPLE_IAP, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 
@@ -22,15 +24,32 @@ function PremiumScreen() {
   const { plan, me, cloud, state } = useStore();
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('yearly');
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  // iPhone'da fiyat App Store'dan gelir (vergiler dahil, Apple'ın gösterdiği haliyle).
+  const [store, setStore] = useState<Partial<Record<Period, { displayPrice?: string }>> | null>(APPLE_IAP ? null : {});
+  useEffect(() => {
+    if (!APPLE_IAP) return;
+    let live = true;
+    import('../lib/iap').then((m) => m.getPremiumProducts()).then((p) => { if (live) setStore(p); }).catch(() => { if (live) setStore({}); });
+    return () => { live = false; };
+  }, []);
+  const features = FEATURES.filter((f) => SHOW_NETWORK || f.key !== 'network');
+  const storePrice = store?.[period]?.displayPrice;
+  const canBuy = !APPLE_IAP || !!store?.[period];
   const u = usage(state.listings, state.clients);
   const owner = !cloud || me?.role === 'owner';
   const premium = plan === 'premium';
   const perMonth = period === 'yearly' ? Math.round(PRICES.yearly / 12) : PRICES.monthly;
 
   const buy = async () => {
-    setMsg('');
-    const r = await startPurchase(period);
-    setMsg(r.message);
+    setMsg(''); setBusy(true);
+    const r = await startPurchase(period, me?.userId);
+    setBusy(false); setMsg(r.message);
+  };
+  const restore = async () => {
+    setMsg(''); setBusy(true);
+    const r = await restorePurchases();
+    setBusy(false); setMsg(r.message);
   };
 
   return (
@@ -46,7 +65,7 @@ function PremiumScreen() {
 
       <Section title="Premium'da neler var">
         <Card style={{ gap: 14 }}>
-          {FEATURES.map((f) => (
+          {features.map((f) => (
             <View key={f.key} style={s.feat}>
               <View style={s.tick}>
                 <Icon name={premium ? 'check' : 'star'} size={14} color="#fff" strokeWidth={2.6} />
@@ -70,20 +89,44 @@ function PremiumScreen() {
               onChange={(v) => setPeriod(v || 'yearly')}
             />
             <Text style={s.price}>
-              {nf.format(period === 'yearly' ? PRICES.yearly : PRICES.monthly)} TL
+              {storePrice ?? `${nf.format(period === 'yearly' ? PRICES.yearly : PRICES.monthly)} TL`}
               <Text style={s.per}>{period === 'yearly' ? ' /yıl' : ' /ay'}</Text>
             </Text>
-            <Text style={ui.meta}>{period === 'yearly' ? `Aylık ${nf.format(perMonth)} TL'ye gelir. ` : ''}Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.</Text>
+            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? `Aylık ${nf.format(perMonth)} TL'ye gelir. ` : ''}Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.</Text>
             {owner ? (
-              <Button label="Premium'a geç" kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} />
+              <Button label={busy ? 'Bekleyin…' : "Premium'a geç"} kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} disabled={busy || !canBuy} />
             ) : (
               <Text style={[ui.bold, { marginTop: 14 }]}>Premium'a ofis sahibi geçebilir.</Text>
             )}
+            {APPLE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>Abonelik şu an App Store'dan alınamıyor. Biraz sonra tekrar deneyin.</Text> : null}
             {msg ? <Text style={[ui.body16, { marginTop: 10, color: colors.warn }]}>{msg}</Text> : null}
+            {APPLE_IAP ? <AppleTerms period={period} onRestore={owner ? restore : undefined} busy={busy} /> : null}
           </Card>
         </Section>
       )}
+      {APPLE_IAP && premium && owner ? (
+        <Card>
+          <Text style={ui.meta}>Aboneliğinizi iPhone'da Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.</Text>
+          <Button small label="Aboneliği yönet" style={{ marginTop: 10 }} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
+        </Card>
+      ) : null}
     </Screen>
+  );
+}
+
+/** Apple'ın abonelik ekranında istediği bilgiler: süre, otomatik yenileme, iptal, koşullar ve gizlilik bağlantıları. */
+function AppleTerms({ period, onRestore, busy }: { period: Period; onRestore?: () => void; busy: boolean }) {
+  return (
+    <View style={{ marginTop: 14, gap: 8 }}>
+      <Text style={[ui.meta, { lineHeight: 19 }]}>
+        Emlak CRM Premium, {period === 'yearly' ? '1 yıllık' : '1 aylık'} otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">Kullanım Koşulları</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">Gizlilik Politikası</Text>
+      </View>
+      {onRestore ? <Button small label="Satın alımları geri yükle" onPress={onRestore} disabled={busy} /> : null}
+    </View>
   );
 }
 
@@ -108,4 +151,5 @@ const s = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.brick, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   price: { fontFamily: fonts.heavy, fontSize: 32, letterSpacing: -0.6, color: colors.ink, marginTop: 12 },
   per: { fontFamily: fonts.medium, fontSize: 16 },
+  link: { fontFamily: fonts.bold, fontSize: 14, color: colors.brick, textDecorationLine: 'underline' },
 });

@@ -16,6 +16,7 @@ import { AuthScreen } from '../screens/AuthScreen';
 import { OfficeSetup } from '../screens/OfficeSetup';
 import { ResetPasswordScreen } from '../screens/ResetPassword';
 import { useWelcomeMessage } from '../lib/welcome';
+import { usePremiumSync } from '../lib/purchase';
 import { recovery, useRecovery } from '../state/recovery';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
@@ -70,9 +71,10 @@ export default function RootLayout() {
  * Ortak veritabanında önce giriş, sonra ofis seçimi istenir.
  */
 function WhenReady({ children }: { children: ReactNode }) {
-  const { status, syncError, reconnect, signOut } = useStore();
+  const { status, syncError, reconnect, signOut, me } = useStore();
   const { pending } = useRecovery();
   useWelcomeMessage(status === 'ready' && !pending);
+  usePremiumSync(status === 'ready' && me?.role === 'owner');
   // Bağlantı geçersiz çıktıysa (oturum açılamadı) giriş ekranına dönülür.
   useEffect(() => {
     if (pending && status === 'signedOut') recovery.done();

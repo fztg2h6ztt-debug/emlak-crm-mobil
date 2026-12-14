@@ -28,3 +28,10 @@ export const WHATSAPP_WELCOME = false;
 
 /** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
 export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';
+
+/** iPhone'da Premium, Apple uygulama içi aboneliğiyle satılır (Apple 3.1.1). Web'de ödeme ayrı ve henüz kapalı. */
+export const IOS_PREMIUM = true;
+/** App Store Connect'teki abonelik ürünleri (grup: Emlak CRM Premium). Sunucudaki APPLE_PRODUCT_IDS ile aynı olmalı. */
+export const PREMIUM_PRODUCTS = { monthly: 'emlakcrm_premium_aylik', yearly: 'emlakcrm_premium_yillik' } as const;
+/** Abonelik koşulları: Apple'ın standart kullanım sözleşmesi (EULA). */
+export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
