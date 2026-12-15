@@ -54,4 +54,4 @@ export function installUrl(storeUrl: string = APP_STORE_URL): string {
  * Ofis ağındaki şikayetlerin gideceği e-posta (Apple 1.2: şikayetlere 24 saat içinde dönülmeli).
  * Boşken iPhone'da ofis ağı gizli kalır; adres yazılınca iPhone'da da açılır.
  */
-export const REPORT_EMAIL = '';
+export const REPORT_EMAIL = 'gunaydinsalih@gmail.com';
