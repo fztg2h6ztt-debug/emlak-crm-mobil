@@ -10,6 +10,7 @@ import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { PremiumLock } from './Premium';
 import { Button, Card, Field, Section, confirmDelete, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 export function NetworkSettingsCard() {
   const { me, plan, state, dispatch } = useStore();
@@ -40,8 +41,8 @@ export function NetworkSettingsCard() {
   if (!me) return null;
   if (!canUse('network', plan))
     return (
-      <Section title="Ofisler arası paylaşım">
-        <PremiumLock compact title="Ofisler arası portföy ağı" text="Onay veren ofislerle seçtiğiniz ilanları paylaşın, ortak satış yapın." />
+      <Section title={tx('Ofisler arası paylaşım')}>
+        <PremiumLock compact title={tx('Ofisler arası portföy ağı')} text={tx('Onay veren ofislerle seçtiğiniz ilanları paylaşın, ortak satış yapın.')} />
       </Section>
     );
 
@@ -53,7 +54,7 @@ export function NetworkSettingsCard() {
       setOptin(on);
       setSavedTel(phone.trim());
       if (!on) for (const l of state.listings) if (l.network) dispatch({ type: 'setNetwork', listingId: l.id, on: false });
-      setMsg(on ? 'Onay verildi. İlan sayfasından "Ofis ağında paylaş" ile ilan ekleyebilirsiniz.' : 'Paylaşım kapatıldı; ilanlarınız ağdan çıkarıldı.');
+      setMsg(on ? tx('Onay verildi. İlan sayfasından "Ofis ağında paylaş" ile ilan ekleyebilirsiniz.') : tx('Paylaşım kapatıldı; ilanlarınız ağdan çıkarıldı.'));
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -62,36 +63,36 @@ export function NetworkSettingsCard() {
   };
   const toggle = (on: boolean) => {
     if (on) return void apply(true);
-    confirmDelete('Ofisler arası paylaşım kapanacak ve ağda paylaştığınız bütün ilanlar ağdan çıkarılacak.', () => void apply(false), 'Kapat');
+    confirmDelete(tx('Ofisler arası paylaşım kapanacak ve ağda paylaştığınız bütün ilanlar ağdan çıkarılacak.'), () => void apply(false), 'Kapat');
   };
 
   return (
-    <Section title="Ofisler arası paylaşım">
+    <Section title={tx('Ofisler arası paylaşım')}>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={[ui.bold, { fontSize: 15 }]}>Ofisler arası portföy paylaşımını kabul ediyorum</Text>
+            <Text style={[ui.bold, { fontSize: 15 }]}>{tx('Ofisler arası portföy paylaşımını kabul ediyorum')}</Text>
             <Text style={ui.meta}>
-              Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez. Uygunsuz, yanıltıcı ya da yasa dışı ilan paylaşmamayı kabul edersiniz; şikayet edilen içerik kaldırılır ve kuralı çiğneyen ofis ağdan çıkarılır.
+              {tx('Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez. Uygunsuz, yanıltıcı ya da yasa dışı ilan paylaşmamayı kabul edersiniz; şikayet edilen içerik kaldırılır ve kuralı çiğneyen ofis ağdan çıkarılır.')}
             </Text>
           </View>
-          <Switch value={!!optin} disabled={!owner || busy || optin === null} onValueChange={toggle} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel="Ofisler arası paylaşım" />
+          <Switch value={!!optin} disabled={!owner || busy || optin === null} onValueChange={toggle} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel={tx('Ofisler arası paylaşım')} />
         </View>
         {owner ? (
           <>
             <View style={[ui.sep, { marginVertical: 12 }]} />
             <Field
-              label="Diğer ofislerin size ulaşacağı numara"
+              label={tx('Diğer ofislerin size ulaşacağı numara')}
               value={tel}
               onChangeText={setTel}
               keyboardType="phone-pad"
               maxLength={40}
-              placeholder={state.office.tel ? `Boş bırakılırsa ofis telefonu: ${state.office.tel}` : 'Örn. 0532 000 00 00'}
+              placeholder={state.office.tel ? tx('Boş bırakılırsa ofis telefonu: {0}', { 0: state.office.tel }) : tx('Örn. 0532 000 00 00')}
             />
-            {optin && tel.trim() !== savedTel ? <Button small label="Numarayı kaydet" disabled={busy} onPress={() => void apply(true)} /> : null}
+            {optin && tel.trim() !== savedTel ? <Button small label={tx('Numarayı kaydet')} disabled={busy} onPress={() => void apply(true)} /> : null}
           </>
         ) : (
-          <Text style={[ui.meta, { marginTop: 8 }]}>Bu ayarı ofis sahibi değiştirir.</Text>
+          <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Bu ayarı ofis sahibi değiştirir.')}</Text>
         )}
         {msg ? <Text style={[ui.meta, { marginTop: 8, color: colors.ink }]}>{msg}</Text> : null}
       </Card>

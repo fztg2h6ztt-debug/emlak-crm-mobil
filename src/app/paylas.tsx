@@ -10,6 +10,7 @@ import { shareText, whatsapp } from '../components/contact';
 import { Button, Card, Screen, st as ui } from '../components/ui';
 import { APP_STORE_URL, installUrl } from '../config';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 export default function Paylas() {
   const { width } = useWindowDimensions();
@@ -21,29 +22,29 @@ export default function Paylas() {
     ? `${BRAND.appName} uygulamasını App Store'dan indirebilirsin: ${url}`
     : `${BRAND.appName} uygulamasını buradan açabilirsin: ${url}\niPhone'da Safari'de açıp Paylaş > Ana Ekrana Ekle ile uygulama gibi kullanabilirsin.`;
   return (
-    <Screen title="Uygulamayı paylaş" back>
+    <Screen title={tx('Uygulamayı paylaş')} back>
       <Text style={[ui.body16, { marginBottom: 14 }]}>
-        Karşınızdaki kişi telefonunun kamerasını bu kare koda tutsun; açılan bağlantıdan {store ? 'uygulamayı indirir' : `${BRAND.appName}'i açar`}.
+        {tx('Karşınızdaki kişi telefonunun kamerasını bu kare koda tutsun; açılan bağlantıdan')} {store ? tx('uygulamayı indirir') : tx('{0}\'i açar', { 0: BRAND.appName })}.
       </Text>
       <Card style={s.card}>
         <View style={s.qr}>
-          <QrCode value={url} size={size} label={`${BRAND.appName} yükleme kare kodu`} />
+          <QrCode value={url} size={size} label={tx('{0} yükleme kare kodu', { 0: BRAND.appName })} />
         </View>
         <Text style={s.url} selectable numberOfLines={2}>{url.replace(/^https:\/\//, '')}</Text>
       </Card>
 
       {store ? null : (
         <Card style={{ marginTop: 14 }}>
-          <Text style={[ui.bold, { fontSize: 16, marginBottom: 6 }]}>Telefona uygulama gibi eklemek için</Text>
-          <Text style={ui.body16}>iPhone: Safari'de açılan sayfada Paylaş düğmesi, sonra "Ana Ekrana Ekle".</Text>
-          <Text style={[ui.body16, { marginTop: 6 }]}>Android: Chrome menüsünden "Ana ekrana ekle" ya da "Uygulamayı yükle".</Text>
-          <Text style={[ui.meta, { marginTop: 8 }]}>Uygulama App Store'a çıkınca bu kare kod mağaza sayfasını açacak.</Text>
+          <Text style={[ui.bold, { fontSize: 16, marginBottom: 6 }]}>{tx('Telefona uygulama gibi eklemek için')}</Text>
+          <Text style={ui.body16}>{tx('iPhone: Safari\'de açılan sayfada Paylaş düğmesi, sonra "Ana Ekrana Ekle".')}</Text>
+          <Text style={[ui.body16, { marginTop: 6 }]}>{tx('Android: Chrome menüsünden "Ana ekrana ekle" ya da "Uygulamayı yükle".')}</Text>
+          <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Uygulama App Store\'a çıkınca bu kare kod mağaza sayfasını açacak.')}</Text>
         </Card>
       )}
 
       <View style={s.row}>
-        <Button label="WhatsApp'ta gönder" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', message)} />
-        <Button label={copied ? 'Kopyalandı' : 'Paylaş'} icon="share" style={{ flex: 1 }} onPress={() => share(message, setCopied)} />
+        <Button label={tx('WhatsApp\'ta gönder')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', message)} />
+        <Button label={copied ? tx('Kopyalandı') : tx('Paylaş')} icon="share" style={{ flex: 1 }} onPress={() => share(message, setCopied)} />
       </View>
     </Screen>
   );

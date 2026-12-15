@@ -16,6 +16,7 @@ import { listingPhotos } from '../lib/rows';
 import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
 import { Chips, IconButton, Pill, ScoreBar, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
   const pics = listingPhotos(l);
@@ -25,7 +26,7 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
     <Pressable onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.card, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, ${money(l.price, l.currency)}`}>
       <View>
         {pics.length ? (
-          <Pressable onPress={() => setViewing(0)} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğrafı büyüt`}>
+          <Pressable onPress={() => setViewing(0)} accessibilityRole="button" accessibilityLabel={tx('{0}, fotoğrafı büyüt', { 0: l.title })}>
             <ListingPhoto listing={l} height={170} />
           </Pressable>
         ) : (
@@ -33,23 +34,23 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
         )}
         {pics.length > 1 ? (
           <View style={s.count} pointerEvents="none">
-            <Text style={s.countText}>{pics.length} fotoğraf</Text>
+            <Text style={s.countText}>{pics.length} {tx('fotoğraf')}</Text>
           </View>
         ) : null}
         <View style={[s.tag, l.deal === 'Kiralık' && { backgroundColor: colors.brick }]}>
-          <Text style={s.tagText}>{l.deal}</Text>
+          <Text style={s.tagText}>{tx(l.deal)}</Text>
         </View>
         <Pill label={l.status} style={s.status} />
         {deal ? (
           <View style={s.deal}>
-            <Text style={s.dealText}>Fırsat · {deal}</Text>
+            <Text style={s.dealText}>{tx('Fırsat ·')} {deal}</Text>
           </View>
         ) : null}
       </View>
       <View style={{ padding: 14, gap: 3 }}>
         <Text style={s.price}>
           {money(l.price, l.currency)}
-          {l.deal === 'Kiralık' ? <Text style={s.perMonth}> /ay</Text> : null}
+          {l.deal === 'Kiralık' ? <Text style={s.perMonth}> {tx('/ay')}</Text> : null}
         </Text>
         <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 13 }} />
         <Text style={s.title} numberOfLines={2}>{l.title}</Text>
@@ -70,7 +71,7 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
       <Text style={s.time} numberOfLines={1}>{a.time}</Text>
       <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/randevu', params: { id: a.id } })} accessibilityRole="button">
         <Text style={[ui.bold, { fontSize: 16 }, a.done && { textDecorationLine: 'line-through' }]}>
-          {a.kind}
+          {tx(a.kind)}
           {c ? <Text style={{ fontFamily: fonts.regular }}> · {c.name}</Text> : null}
         </Text>
         {(l || a.note || showDate) ? (
@@ -80,12 +81,12 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
       {a.kind === 'Yer gösterme' && l ? (
         <IconButton
           name="doc"
-          label="Yer gösterme belgesi"
+          label={tx('Yer gösterme belgesi')}
           color={a.done ? colors.ink : colors.muted}
           onPress={() => router.push({ pathname: '/belge', params: { kind: 'gosterme', listingId: l.id, clientId: a.clientId, day: a.date, time: a.time } })}
         />
       ) : null}
-      <IconButton name="check" label={a.done ? 'Geri al' : 'Tamamlandı'} color={a.done ? colors.ok : colors.muted} onPress={() => dispatch({ type: 'toggleAppt', id: a.id })} />
+      <IconButton name="check" label={a.done ? tx('Geri al') : tx('Tamamlandı')} color={a.done ? colors.ok : colors.muted} onPress={() => dispatch({ type: 'toggleAppt', id: a.id })} />
     </View>
   );
 }
@@ -113,13 +114,13 @@ export function TaskRow({ t }: { t: Task }) {
           {who ? <Text style={[ui.meta, t.to === me?.userId && { color: colors.brick }]}>{who}</Text> : null}
         </View>
       </Pressable>
-      <Text style={[s.due, late && { color: colors.brick, fontFamily: fonts.bold }]}>{t.due === today() ? 'Bugün' : fdate(t.due)}</Text>
-      {team.ids.length && !t.done ? <IconButton name="users" label="Görevi birine ata" onPress={() => setPick((v) => !v)} /> : null}
-      <IconButton name="close" label="Sil" onPress={() => dispatch({ type: 'deleteTask', id: t.id })} />
+      <Text style={[s.due, late && { color: colors.brick, fontFamily: fonts.bold }]}>{t.due === today() ? tx('Bugün') : fdate(t.due)}</Text>
+      {team.ids.length && !t.done ? <IconButton name="users" label={tx('Görevi birine ata')} onPress={() => setPick((v) => !v)} /> : null}
+      <IconButton name="close" label={tx('Sil')} onPress={() => dispatch({ type: 'deleteTask', id: t.id })} />
     </View>
     {pick ? (
       <Chips
-        label="Kim yapacak?"
+        label={tx('Kim yapacak?')}
         options={team.ids}
         labels={team.labels}
         value={t.to ?? ''}
@@ -146,9 +147,9 @@ export function FollowRow({ f }: { f: FollowUp }) {
         <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{c.name}</Text>
         <Text style={ui.meta} numberOfLines={1}>{[c.heat, c.kind, when].join(' · ')}</Text>
       </Pressable>
-      {c.tel ? <IconButton name="phone" label={`${c.name} adlı müşteriyi ara`} color={colors.ink} onPress={() => call(c.tel)} /> : null}
-      {c.tel ? <IconButton name="chat" label={`${c.name} adlı müşteriye WhatsApp`} color={colors.ink} onPress={() => whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]},`)} /> : null}
-      <IconButton name="check" label="Görüşüldü" color={colors.ok} onPress={() => dispatch({ type: 'called', id: c.id })} />
+      {c.tel ? <IconButton name="phone" label={tx('{0} adlı müşteriyi ara', { 0: c.name })} color={colors.ink} onPress={() => call(c.tel)} /> : null}
+      {c.tel ? <IconButton name="chat" label={tx('{0} adlı müşteriye WhatsApp', { 0: c.name })} color={colors.ink} onPress={() => whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]},`)} /> : null}
+      <IconButton name="check" label={tx('Görüşüldü')} color={colors.ok} onPress={() => dispatch({ type: 'called', id: c.id })} />
     </View>
   );
 }
@@ -167,7 +168,7 @@ export function MatchRow({ m, side, onSend, shown }: { m: Match; side: 'both' | 
         {shown ? <Text style={[ui.meta, { color: colors.ok }]}>{shown}</Text> : null}
       </View>
       <ScoreBar score={m.score} />
-      {onSend ? <IconButton name="chat" label="WhatsApp'tan gönder" color={colors.ink} onPress={onSend} /> : null}
+      {onSend ? <IconButton name="chat" label={tx('WhatsApp\'tan gönder')} color={colors.ink} onPress={onSend} /> : null}
     </Pressable>
   );
 }

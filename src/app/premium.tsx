@@ -12,6 +12,7 @@ import { restorePurchases, startPurchase } from '../lib/purchase';
 import { APPLE_IAP, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 const nf = new Intl.NumberFormat('tr-TR');
 
@@ -53,17 +54,17 @@ function PremiumScreen() {
   };
 
   return (
-    <Screen title={premium ? 'Ofisiniz Premium' : "Premium'a geç"} subtitle={premium ? (me?.planUntil ? `${fdate(me.planUntil.slice(0, 10))} tarihine kadar` : 'Tüm özellikler açık') : 'Ekibinizle daha çok satış, daha az unutulan müşteri'} back>
+    <Screen title={premium ? tx('Ofisiniz Premium') : tx('Premium\'a geç')} subtitle={premium ? (me?.planUntil ? tx('{0} tarihine kadar', { 0: fdate(me.planUntil.slice(0, 10)) }) : tx('Tüm özellikler açık')) : tx('Ekibinizle daha çok satış, daha az unutulan müşteri')} back>
       {!premium && (
         <Card>
-          <Text style={[ui.bold, { fontSize: 16, marginBottom: 8 }]}>Ücretsiz sürümde kullanımınız</Text>
-          <Meter label="Aktif portföy" used={u.listings} max={FREE_LIMITS.listings} />
-          <Meter label="Müşteri" used={u.clients} max={FREE_LIMITS.clients} />
-          <Text style={[ui.meta, { marginTop: 4 }]}>Ücretsizde ofis tek kişiliktir. Satılan, kiralanan ve pasif ilanlar sayılmaz.</Text>
+          <Text style={[ui.bold, { fontSize: 16, marginBottom: 8 }]}>{tx('Ücretsiz sürümde kullanımınız')}</Text>
+          <Meter label={tx('Aktif portföy')} used={u.listings} max={FREE_LIMITS.listings} />
+          <Meter label={tx('Müşteri')} used={u.clients} max={FREE_LIMITS.clients} />
+          <Text style={[ui.meta, { marginTop: 4 }]}>{tx('Ücretsizde ofis tek kişiliktir. Satılan, kiralanan ve pasif ilanlar sayılmaz.')}</Text>
         </Card>
       )}
 
-      <Section title="Premium'da neler var">
+      <Section title={tx('Premium\'da neler var')}>
         <Card style={{ gap: 14 }}>
           {features.map((f) => (
             <View key={f.key} style={s.feat}>
@@ -80,7 +81,7 @@ function PremiumScreen() {
       </Section>
 
       {!premium && (
-        <Section title="Fiyat">
+        <Section title={tx('Fiyat')}>
           <Card>
             <Chips
               options={['monthly', 'yearly'] as const}
@@ -89,16 +90,16 @@ function PremiumScreen() {
               onChange={(v) => setPeriod(v || 'yearly')}
             />
             <Text style={s.price}>
-              {storePrice ?? `${nf.format(period === 'yearly' ? PRICES.yearly : PRICES.monthly)} TL`}
-              <Text style={s.per}>{period === 'yearly' ? ' /yıl' : ' /ay'}</Text>
+              {storePrice ?? tx('{0} TL', { 0: nf.format(period === 'yearly' ? PRICES.yearly : PRICES.monthly) })}
+              <Text style={s.per}>{period === 'yearly' ? tx(' /yıl') : tx(' /ay')}</Text>
             </Text>
-            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? `Aylık ${nf.format(perMonth)} TL'ye gelir. ` : ''}Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.</Text>
+            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? tx('Aylık {0} TL\'ye gelir. ', { 0: nf.format(perMonth) }) : ''}{tx('Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.')}</Text>
             {owner ? (
-              <Button label={busy ? 'Bekleyin…' : "Premium'a geç"} kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} disabled={busy || !canBuy} />
+              <Button label={busy ? tx('Bekleyin…') : tx('Premium\'a geç')} kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} disabled={busy || !canBuy} />
             ) : (
-              <Text style={[ui.bold, { marginTop: 14 }]}>Premium'a ofis sahibi geçebilir.</Text>
+              <Text style={[ui.bold, { marginTop: 14 }]}>{tx('Premium\'a ofis sahibi geçebilir.')}</Text>
             )}
-            {APPLE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>Abonelik şu an App Store'dan alınamıyor. Biraz sonra tekrar deneyin.</Text> : null}
+            {APPLE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Abonelik şu an App Store\'dan alınamıyor. Biraz sonra tekrar deneyin.')}</Text> : null}
             {msg ? <Text style={[ui.body16, { marginTop: 10, color: colors.warn }]}>{msg}</Text> : null}
             {APPLE_IAP ? <AppleTerms period={period} onRestore={owner ? restore : undefined} busy={busy} /> : null}
           </Card>
@@ -106,8 +107,8 @@ function PremiumScreen() {
       )}
       {APPLE_IAP && premium && owner ? (
         <Card>
-          <Text style={ui.meta}>Aboneliğinizi iPhone'da Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.</Text>
-          <Button small label="Aboneliği yönet" style={{ marginTop: 10 }} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
+          <Text style={ui.meta}>{tx('Aboneliğinizi iPhone\'da Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}</Text>
+          <Button small label={tx('Aboneliği yönet')} style={{ marginTop: 10 }} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
         </Card>
       ) : null}
     </Screen>
@@ -119,13 +120,13 @@ function AppleTerms({ period, onRestore, busy }: { period: Period; onRestore?: (
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
       <Text style={[ui.meta, { lineHeight: 19 }]}>
-        Emlak CRM Premium, {period === 'yearly' ? '1 yıllık' : '1 aylık'} otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.
+        {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')} {tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">Kullanım Koşulları</Text>
-        <Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">Gizlilik Politikası</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">{tx('Kullanım Koşulları')}</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">{tx('Gizlilik Politikası')}</Text>
       </View>
-      {onRestore ? <Button small label="Satın alımları geri yükle" onPress={onRestore} disabled={busy} /> : null}
+      {onRestore ? <Button small label={tx('Satın alımları geri yükle')} onPress={onRestore} disabled={busy} /> : null}
     </View>
   );
 }

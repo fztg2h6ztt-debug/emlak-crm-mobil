@@ -1,3 +1,5 @@
+import { locale, tx } from './i18n';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -20,16 +22,18 @@ export const parseDay = (s: string) => {
 export const fdate = (s?: string) => {
   if (!s) return '';
   const d = parseDay(s);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${d.getDate()} ${tx(MONTHS[d.getMonth()])}`;
 };
 export const dayLabel = (s: string) => {
-  if (s === today()) return 'Bugün';
-  if (s === addDays(1)) return 'Yarın';
-  if (s === addDays(-1)) return 'Dün';
-  return DAYS[parseDay(s).getDay()];
+  if (s === today()) return tx('Bugün');
+  if (s === addDays(1)) return tx('Yarın');
+  if (s === addDays(-1)) return tx('Dün');
+  return tx(DAYS[parseDay(s).getDay()]);
 };
 
-const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+const nfs = new Map<string, Intl.NumberFormat>();
+/** Seçili dile göre binlik ayırıcı (tr: 1.250.000, en: 1,250,000). */
+const nf = { format: (n: number) => { const l = locale(); let f = nfs.get(l); if (!f) { f = new Intl.NumberFormat(l, { maximumFractionDigits: 0 }); nfs.set(l, f); } return f.format(n); } };
 const SYMBOL: Record<string, string> = { TRY: 'TL', USD: '$', EUR: '€', GBP: '£', CHF: 'CHF', RUB: '₽', AED: 'AED', SAR: 'SAR' };
 export const curSymbol = (cur?: string) => SYMBOL[cur || 'TRY'] ?? cur ?? 'TL';
 /** Tutar ve para birimi: 14.750.000 TL, 250.000 €. */
@@ -48,11 +52,11 @@ export const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
 export const ago = (t: number, now = Date.now()) => {
   const m = Math.round((now - t) / 60000);
-  if (m < 1) return 'az önce';
-  if (m < 60) return `${m} dk önce`;
+  if (m < 1) return tx('az önce');
+  if (m < 60) return tx('{0} dk önce', { 0: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} sa önce`;
-  return `${Math.round(h / 24)} gün önce`;
+  if (h < 24) return tx('{0} sa önce', { 0: h });
+  return tx('{0} gün önce', { 0: Math.round(h / 24) });
 };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

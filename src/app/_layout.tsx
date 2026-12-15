@@ -6,7 +6,7 @@ import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grot
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -20,20 +20,25 @@ import { usePremiumSync } from '../lib/purchase';
 import { recovery, useRecovery } from '../state/recovery';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
+import { loadLang, tx, useLang } from '../lib/i18n';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
 const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ SchibstedGrotesk_400Regular, SchibstedGrotesk_500Medium, SchibstedGrotesk_700Bold, SchibstedGrotesk_800ExtraBold });
-  if (!loaded && !error) return null;
+  // Kayıtlı dil okunmadan çizilmez; dil değişince ekranlar baştan çizilir (key).
+  const lang = useLang();
+  const [langReady, setLangReady] = useState(false);
+  useEffect(() => { loadLang().finally(() => setLangReady(true)); }, []);
+  if ((!loaded && !error) || !langReady) return null;
 
   return (
     <SafeAreaProvider>
       <StoreProvider>
         <StatusBar style="dark" />
         <View style={st.outer}>
-          <View style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
+          <View key={lang} style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
             <WhenReady>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                 <Stack.Screen name="(tabs)" />
@@ -49,6 +54,7 @@ export default function RootLayout() {
                 <Stack.Screen name="emsal/[id]" />
                 <Stack.Screen name="hesapla" />
                 <Stack.Screen name="araclar" />
+                <Stack.Screen name="ilan-yukle" />
                 <Stack.Screen name="sozlesmeler" />
                 <Stack.Screen name="tapu" />
                 <Stack.Screen name="belge" />
@@ -88,10 +94,10 @@ function WhenReady({ children }: { children: ReactNode }) {
   if (status === 'error')
     return (
       <View style={st.center}>
-        <Text style={[ui.h2, { textAlign: 'center' }]}>Ofis verilerine ulaşılamadı</Text>
+        <Text style={[ui.h2, { textAlign: 'center' }]}>{tx('Ofis verilerine ulaşılamadı')}</Text>
         <Text style={[ui.meta, { textAlign: 'center', marginVertical: 12 }]}>{syncError}</Text>
-        <Button label="Tekrar dene" kind="primary" onPress={reconnect} style={{ alignSelf: 'stretch' }} />
-        <Button label="Çıkış yap" onPress={signOut} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+        <Button label={tx('Tekrar dene')} kind="primary" onPress={reconnect} style={{ alignSelf: 'stretch' }} />
+        <Button label={tx('Çıkış yap')} onPress={signOut} style={{ alignSelf: 'stretch', marginTop: 8 }} />
       </View>
     );
   return (

@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { SHOW_NETWORK } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 /** Hesap açıldı ama henüz ofis yok: yeni ofis kur ya da davet koduyla katıl. */
 export function OfficeSetup() {
@@ -62,9 +63,9 @@ export function OfficeSetup() {
 
   const go = async () => {
     setError('');
-    if (!name.trim()) return setError('Adınızı yazın.');
-    if (mode === 'create' && !office.trim()) return setError('Ofis adını yazın.');
-    if (mode === 'join' && code.trim().length < 6) return setError('6 karakterlik davet kodunu yazın.');
+    if (!name.trim()) return setError(tx('Adınızı yazın.'));
+    if (mode === 'create' && !office.trim()) return setError(tx('Ofis adını yazın.'));
+    if (mode === 'join' && code.trim().length < 6) return setError(tx('6 karakterlik davet kodunu yazın.'));
     setBusy(true);
     try {
       if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData, SHOW_NETWORK && network);
@@ -81,23 +82,23 @@ export function OfficeSetup() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: insets.top + 30, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Ofisinizi bağlayın</Text>
-        <Text style={[ui.meta, { fontSize: 15, marginBottom: 20 }]}>{email ? `${email} ile giriş yaptınız. ` : ''}Ofisteki herkes aynı portföyü, müşterileri ve takvimi görür.</Text>
+        <Text style={s.title}>{tx('Ofisinizi bağlayın')}</Text>
+        <Text style={[ui.meta, { fontSize: 15, marginBottom: 20 }]}>{email ? tx('{0} ile giriş yaptınız. ', { 0: email }) : ''}{tx('Ofisteki herkes aynı portföyü, müşterileri ve takvimi görür.')}</Text>
 
         <View style={{ gap: 10, marginBottom: 20 }}>
-          <Choice on={mode === 'create'} title="Yeni ofis kur" text="Ofis sahibiyseniz. Kurduktan sonra danışmanlarınıza davet kodu verirsiniz. İlk 30 gün tüm özellikler ücretsiz açık." onPress={() => setMode('create')} />
-          <Choice on={mode === 'join'} title="Davet koduyla katıl" text="Ofis sahibinden aldığınız 6 karakterlik kodla." onPress={() => setMode('join')} />
+          <Choice on={mode === 'create'} title={tx('Yeni ofis kur')} text={tx('Ofis sahibiyseniz. Kurduktan sonra danışmanlarınıza davet kodu verirsiniz. İlk 30 gün tüm özellikler ücretsiz açık.')} onPress={() => setMode('create')} />
+          <Choice on={mode === 'join'} title={tx('Davet koduyla katıl')} text={tx('Ofis sahibinden aldığınız 6 karakterlik kodla.')} onPress={() => setMode('join')} />
         </View>
 
-        <Field label="Adınız soyadınız" value={name} onChangeText={setName} autoCapitalize="words" />
+        <Field label={tx('Adınız soyadınız')} value={name} onChangeText={setName} autoCapitalize="words" />
         {mode === 'create' ? (
           <>
-            <Field label="Ofis adı" value={office} onChangeText={setOffice} placeholder="Örn. Deniz Gayrimenkul" />
+            <Field label={tx('Ofis adı')} value={office} onChangeText={setOffice} placeholder={tx('Örn. Deniz Gayrimenkul')} />
             {localData && (
               <Pressable onPress={() => setImportLocal((v) => !v)} style={s.check} accessibilityRole="checkbox" accessibilityState={{ checked: importLocal }}>
                 <View style={[s.box, importLocal && s.boxOn]}>{importLocal ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}</View>
                 <Text style={[ui.body16, { flex: 1, fontSize: 15 }]}>
-                  Bu telefondaki kayıtları yeni ofise aktar ({localData.listings.length} ilan, {localData.clients.length} müşteri)
+                  {tx('Bu telefondaki kayıtları yeni ofise aktar (')}{localData.listings.length} {tx('ilan,')} {localData.clients.length} {tx('müşteri)')}
                 </Text>
               </Pressable>
             )}
@@ -105,30 +106,30 @@ export function OfficeSetup() {
             <Pressable onPress={() => setNetworkOk((v) => !v)} style={s.check} accessibilityRole="checkbox" accessibilityState={{ checked: network }}>
               <View style={[s.box, network && s.boxOn]}>{network ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}</View>
               <View style={{ flex: 1 }}>
-                <Text style={[ui.body16, { fontSize: 15 }]}>Ofisler arası portföy paylaşımını kabul ediyorum</Text>
+                <Text style={[ui.body16, { fontSize: 15 }]}>{tx('Ofisler arası portföy paylaşımını kabul ediyorum')}</Text>
                 <Text style={ui.meta}>
-                  Onay veren ofisler, tek tek paylaşmayı seçtiğiniz ilanları görür ve size ortak satış talebi gönderebilir. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.
-                  {PREMIUM_ONLY.network ? ' Portföy ağı Premium üyelikte açılır.' : ''} Sonradan Ayarlar'dan değiştirebilirsiniz.
+                  {tx('Onay veren ofisler, tek tek paylaşmayı seçtiğiniz ilanları görür ve size ortak satış talebi gönderebilir. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.')}
+                  {PREMIUM_ONLY.network ? tx(' Portföy ağı Premium üyelikte açılır.') : ''} {tx('Sonradan Ayarlar\'dan değiştirebilirsiniz.')}
                 </Text>
               </View>
             </Pressable>
             ) : null}
           </>
         ) : (
-          <Field label="Davet kodu" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="Örn. 4F9A2C" style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />
+          <Field label={tx('Davet kodu')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder={tx('Örn. 4F9A2C')} style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />
         )}
 
         {error || syncError ? <Text style={s.err}>{error || syncError}</Text> : null}
-        <Button label={busy ? 'Bekleyin…' : mode === 'create' ? 'Ofisi kur' : 'Ofise katıl'} kind="primary" onPress={go} disabled={busy} />
+        <Button label={busy ? tx('Bekleyin…') : mode === 'create' ? tx('Ofisi kur') : tx('Ofise katıl')} kind="primary" onPress={go} disabled={busy} />
         <Card style={{ marginTop: 24 }}>
-          <Text style={ui.meta}>Yanlış hesapla mı girdiniz?</Text>
+          <Text style={ui.meta}>{tx('Yanlış hesapla mı girdiniz?')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            <Button small label="Çıkış yap" onPress={signOut} />
+            <Button small label={tx('Çıkış yap')} onPress={signOut} />
             <Button
               small
-              label="Hesabımı sil"
+              label={tx('Hesabımı sil')}
               kind="danger"
-              onPress={() => confirmDelete('Hesabınız kalıcı olarak silinecek. Bu işlem geri alınamaz.', () => deleteAccount().catch((e) => setError(e instanceof Error ? e.message : String(e))), 'Hesabı sil')}
+              onPress={() => confirmDelete(tx('Hesabınız kalıcı olarak silinecek. Bu işlem geri alınamaz.'), () => deleteAccount().catch((e) => setError(e instanceof Error ? e.message : String(e))), 'Hesabı sil')}
             />
           </View>
         </Card>

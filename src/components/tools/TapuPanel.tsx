@@ -9,6 +9,7 @@ import { Button, Card, Field, SearchSelect, Section, st as ui } from '../ui';
 import { coordLine, EMPTY_QUERY, missingFor, parcelLine, queryFromListing, TKGM_LINKS, type ParcelQuery } from '../../lib/tapu';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 async function copy(text: string): Promise<boolean> {
   try {
@@ -54,77 +55,77 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
 
   return (
     <>
-        <Section title="Parsel sorgula">
+        <Section title={tx('Parsel sorgula')}>
           <Card>
-            {titles.length ? <SearchSelect label="İlandan doldur" options={titles} value={pick} onChange={fill} allowEmpty placeholder="İlan seçin (isteğe bağlı)" /> : null}
+            {titles.length ? <SearchSelect label={tx('İlandan doldur')} options={titles} value={pick} onChange={fill} allowEmpty placeholder={tx('İlan seçin (isteğe bağlı)')} /> : null}
             <View style={s.two}>
-              <View style={{ flex: 1 }}><Field label="İl" value={q.city} onChangeText={set('city')} maxLength={40} /></View>
-              <View style={{ flex: 1 }}><Field label="İlçe" value={q.district} onChangeText={set('district')} maxLength={40} /></View>
+              <View style={{ flex: 1 }}><Field label={tx('İl')} value={q.city} onChangeText={set('city')} maxLength={40} /></View>
+              <View style={{ flex: 1 }}><Field label={tx('İlçe')} value={q.district} onChangeText={set('district')} maxLength={40} /></View>
             </View>
-            <Field label="Mahalle / köy" value={q.hood} onChangeText={set('hood')} maxLength={60} />
+            <Field label={tx('Mahalle / köy')} value={q.hood} onChangeText={set('hood')} maxLength={60} />
             <View style={s.two}>
-              <View style={{ flex: 1 }}><Field label="Ada" value={q.ada} onChangeText={set('ada')} maxLength={20} keyboardType="number-pad" /></View>
-              <View style={{ flex: 1 }}><Field label="Parsel" value={q.parsel} onChangeText={set('parsel')} maxLength={20} keyboardType="number-pad" /></View>
+              <View style={{ flex: 1 }}><Field label={tx('Ada')} value={q.ada} onChangeText={set('ada')} maxLength={20} keyboardType="number-pad" /></View>
+              <View style={{ flex: 1 }}><Field label={tx('Parsel')} value={q.parsel} onChangeText={set('parsel')} maxLength={20} keyboardType="number-pad" /></View>
             </View>
             {line ? (
               <View style={s.result}>
                 <Text style={[ui.bold, { flex: 1 }]} selectable>{line}</Text>
-                <Button small label={copied === 'line' ? 'Kopyalandı' : 'Kopyala'} onPress={() => doCopy('line', line)} />
+                <Button small label={copied === 'line' ? tx('Kopyalandı') : tx('Kopyala')} onPress={() => doCopy('line', line)} />
               </View>
             ) : null}
             {coord ? (
               <View style={s.result}>
                 <View style={{ flex: 1 }}>
-                  <Text style={ui.meta}>İlanın konumu (enlem, boylam)</Text>
+                  <Text style={ui.meta}>{tx('İlanın konumu (enlem, boylam)')}</Text>
                   <Text style={ui.bold} selectable>{coord}</Text>
                 </View>
-                <Button small label={copied === 'coord' ? 'Kopyalandı' : 'Kopyala'} onPress={() => doCopy('coord', coord)} />
+                <Button small label={copied === 'coord' ? tx('Kopyalandı') : tx('Kopyala')} onPress={() => doCopy('coord', coord)} />
               </View>
             ) : null}
-            <Button label="TKGM Parsel Sorgu'yu aç" icon="link" kind="primary" onPress={() => open(TKGM_LINKS.parselSorgu)} style={{ marginTop: 12 }} />
-            {missing.length && !coord ? <Text style={[ui.meta, { marginTop: 8 }]}>Sorgu için {missing.join(', ')} gerekli.</Text> : null}
+            <Button label={tx('TKGM Parsel Sorgu\'yu aç')} icon="link" kind="primary" onPress={() => open(TKGM_LINKS.parselSorgu)} style={{ marginTop: 12 }} />
+            {missing.length && !coord ? <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Sorgu için')} {missing.join(', ')} {tx('gerekli.')}</Text> : null}
           </Card>
           <Card style={{ marginTop: 10 }}>
-            <Text style={[ui.bold, { marginBottom: 6 }]}>Parsel Sorgu'da nasıl aranır</Text>
-            <Text style={s.step}>1. Sağ üstteki turuncu düğmeyle sorgu panelini açın.</Text>
-            <Text style={s.step}>2. İdari sorgulamada il, ilçe ve mahalleyi seçin, ada ve parseli yazıp Sorgula'ya basın. Ada yoksa yalnızca parseli yazın.</Text>
-            <Text style={s.step}>3. Konumu girilmiş ilanlarda koordinat sorgusuna yukarıdaki enlem ve boylamı yazabilirsiniz.</Text>
-            <Text style={s.step}>4. Parsele dokununca öznitelik bilgileri açılır. Paylaş bölümünden parselin bağlantısını alıp müşteriye gönderebilirsiniz.</Text>
-            <Text style={[ui.meta, { marginTop: 6 }]}>TKGM'ye göre sorgu sonuçları bilgilendirme amaçlıdır, resmi işlemlerde kullanılamaz. Mahalle adları tapu kayıtlarındaki eski haliyle görünebilir.</Text>
+            <Text style={[ui.bold, { marginBottom: 6 }]}>{tx('Parsel Sorgu\'da nasıl aranır')}</Text>
+            <Text style={s.step}>{tx('1. Sağ üstteki turuncu düğmeyle sorgu panelini açın.')}</Text>
+            <Text style={s.step}>{tx('2. İdari sorgulamada il, ilçe ve mahalleyi seçin, ada ve parseli yazıp Sorgula\'ya basın. Ada yoksa yalnızca parseli yazın.')}</Text>
+            <Text style={s.step}>{tx('3. Konumu girilmiş ilanlarda koordinat sorgusuna yukarıdaki enlem ve boylamı yazabilirsiniz.')}</Text>
+            <Text style={s.step}>{tx('4. Parsele dokununca öznitelik bilgileri açılır. Paylaş bölümünden parselin bağlantısını alıp müşteriye gönderebilirsiniz.')}</Text>
+            <Text style={[ui.meta, { marginTop: 6 }]}>{tx('TKGM\'ye göre sorgu sonuçları bilgilendirme amaçlıdır, resmi işlemlerde kullanılamaz. Mahalle adları tapu kayıtlarındaki eski haliyle görünebilir.')}</Text>
           </Card>
         </Section>
 
-        <Section title="Web Tapu başvuru işlemleri">
+        <Section title={tx('Web Tapu başvuru işlemleri')}>
           <Text style={[ui.meta, { marginBottom: 10 }]}>
-            Başvurular resmi sitelerde e-Devlet şifresiyle, mülk sahibi ya da alıcının kendi hesabından yapılır. Uygulama başvuru göndermez; e-Devlet şifrenizi buraya girmeyin.
+            {tx('Başvurular resmi sitelerde e-Devlet şifresiyle, mülk sahibi ya da alıcının kendi hesabından yapılır. Uygulama başvuru göndermez; e-Devlet şifrenizi buraya girmeyin.')}
           </Text>
-          <LinkCard icon="link" title="Web Tapu" desc="Satış başvurusu, başvuru takibi ve Taşınmaz Güvenli Ödeme" onPress={() => open(TKGM_LINKS.webTapu)} />
+          <LinkCard icon="link" title={tx('Web Tapu')} desc={tx('Satış başvurusu, başvuru takibi ve Taşınmaz Güvenli Ödeme')} onPress={() => open(TKGM_LINKS.webTapu)} />
           <Card style={{ marginBottom: 10 }}>
-            <Text style={[ui.bold, { marginBottom: 6 }]}>Satış başvurusu adımları</Text>
-            <Text style={s.step}>1. Satıcı Web Tapu'ya e-Devlet ile girer ve taşınmaz satış başvurusunu başlatır.</Text>
-            <Text style={s.step}>2. Taşınmazı, satış bedelini ve alıcı bilgilerini girer.</Text>
-            <Text style={s.step}>3. İsterse Güvenli Ödeme Sistemi'ni seçer, bankayı ve IBAN'ını yazar. Sistem bir referans numarası üretir ve taraflara SMS ile gönderir.</Text>
-            <Text style={s.step}>4. Alıcı kendi bankasının uygulamasında Taşınmaz Güvenli Ödeme bölümünden bu numarayla öder; para tapu devrine kadar bloke kalır.</Text>
-            <Text style={s.step}>5. Tapu müdürlüğünde devir tamamlanınca bedel satıcıya geçer. Güvenli ödemenin bir kullanım bedeli vardır.</Text>
+            <Text style={[ui.bold, { marginBottom: 6 }]}>{tx('Satış başvurusu adımları')}</Text>
+            <Text style={s.step}>{tx('1. Satıcı Web Tapu\'ya e-Devlet ile girer ve taşınmaz satış başvurusunu başlatır.')}</Text>
+            <Text style={s.step}>{tx('2. Taşınmazı, satış bedelini ve alıcı bilgilerini girer.')}</Text>
+            <Text style={s.step}>{tx('3. İsterse Güvenli Ödeme Sistemi\'ni seçer, bankayı ve IBAN\'ını yazar. Sistem bir referans numarası üretir ve taraflara SMS ile gönderir.')}</Text>
+            <Text style={s.step}>{tx('4. Alıcı kendi bankasının uygulamasında Taşınmaz Güvenli Ödeme bölümünden bu numarayla öder; para tapu devrine kadar bloke kalır.')}</Text>
+            <Text style={s.step}>{tx('5. Tapu müdürlüğünde devir tamamlanınca bedel satıcıya geçer. Güvenli ödemenin bir kullanım bedeli vardır.')}</Text>
           </Card>
-          <LinkCard icon="link" title="e-Devlet tapu hizmetleri" desc="Tapu bilgileri sorgulama, taşınmaz yetkilendirme, yetkilendirildiğim taşınmazlar (emlak işletmesi), harç sorgulama" onPress={() => open(TKGM_LINKS.eDevlet)} />
-          <LinkCard icon="calc" title="Tapu harcı hesapla" desc="Alıcı ve satıcı harcını uygulamada hesaplayın" onPress={() => (onCalc ? onCalc() : router.push({ pathname: '/hesapla', params: { tab: 'tapu' } }))} />
-          <LinkCard icon="link" title="TKGM e-Tahsilat" desc="Harç ve döner sermaye ödemesi" onPress={() => open(TKGM_LINKS.eTahsilat)} />
-          <LinkCard icon="link" title="TKGM sıkça sorulan sorular" desc="Tapu işlemleri, randevu ve belgeler" onPress={() => open(TKGM_LINKS.sss)} />
+          <LinkCard icon="link" title={tx('e-Devlet tapu hizmetleri')} desc={tx('Tapu bilgileri sorgulama, taşınmaz yetkilendirme, yetkilendirildiğim taşınmazlar (emlak işletmesi), harç sorgulama')} onPress={() => open(TKGM_LINKS.eDevlet)} />
+          <LinkCard icon="calc" title={tx('Tapu harcı hesapla')} desc={tx('Alıcı ve satıcı harcını uygulamada hesaplayın')} onPress={() => (onCalc ? onCalc() : router.push({ pathname: '/hesapla', params: { tab: 'tapu' } }))} />
+          <LinkCard icon="link" title={tx('TKGM e-Tahsilat')} desc={tx('Harç ve döner sermaye ödemesi')} onPress={() => open(TKGM_LINKS.eTahsilat)} />
+          <LinkCard icon="link" title={tx('TKGM sıkça sorulan sorular')} desc={tx('Tapu işlemleri, randevu ve belgeler')} onPress={() => open(TKGM_LINKS.sss)} />
         </Section>
 
-        <Section title="Tapu başvuru sorgulama">
+        <Section title={tx('Tapu başvuru sorgulama')}>
           <Text style={[ui.meta, { marginBottom: 10 }]}>
-            Tapu müdürlüğündeki başvurunun hangi aşamada olduğunu, eksik belge bildirimini ve randevu bilgisini TKGM'nin resmi sayfasında görebilirsiniz. Uygulama sorgu göndermez.
+            {tx('Tapu müdürlüğündeki başvurunun hangi aşamada olduğunu, eksik belge bildirimini ve randevu bilgisini TKGM\'nin resmi sayfasında görebilirsiniz. Uygulama sorgu göndermez.')}
           </Text>
-          <LinkCard icon="link" title="TKGM Başvuru Sorgulama" desc="İl, müdürlük, yıl ve başvuru numarasıyla durumu görün" onPress={() => open(TKGM_LINKS.basvuruSorgulama)} />
+          <LinkCard icon="link" title={tx('TKGM Başvuru Sorgulama')} desc={tx('İl, müdürlük, yıl ve başvuru numarasıyla durumu görün')} onPress={() => open(TKGM_LINKS.basvuruSorgulama)} />
           <Card style={{ marginBottom: 10 }}>
-            <Text style={[ui.bold, { marginBottom: 6 }]}>Nasıl sorgulanır?</Text>
-            <Text style={s.step}>1. Başvurunun yapıldığı ili ve tapu müdürlüğünü seçin.</Text>
-            <Text style={s.step}>2. Başvuru yılını ve müdürlüğün verdiği başvuru numarasını yazın.</Text>
-            <Text style={s.step}>3. Sorgulayan kişinin T.C. kimlik numarasını (yabancılar için yabancı kimlik numarasını) girin.</Text>
-            <Text style={s.step}>4. Güvenlik kodunu yazıp Sorgula'ya basın.</Text>
-            <Text style={[ui.meta, { marginTop: 4 }]}>Web Tapu'dan başlatılan başvurular Web Tapu hesabından da izlenebilir.</Text>
+            <Text style={[ui.bold, { marginBottom: 6 }]}>{tx('Nasıl sorgulanır?')}</Text>
+            <Text style={s.step}>{tx('1. Başvurunun yapıldığı ili ve tapu müdürlüğünü seçin.')}</Text>
+            <Text style={s.step}>{tx('2. Başvuru yılını ve müdürlüğün verdiği başvuru numarasını yazın.')}</Text>
+            <Text style={s.step}>{tx('3. Sorgulayan kişinin T.C. kimlik numarasını (yabancılar için yabancı kimlik numarasını) girin.')}</Text>
+            <Text style={s.step}>{tx('4. Güvenlik kodunu yazıp Sorgula\'ya basın.')}</Text>
+            <Text style={[ui.meta, { marginTop: 4 }]}>{tx('Web Tapu\'dan başlatılan başvurular Web Tapu hesabından da izlenebilir.')}</Text>
           </Card>
         </Section>
     </>

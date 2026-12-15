@@ -20,6 +20,7 @@ import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 export default function Panel() {
   const { state, syncError, retrySync, me, plan, dispatch } = useStore();
@@ -42,60 +43,60 @@ export default function Panel() {
 
   return (
     <Screen
-      title={pending || urgent ? `Bugün ${pending} randevu, ${urgent} acil iş` : 'Bugün sakin bir gün'}
-      subtitle={`${state.office.name} · ${d.getDate()} ${MONTHS[d.getMonth()]}, ${DAYS[d.getDay()]}`}
+      title={pending || urgent ? tx('Bugün {0} randevu, {1} acil iş', { 0: pending, 1: urgent }) : tx('Bugün sakin bir gün')}
+      subtitle={`${state.office.name} · ${d.getDate()} ${tx(MONTHS[d.getMonth()])}, ${tx(DAYS[d.getDay()])}`}
       right={
         <>
-          {SHOW_PAID || premium ? <IconButton name="chart" label="Raporlar" color={colors.ink} onPress={() => router.push('/raporlar')} /> : null}
-          <Button small icon="gear" label="Ayarlar" onPress={() => router.push('/ayarlar')} />
+          {SHOW_PAID || premium ? <IconButton name="chart" label={tx('Raporlar')} color={colors.ink} onPress={() => router.push('/raporlar')} /> : null}
+          <Button small icon="gear" label={tx('Ayarlar')} onPress={() => router.push('/ayarlar')} />
         </>
       }
     >
       {BRAND.logo ? (
         <View style={s.brand}>
           <Image source={BRAND.logo} style={s.logo} resizeMode="contain" accessibilityLabel={BRAND.appName} />
-          {BRAND.demo ? <Text style={[ui.meta, { textAlign: 'center' }]}>Deneme sürümü: kayıtlar örnektir, değişiklikler yalnızca bu telefonda kalır.</Text> : null}
+          {BRAND.demo ? <Text style={[ui.meta, { textAlign: 'center' }]}>{tx('Deneme sürümü: kayıtlar örnektir, değişiklikler yalnızca bu telefonda kalır.')}</Text> : null}
         </View>
       ) : null}
 
       {/* Üst sekmeler: alt çubuğa eklenmeyen araçlar burada. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.topTabs} style={{ marginBottom: 12 }}>
-        <TopTab icon="star" label="Eşleşme" onPress={() => router.push('/eslesme')} />
-        <TopTab icon="map" label="Harita" onPress={() => router.push('/harita')} />
-        <TopTab icon="doc" label="Sözleşmeler" onPress={() => router.push('/sozlesmeler')} />
-        <TopTab icon="pin" label="Tapu" onPress={() => router.push('/tapu')} />
-        <TopTab icon="calc" label="Hesapla" onPress={() => router.push('/hesapla')} />
-        <TopTab icon="edit" label="Çizim" onPress={() => router.push('/cizim')} />
-        {BRAND.demo || !SHOW_NETWORK ? null : <TopTab icon="link" label="Ofis ağı" onPress={() => router.push('/ag')} />}
-        <TopTab icon="qr" label="Uygulamayı paylaş" onPress={() => router.push('/paylas')} />
+        <TopTab icon="star" label={tx('Eşleşme')} onPress={() => router.push('/eslesme')} />
+        <TopTab icon="map" label={tx('Harita')} onPress={() => router.push('/harita')} />
+        <TopTab icon="doc" label={tx('Sözleşmeler')} onPress={() => router.push('/sozlesmeler')} />
+        <TopTab icon="pin" label={tx('Tapu')} onPress={() => router.push('/tapu')} />
+        <TopTab icon="calc" label={tx('Hesapla')} onPress={() => router.push('/hesapla')} />
+        <TopTab icon="edit" label={tx('Çizim')} onPress={() => router.push('/cizim')} />
+        {BRAND.demo || !SHOW_NETWORK ? null : <TopTab icon="link" label={tx('Ofis ağı')} onPress={() => router.push('/ag')} />}
+        <TopTab icon="qr" label={tx('Uygulamayı paylaş')} onPress={() => router.push('/paylas')} />
       </ScrollView>
 
       <View style={s.actions}>
-        <QuickAdd icon="home" label="Portföy" primary onPress={() => router.push('/ilan-formu')} />
-        <QuickAdd icon="users" label="Müşteri" onPress={() => router.push('/musteri-formu')} />
-        <QuickAdd icon="cal" label="Randevu" onPress={() => router.push('/randevu')} />
+        <QuickAdd icon="home" label={tx('Portföy')} primary onPress={() => router.push('/ilan-formu')} />
+        <QuickAdd icon="users" label={tx('Müşteri')} onPress={() => router.push('/musteri-formu')} />
+        <QuickAdd icon="cal" label={tx('Randevu')} onPress={() => router.push('/randevu')} />
       </View>
 
       {syncError ? (
         <Card style={s.warn}>
           <Text style={[ui.body16, { fontSize: 15, color: colors.warn }]}>{syncError}</Text>
-          <Button small label="Tekrar dene" onPress={retrySync} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
+          <Button small label={tx('Tekrar dene')} onPress={retrySync} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
         </Card>
       ) : null}
 
       {premium && alerts.length > 0 ? (
-        <Section title={fresh ? `Fırsat bildirimleri (${fresh} yeni)` : 'Fırsat bildirimleri'} right={<Button small label="Tümü" onPress={() => router.push('/firsatlar')} />}>
+        <Section title={fresh ? tx('Fırsat bildirimleri ({0} yeni)', { 0: fresh }) : tx('Fırsat bildirimleri')} right={<Button small label={tx('Tümü')} onPress={() => router.push('/firsatlar')} />}>
           <Card style={{ paddingVertical: 4 }}>
             {alerts.slice(0, 3).map((a) => (
               <View key={a.id} style={s.log}>
                 <Pressable style={{ flex: 1 }} onPress={() => router.push('/firsatlar')} accessibilityRole="button">
                   <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{a.client.name} → {a.listing.title}</Text>
-                  <Text style={[ui.meta, a.quietDays >= 60 && { color: colors.brick }]} numberOfLines={1}>{a.deal ? 'Fırsat fiyat · ' : ''}{alertWhy(a)}</Text>
+                  <Text style={[ui.meta, a.quietDays >= 60 && { color: colors.brick }]} numberOfLines={1}>{a.deal ? tx('Fırsat fiyat · ') : ''}{alertWhy(a)}</Text>
                 </Pressable>
                 {a.client.tel ? (
                   <IconButton
                     name="chat"
-                    label={`${a.client.name} adlı müşteriye WhatsApp'tan sun`}
+                    label={tx('{0} adlı müşteriye WhatsApp\'tan sun', { 0: a.client.name })}
                     color={colors.ink}
                     onPress={() => {
                       whatsapp(a.client.tel, offerText(a, state.office));
@@ -110,25 +111,25 @@ export default function Panel() {
         </Section>
       ) : !premium && alerts.length > 0 ? (
         <View style={{ marginBottom: 12 }}>
-          <PremiumLock compact title={`${alerts.length} müşterinize uygun yeni portföy var`} text="Kime sunacağınızı görmek için Premium" />
+          <PremiumLock compact title={tx('{0} müşterinize uygun yeni portföy var', { 0: alerts.length })} text={tx('Kime sunacağınızı görmek için Premium')} />
         </View>
       ) : null}
 
       <View style={s.kpis}>
-        <Kpi n={active.length} label={`Aktif portföy / ${state.listings.length}`} onPress={() => router.push('/portfoy')} />
-        <Kpi n={state.clients.length} label={`Müşteri, ${hot} sıcak`} onPress={() => router.push('/musteriler')} />
-        <Kpi n={best.length} label="Güçlü eşleşme" hot onPress={() => router.push('/eslesme')} />
-        <Kpi n={open.length} label={late ? `Açık görev, ${late} gecikmiş` : 'Açık görev'} hot={late > 0} onPress={() => router.push('/gorevler')} />
+        <Kpi n={active.length} label={tx('Aktif portföy / {0}', { 0: state.listings.length })} onPress={() => router.push('/portfoy')} />
+        <Kpi n={state.clients.length} label={tx('Müşteri, {0} sıcak', { 0: hot })} onPress={() => router.push('/musteriler')} />
+        <Kpi n={best.length} label={tx('Güçlü eşleşme')} hot onPress={() => router.push('/eslesme')} />
+        <Kpi n={open.length} label={late ? tx('Açık görev, {0} gecikmiş', { 0: late }) : tx('Açık görev')} hot={late > 0} onPress={() => router.push('/gorevler')} />
       </View>
       <Card style={{ marginTop: 10 }}>
         <Text style={s.value}>{value}</Text>
-        <Text style={ui.meta}>Aktif satılık portföy değeri</Text>
+        <Text style={ui.meta}>{tx('Aktif satılık portföy değeri')}</Text>
       </Card>
       {com.monthCount || com.unpaidCount ? (
         <View style={[s.kpis, { marginTop: 10 }]}>
           <View style={s.kpi}>
             <Text style={s.value}>{com.month || '0'}</Text>
-            <Text style={ui.meta}>{`Bu ay komisyon, ${com.monthCount} kapanış`}</Text>
+            <Text style={ui.meta}>{tx('Bu ay komisyon, {0} kapanış', { 0: com.monthCount })}</Text>
           </View>
           <Pressable
             style={({ pressed }) => [s.kpi, pressed && ui.pressed]}
@@ -136,23 +137,23 @@ export default function Panel() {
             onPress={() => com.unpaidList[0] && router.push(`/portfoy/${com.unpaidList[0].id}`)}
           >
             <Text style={[s.value, com.unpaidCount ? { color: colors.brick } : null]}>{com.unpaid || '0'}</Text>
-            <Text style={ui.meta}>{com.unpaidCount ? `Tahsil edilmemiş, ${com.unpaidCount} iş` : 'Tahsil edilmemiş komisyon yok'}</Text>
+            <Text style={ui.meta}>{com.unpaidCount ? tx('Tahsil edilmemiş, {0} iş', { 0: com.unpaidCount }) : tx('Tahsil edilmemiş komisyon yok')}</Text>
           </Pressable>
         </View>
       ) : null}
 
-      <Section title="Bugünün programı" right={<Button small label="Takvim" onPress={() => router.push('/takvim')} />}>
-        <Card>{todays.length ? todays.map((a) => <ApptRow key={a.id} a={a} />) : <Empty text="Bugün randevu yok." />}</Card>
+      <Section title={tx('Bugünün programı')} right={<Button small label={tx('Takvim')} onPress={() => router.push('/takvim')} />}>
+        <Card>{todays.length ? todays.map((a) => <ApptRow key={a.id} a={a} />) : <Empty text={tx('Bugün randevu yok.')} />}</Card>
       </Section>
 
       {calls.length > 0 && (
-        <Section title={`Aranacak müşteriler (${calls.length})`} right={calls.length > 5 ? <Button small label="Tümü" onPress={() => router.push({ pathname: '/musteriler', params: { takip: '1' } })} /> : undefined}>
+        <Section title={tx('Aranacak müşteriler ({0})', { 0: calls.length })} right={calls.length > 5 ? <Button small label={tx('Tümü')} onPress={() => router.push({ pathname: '/musteriler', params: { takip: '1' } })} /> : undefined}>
           <Card style={{ paddingVertical: 4 }}>{calls.slice(0, 5).map((f) => <FollowRow key={f.client.id} f={f} />)}</Card>
         </Section>
       )}
 
       {expiring.length > 0 && (
-        <Section title={`Yetkisi bitiyor (${expiring.length})`}>
+        <Section title={tx('Yetkisi bitiyor ({0})', { 0: expiring.length })}>
           <Card style={{ paddingVertical: 4 }}>
             {expiring.slice(0, 5).map(({ listing: l, left }) => (
               <Pressable key={l.id} onPress={() => router.push(`/portfoy/${l.id}`)} style={({ pressed }) => [s.log, pressed && ui.pressed]} accessibilityRole="button">
@@ -168,7 +169,7 @@ export default function Panel() {
       )}
 
       {canUse('owner', plan) && reportsDue(state.listings).length > 0 && (
-        <Section title={`Mal sahibine rapor zamanı (${reportsDue(state.listings).length})`}>
+        <Section title={tx('Mal sahibine rapor zamanı ({0})', { 0: reportsDue(state.listings).length })}>
           <Card style={{ paddingVertical: 4 }}>
             {reportsDue(state.listings).slice(0, 5).map((l) => (
               <Pressable key={l.id} onPress={() => router.push(`/rapor/${l.id}`)} style={({ pressed }) => [s.log, pressed && ui.pressed]} accessibilityRole="button">
@@ -176,26 +177,26 @@ export default function Panel() {
                   <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={1}>{l.title}</Text>
                   <Text style={ui.meta}>{[l.owner, l.reportSent ? `son rapor ${fdate(l.reportSent)}` : 'henüz rapor gönderilmedi'].filter(Boolean).join(' · ')}</Text>
                 </View>
-                <Text style={[ui.meta, { color: colors.brick }]}>Gönder</Text>
+                <Text style={[ui.meta, { color: colors.brick }]}>{tx('Gönder')}</Text>
               </Pressable>
             ))}
           </Card>
         </Section>
       )}
 
-      <Section title="Önerilen eşleşmeler" right={<Button small label="Tümü" onPress={() => router.push('/eslesme')} />}>
-        <Card style={{ paddingVertical: 4 }}>{best.length ? best.map((m) => <MatchRow key={m.client.id + m.listing.id} m={m} side="both" />) : <Empty text="Eşleşme bulunamadı." />}</Card>
+      <Section title={tx('Önerilen eşleşmeler')} right={<Button small label={tx('Tümü')} onPress={() => router.push('/eslesme')} />}>
+        <Card style={{ paddingVertical: 4 }}>{best.length ? best.map((m) => <MatchRow key={m.client.id + m.listing.id} m={m} side="both" />) : <Empty text={tx('Eşleşme bulunamadı.')} />}</Card>
       </Section>
 
-      <Section title="Görevler">
-        <Card style={{ paddingVertical: 4 }}>{open.length ? open.slice(0, 5).map((x) => <TaskRow key={x.id} t={x} />) : <Empty text="Açık görev yok." />}</Card>
+      <Section title={tx('Görevler')}>
+        <Card style={{ paddingVertical: 4 }}>{open.length ? open.slice(0, 5).map((x) => <TaskRow key={x.id} t={x} />) : <Empty text={tx('Açık görev yok.')} />}</Card>
       </Section>
 
-      <Section title="sahibinden hesabım">
+      <Section title={tx('sahibinden hesabım')}>
         <SahibindenAccount />
       </Section>
 
-      <Section title="Son hareketler">
+      <Section title={tx('Son hareketler')}>
         <Card style={{ paddingVertical: 4 }}>
           {state.log.slice(0, 6).map((x, i) => (
             <View key={x.t + ':' + i} style={s.log}>
@@ -203,11 +204,11 @@ export default function Panel() {
               <Text style={ui.meta}>{x.by ? `${x.by} · ` : ''}{ago(x.t)}</Text>
             </View>
           ))}
-          {!state.log.length && <Empty text="Henüz hareket yok." />}
+          {!state.log.length && <Empty text={tx('Henüz hareket yok.')} />}
         </Card>
       </Section>
 
-      {state.sample && <Text style={[ui.meta, { marginTop: 18 }]}>Örnek verilerle açıldı. Ayarlar'dan silip kendi kayıtlarınızla başlayabilirsiniz.</Text>}
+      {state.sample && <Text style={[ui.meta, { marginTop: 18 }]}>{tx('Örnek verilerle açıldı. Ayarlar\'dan silip kendi kayıtlarınızla başlayabilirsiniz.')}</Text>}
     </Screen>
   );
 }
@@ -234,7 +235,7 @@ function QuickAdd({ icon, label, primary, onPress }: { icon: IconName; label: st
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label} ekle`}
+      accessibilityLabel={tx('{0} ekle', { 0: label })}
       style={({ pressed }) => [s.quick, primary && s.quickP, pressed && ui.pressed]}
     >
       <View style={s.quickIcon}>

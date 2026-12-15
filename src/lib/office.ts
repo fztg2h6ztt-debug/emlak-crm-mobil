@@ -40,6 +40,8 @@ export interface ListingFilter {
   q?: string;
   deal?: string;
   type?: string;
+  /** İl; boş il yazılmış eski ilanlar İstanbul sayılır. */
+  city?: string;
   district?: string;
   status?: string;
   rooms?: string;
@@ -61,6 +63,7 @@ export function filterListings(listings: Listing[], f: ListingFilter): Listing[]
     return (
       (!f.deal || l.deal === f.deal) &&
       (!f.type || l.type === f.type) &&
+      (!f.city || lower((l.city || 'İstanbul').trim()) === lower(f.city.trim())) &&
       (!f.district || l.district === f.district) &&
       (!f.status || l.status === f.status) &&
       (!f.rooms || l.rooms === f.rooms) &&

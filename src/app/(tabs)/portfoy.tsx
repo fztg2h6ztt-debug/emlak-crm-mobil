@@ -7,13 +7,15 @@ import { Icon } from '../../components/Icon';
 import { TileMap } from '../../components/TileMap';
 import { ListingCard } from '../../components/rows';
 import { Button, Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
-import { DEALS, DISTRICTS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
-import { filterListings, withUsed } from '../../lib/office';
+import { DEALS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
+import { filterListings } from '../../lib/office';
+import { canonIl, districtOptions, useHomeIl } from '../../lib/region';
 import { dealText } from '../../lib/deals';
 import { listingPos } from '../../lib/geo';
 import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 const digits = (v: string) => v.replace(/\D/g, '');
 const num = (v: string) => (v ? Number(v) : undefined);
@@ -27,6 +29,7 @@ export default function Portfolio() {
   const [q, setQ] = useState('');
   const [deal, setDeal] = useState<string>('');
   const [type, setType] = useState<string>('');
+  const [city, setCity] = useState<string>('');
   const [dist, setDist] = useState<string>('');
   const [status, setStatus] = useState<string>('');
   const [rooms, setRooms] = useState<string>('');
@@ -41,20 +44,23 @@ export default function Portfolio() {
   const [picked, setPicked] = useState<string>('');
 
   const list = useMemo(() => {
-    const r = filterListings(state.listings, { q, deal, type, district: dist, status, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
+    const r = filterListings(state.listings, { q, deal, type, city, district: dist, status, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
     return r.sort(sort === 'ucuz' ? (a, b) => a.price - b.price : sort === 'pahali' ? (a, b) => b.price - a.price : (a, b) => b.created.localeCompare(a.created));
-  }, [state.listings, q, deal, type, dist, status, rooms, pMin, pMax, m2, ada, parsel, sort]);
+  }, [state.listings, q, deal, type, city, dist, status, rooms, pMin, pMax, m2, ada, parsel, sort]);
   const pins = useMemo(
     () => list.flatMap((l) => { const pos = listingPos(l); return pos ? [{ id: l.id, pos, label: l.title, active: l.id === picked, tone: l.status === 'Pasif' || l.status === 'Satıldı' || l.status === 'Kiralandı' ? ('muted' as const) : undefined }] : []; }),
     [list, picked],
   );
   const noPos = list.length - pins.length;
   const pickedListing = list.find((l) => l.id === picked);
-  const districts = useMemo(() => withUsed(DISTRICTS, state.listings.map((l) => l.district)), [state.listings]);
+  const { il: homeIl } = useHomeIl(state.listings.map((l) => l.city));
+  // Filtrede yalnızca portföyde geçen iller; ilçeler seçilen ilin (seçilmemişse çalışılan ilin) ilçeleri.
+  const cities = useMemo(() => [...new Set(state.listings.map((l) => canonIl(l.city || homeIl)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')), [state.listings, homeIl]);
+  const districts = useMemo(() => districtOptions(city || homeIl, state.listings, homeIl), [city, homeIl, state.listings]);
 
-  const nFilters = [deal, type, dist, status, rooms, pMin || pMax, m2, ada.trim() || parsel.trim()].filter(Boolean).length;
+  const nFilters = [deal, type, city, dist, status, rooms, pMin || pMax, m2, ada.trim() || parsel.trim()].filter(Boolean).length;
   const clear = () => {
-    setDeal(''); setType(''); setDist(''); setStatus(''); setRooms(''); setPMin(''); setPMax(''); setM2(''); setAda(''); setParsel('');
+    setDeal(''); setType(''); setCity(''); setDist(''); setStatus(''); setRooms(''); setPMin(''); setPMax(''); setM2(''); setAda(''); setParsel('');
   };
   const activeCount = state.listings.filter((l) => l.status === 'Aktif').length;
 
@@ -62,11 +68,11 @@ export default function Portfolio() {
     <View style={ui.screen}>
       <View style={[ui.head, { paddingTop: insets.top + 10 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={ui.title}>Portföy</Text>
-          <Text style={ui.subtitle}>{state.listings.length} ilan, {activeCount} aktif</Text>
+          <Text style={ui.title}>{tx('Portföy')}</Text>
+          <Text style={ui.subtitle}>{state.listings.length} {tx('ilan,')} {activeCount} {tx('aktif')}</Text>
         </View>
-        <Button small label="Araçlar" icon="calc" onPress={() => router.push('/araclar')} />
-        <IconButton name="plus" label="Portföy ekle" color={colors.brick} onPress={() => router.push('/ilan-formu')} />
+        <Button small label={tx('Araçlar')} icon="calc" onPress={() => router.push('/araclar')} />
+        <IconButton name="plus" label={tx('Portföy ekle')} color={colors.brick} onPress={() => router.push('/ilan-formu')} />
       </View>
       <FlatList
         data={view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
@@ -80,40 +86,41 @@ export default function Portfolio() {
             <View style={s.searchRow}>
               <View style={s.search}>
                 <Icon name="search" size={18} color={colors.muted} />
-                <TextInput value={q} onChangeText={setQ} placeholder="Başlık, mahalle, mal sahibi" placeholderTextColor={colors.darkMuted} style={s.searchInput} accessibilityLabel="Ara" />
+                <TextInput value={q} onChangeText={setQ} placeholder={tx('Başlık, mahalle, mal sahibi')} placeholderTextColor={colors.darkMuted} style={s.searchInput} accessibilityLabel={tx('Ara')} />
               </View>
               <Pressable onPress={() => setShowFilters((v) => !v)} style={[s.filterBtn, (showFilters || nFilters > 0) && { borderColor: colors.ink }]} accessibilityRole="button">
-                <Text style={ui.bold}>Filtre{nFilters ? ` (${nFilters})` : ''}</Text>
+                <Text style={ui.bold}>{tx('Filtre')}{nFilters ? ` (${nFilters})` : ''}</Text>
               </Pressable>
               <Pressable
                 onPress={() => { setView((v) => (v === 'liste' ? 'harita' : 'liste')); setPicked(''); }}
                 style={[s.filterBtn, view === 'harita' && { borderColor: colors.ink }]}
                 accessibilityRole="button"
-                accessibilityLabel={view === 'liste' ? 'Haritada göster' : 'Liste olarak göster'}
+                accessibilityLabel={view === 'liste' ? tx('Haritada göster') : tx('Liste olarak göster')}
               >
                 <Icon name={view === 'liste' ? 'map' : 'dash'} size={20} color={colors.ink} />
               </Pressable>
             </View>
             {showFilters && (
               <View style={{ marginTop: 12 }}>
-                <Chips label="İşlem" options={DEALS} value={deal as never} onChange={setDeal} allowEmpty />
-                <Chips label="Tip" options={LISTING_TYPES} value={type as never} onChange={setType} allowEmpty />
-                <SearchSelect label="İlçe" options={districts} value={dist} onChange={setDist} allowEmpty placeholder="Tümü" />
-                <Chips label="Oda" options={ROOMS} value={rooms as never} onChange={setRooms} allowEmpty />
+                <Chips label={tx('İşlem')} options={DEALS} value={deal as never} onChange={setDeal} allowEmpty />
+                <Chips label={tx('Tip')} options={LISTING_TYPES} value={type as never} onChange={setType} allowEmpty />
+                {cities.length > 1 ? <SearchSelect label={tx('İl')} options={cities} value={city} onChange={(v) => { setCity(v); setDist(''); }} allowEmpty placeholder={tx('Tümü')} /> : null}
+                <SearchSelect label={tx('İlçe')} options={districts} value={dist} onChange={setDist} allowEmpty placeholder={tx('Tümü')} />
+                <Chips label={tx('Oda')} options={ROOMS} value={rooms as never} onChange={setRooms} allowEmpty />
                 <View style={s.two}>
-                  <View style={{ flex: 1 }}><Field label="Fiyat en az" value={pMin} onChangeText={(v) => setPMin(digits(v))} keyboardType="number-pad" placeholder="0" /></View>
-                  <View style={{ flex: 1 }}><Field label="Fiyat en çok" value={pMax} onChangeText={(v) => setPMax(digits(v))} keyboardType="number-pad" placeholder="Sınırsız" /></View>
+                  <View style={{ flex: 1 }}><Field label={tx('Fiyat en az')} value={pMin} onChangeText={(v) => setPMin(digits(v))} keyboardType="number-pad" placeholder="0" /></View>
+                  <View style={{ flex: 1 }}><Field label={tx('Fiyat en çok')} value={pMax} onChangeText={(v) => setPMax(digits(v))} keyboardType="number-pad" placeholder={tx('Sınırsız')} /></View>
                 </View>
-                <Field label="En az m²" value={m2} onChangeText={(v) => setM2(digits(v))} keyboardType="number-pad" placeholder="Fark etmez" />
+                <Field label={tx('En az m²')} value={m2} onChangeText={(v) => setM2(digits(v))} keyboardType="number-pad" placeholder={tx('Fark etmez')} />
                 <View style={s.two}>
-                  <View style={{ flex: 1 }}><Field label="Ada" value={ada} onChangeText={setAda} placeholder="Örn. 1234" /></View>
-                  <View style={{ flex: 1 }}><Field label="Parsel" value={parsel} onChangeText={setParsel} placeholder="Örn. 5" /></View>
+                  <View style={{ flex: 1 }}><Field label={tx('Ada')} value={ada} onChangeText={setAda} placeholder={tx('Örn. 1234')} /></View>
+                  <View style={{ flex: 1 }}><Field label={tx('Parsel')} value={parsel} onChangeText={setParsel} placeholder={tx('Örn. 5')} /></View>
                 </View>
-                <Chips label="Durum" options={LISTING_STATUS} value={status as never} onChange={setStatus} allowEmpty />
-                <Chips label="Sıralama" options={SORTS} value={sort} onChange={(v) => setSort(v || 'yeni')} labels={SORT_LABELS} />
+                <Chips label={tx('Durum')} options={LISTING_STATUS} value={status as never} onChange={setStatus} allowEmpty />
+                <Chips label={tx('Sıralama')} options={SORTS} value={sort} onChange={(v) => setSort(v || 'yeni')} labels={SORT_LABELS} />
                 {nFilters > 0 && (
                   <Pressable onPress={clear} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                    <Text style={[ui.bold, { color: colors.brick }]}>Filtreleri temizle</Text>
+                    <Text style={[ui.bold, { color: colors.brick }]}>{tx('Filtreleri temizle')}</Text>
                   </Pressable>
                 )}
               </View>
@@ -122,15 +129,15 @@ export default function Portfolio() {
               <View style={{ marginTop: 12 }}>
                 <TileMap pins={pins} height={420} onPinPress={setPicked} fitKey={pins.map((p) => p.id).join(',')} />
                 <Text style={[ui.meta, { marginTop: 8 }]}>
-                  {pins.length ? `${pins.length} ilan haritada.` : 'Bu ilanların hiçbirinin konumu yok.'}
-                  {noPos > 0 ? ` ${noPos} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.` : ''}
-                  {pins.length > 0 && !pickedListing ? ' Ayrıntı için iğneye dokunun.' : ''}
+                  {pins.length ? tx('{0} ilan haritada.', { 0: pins.length }) : tx('Bu ilanların hiçbirinin konumu yok.')}
+                  {noPos > 0 ? tx(' {0} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.', { 0: noPos }) : ''}
+                  {pins.length > 0 && !pickedListing ? tx(' Ayrıntı için iğneye dokunun.') : ''}
                 </Text>
               </View>
             )}
           </View>
         }
-        ListEmptyComponent={view === 'harita' ? undefined : <Empty text={state.listings.length ? 'Bu filtrelere uyan ilan yok.' : 'Henüz portföy yok. Sağ üstteki + ile ekleyin.'} />}
+        ListEmptyComponent={view === 'harita' ? undefined : <Empty text={state.listings.length ? tx('Bu filtrelere uyan ilan yok.') : tx('Henüz portföy yok. Sağ üstteki + ile ekleyin.')} />}
       />
     </View>
   );

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BRAND } from '../brand';
 import { BrandMark } from '../components/BrandMark';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { Button, Field, st as ui } from '../components/ui';
 import { KVKK_URL, PRIVACY_URL, WHATSAPP_WELCOME } from '../config';
 import { consentMeta, signUpProblem } from '../lib/account';
@@ -12,6 +13,7 @@ import { cleanInviteCode, savePendingInvite } from '../lib/pendingInvite';
 import { clearAuthLinkFromUrl, resetRedirectUrl, supabase, trError } from '../lib/supabase';
 import { recovery, useRecovery } from '../state/recovery';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 type Mode = 'in' | 'up' | 'code' | 'forgot';
 
@@ -61,13 +63,13 @@ export function AuthScreen() {
     setError('');
     setInfo('');
     const e = email.trim().toLowerCase();
-    if (!e.includes('@')) return setError('Geçerli bir e-posta adresi yazın.');
+    if (!e.includes('@')) return setError(tx('Geçerli bir e-posta adresi yazın.'));
     if (mode === 'forgot') {
       setBusy(true);
       try {
         const { error: err } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: resetRedirectUrl() });
         if (err) throw err;
-        setInfo(`${e} adresi kayıtlıysa şifre yenileme bağlantısı gönderildi. E-postadaki bağlantıyı açıp yeni şifrenizi belirleyin. Gelen kutunuzda yoksa gereksiz (spam) klasörüne bakın.`);
+        setInfo(tx('{0} adresi kayıtlıysa şifre yenileme bağlantısı gönderildi. E-postadaki bağlantıyı açıp yeni şifrenizi belirleyin. Gelen kutunuzda yoksa gereksiz (spam) klasörüne bakın.', { 0: e }));
       } catch (err) {
         setError(trError(err));
       } finally {
@@ -75,9 +77,9 @@ export function AuthScreen() {
       }
       return;
     }
-    if (password.length < 6) return setError('Şifre en az 6 karakter olmalı.');
+    if (password.length < 6) return setError(tx('Şifre en az 6 karakter olmalı.'));
     const invite = cleanInviteCode(code);
-    if (mode === 'code' && !invite) return setError('Ofis sahibinden aldığınız 6 karakterlik davet kodunu yazın.');
+    if (mode === 'code' && !invite) return setError(tx('Ofis sahibinden aldığınız 6 karakterlik davet kodunu yazın.'));
     if (mode === 'up' || mode === 'code') {
       const problem = signUpProblem({ name, kvkk, privacy, phone: WHATSAPP_WELCOME ? phone : '' });
       if (problem) return setError(problem);
@@ -103,7 +105,7 @@ export function AuthScreen() {
           throw err;
         }
         if (!data.session) {
-          setInfo(`${e} adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıkladıktan sonra buradan giriş yapın${invite ? '; davet kodunuz ofise katılırken kendiliğinden kullanılır' : ''}.`);
+          setInfo(tx('{0} adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıkladıktan sonra buradan giriş yapın{1}.', { 0: e, 1: invite ? '; davet kodunuz ofise katılırken kendiliğinden kullanılır' : '' }));
           setMode('in');
           setPassword('');
         }
@@ -119,21 +121,22 @@ export function AuthScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <View style={s.logo}>
+          <LanguagePicker compact />
           <BrandMark size={64} />
         </View>
         <Text style={s.title}>{BRAND.appName}</Text>
-        <Text style={[ui.meta, { fontSize: 16, marginBottom: 26 }]}>Ofisinizin portföyü, müşterileri ve randevuları tek yerde.</Text>
+        <Text style={[ui.meta, { fontSize: 16, marginBottom: 26 }]}>{tx('Ofisinizin portföyü, müşterileri ve randevuları tek yerde.')}</Text>
 
         {mode === 'forgot' ? (
           <View style={{ marginBottom: 14 }}>
-            <Text style={[ui.h2, { marginBottom: 6 }]}>Şifrenizi mi unuttunuz?</Text>
-            <Text style={ui.meta}>Hesabınızın e-posta adresini yazın; yeni şifre belirlemeniz için bir bağlantı gönderelim.</Text>
+            <Text style={[ui.h2, { marginBottom: 6 }]}>{tx('Şifrenizi mi unuttunuz?')}</Text>
+            <Text style={ui.meta}>{tx('Hesabınızın e-posta adresini yazın; yeni şifre belirlemeniz için bir bağlantı gönderelim.')}</Text>
           </View>
         ) : (
           <View style={s.tabs}>
             {(['in', 'up', 'code'] as const).map((m) => (
               <Pressable key={m} onPress={() => switchMode(m)} style={[s.tab, mode === m && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-                <Text style={[s.tabText, mode === m && { color: colors.ink }]}>{m === 'in' ? 'Giriş yap' : m === 'up' ? 'Hesap aç' : 'Davet kodu'}</Text>
+                <Text style={[s.tabText, mode === m && { color: colors.ink }]}>{m === 'in' ? tx('Giriş yap') : m === 'up' ? tx('Hesap aç') : tx('Davet kodu')}</Text>
               </Pressable>
             ))}
           </View>
@@ -141,42 +144,42 @@ export function AuthScreen() {
 
         {mode === 'code' && (
           <>
-            <Text style={[ui.meta, { marginBottom: 12 }]}>Ofis sahibinin verdiği kodla hesap açıp ofise katılın. Hesabınız varsa aynı e-posta ve şifreyi yazın.</Text>
-            <Field label="Davet kodu" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="Örn. 4F9A2C" style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />
+            <Text style={[ui.meta, { marginBottom: 12 }]}>{tx('Ofis sahibinin verdiği kodla hesap açıp ofise katılın. Hesabınız varsa aynı e-posta ve şifreyi yazın.')}</Text>
+            <Field label={tx('Davet kodu')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder={tx('Örn. 4F9A2C')} style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />
           </>
         )}
-        {(mode === 'up' || mode === 'code') && <Field label="Adınız soyadınız" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />}
-        <Field label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" onSubmitEditing={mode === 'forgot' ? submit : undefined} />
+        {(mode === 'up' || mode === 'code') && <Field label={tx('Adınız soyadınız')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />}
+        <Field label={tx('E-posta')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" onSubmitEditing={mode === 'forgot' ? submit : undefined} />
         {mode !== 'forgot' && (
           <Field
-            label="Şifre"
+            label={tx('Şifre')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             textContentType={mode === 'in' ? 'password' : 'newPassword'}
             autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-            placeholder={mode === 'in' ? undefined : 'En az 6 karakter'}
+            placeholder={mode === 'in' ? undefined : tx('En az 6 karakter')}
             onSubmitEditing={submit}
             returnKeyType="go"
           />
         )}
         {(mode === 'up' || mode === 'code') && WHATSAPP_WELCOME && (
           <Field
-            label="Cep telefonu (isteğe bağlı)"
+            label={tx('Cep telefonu (isteğe bağlı)')}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
-            placeholder="05XX XXX XX XX · hoş geldin mesajı WhatsApp'tan gelir"
+            placeholder={tx('05XX XXX XX XX · hoş geldin mesajı WhatsApp\'tan gelir')}
           />
         )}
 
         {mode === 'in' && (
           <View style={s.row}>
-            <Check on={remember} onPress={() => setRememberOn((v) => !v)} label="Beni hatırla" />
+            <Check on={remember} onPress={() => setRememberOn((v) => !v)} label={tx('Beni hatırla')} />
             <Pressable onPress={() => switchMode('forgot')} accessibilityRole="link" hitSlop={8}>
-              <Text style={s.link}>Parolamı unuttum</Text>
+              <Text style={s.link}>{tx('Parolamı unuttum')}</Text>
             </Pressable>
           </View>
         )}
@@ -185,14 +188,14 @@ export function AuthScreen() {
             <Check
               on={kvkk}
               onPress={() => setKvkk((v) => !v)}
-              label={<Text><Text style={s.link} onPress={() => Linking.openURL(KVKK_URL)}>KVKK Aydınlatma Metni</Text>'ni okudum.</Text>}
-              a11y="KVKK Aydınlatma Metni'ni okudum"
+              label={<Text><Text style={s.link} onPress={() => Linking.openURL(KVKK_URL)}>{tx('KVKK Aydınlatma Metni')}</Text>{tx('\'ni okudum.')}</Text>}
+              a11y={tx('KVKK Aydınlatma Metni\'ni okudum')}
             />
             <Check
               on={privacy}
               onPress={() => setPrivacy((v) => !v)}
-              label={<Text><Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)}>Gizlilik Politikası</Text>'nı okudum ve kabul ediyorum.</Text>}
-              a11y="Gizlilik Politikası'nı okudum ve kabul ediyorum"
+              label={<Text><Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)}>{tx('Gizlilik Politikası')}</Text>{tx('\'nı okudum ve kabul ediyorum.')}</Text>}
+              a11y={tx('Gizlilik Politikası\'nı okudum ve kabul ediyorum')}
             />
           </View>
         )}
@@ -200,18 +203,18 @@ export function AuthScreen() {
         {error ? <Text style={[s.msg, { color: colors.brick }]}>{error}</Text> : null}
         {info ? <Text style={[s.msg, { color: colors.ok }]}>{info}</Text> : null}
         <Button
-          label={busy ? 'Bekleyin…' : mode === 'in' ? 'Giriş yap' : mode === 'up' ? 'Hesap aç' : mode === 'code' ? 'Ofise katıl' : 'Bağlantıyı gönder'}
+          label={busy ? tx('Bekleyin…') : mode === 'in' ? tx('Giriş yap') : mode === 'up' ? tx('Hesap aç') : mode === 'code' ? tx('Ofise katıl') : tx('Bağlantıyı gönder')}
           kind="primary"
           onPress={submit}
           disabled={busy}
         />
         {mode === 'forgot' ? (
           <Pressable onPress={() => switchMode('in')} accessibilityRole="button" style={{ marginTop: 18, alignSelf: 'flex-start' }} hitSlop={8}>
-            <Text style={s.link}>Girişe dön</Text>
+            <Text style={s.link}>{tx('Girişe dön')}</Text>
           </Pressable>
         ) : (
           <Text style={[ui.meta, { marginTop: 18 }]}>
-            {mode === 'in' ? 'Ofisinize ilk kez mi katılıyorsunuz? "Davet kodu" sekmesinden kodu yazıp katılın.' : mode === 'up' ? 'Hesap açtıktan sonra yeni bir ofis kurabilir ya da ofis sahibinden aldığınız davet koduyla katılabilirsiniz.' : 'Kodu ofis sahibi Ayarlar > Ofis ve ekip bölümünden paylaşır.'}
+            {mode === 'in' ? tx('Ofisinize ilk kez mi katılıyorsunuz? "Davet kodu" sekmesinden kodu yazıp katılın.') : mode === 'up' ? tx('Hesap açtıktan sonra yeni bir ofis kurabilir ya da ofis sahibinden aldığınız davet koduyla katılabilirsiniz.') : tx('Kodu ofis sahibi Ayarlar > Ofis ve ekip bölümünden paylaşır.')}
           </Text>
         )}
       </ScrollView>

@@ -5,6 +5,7 @@ import { colors, fonts } from '../theme';
 import { Icon } from './Icon';
 import { Card, st as ui } from './ui';
 import { SHOW_PAID } from '../lib/storeRules';
+import { tx } from '../lib/i18n';
 
 /**
  * Kilitli özellik kartı: ne kazandıracağını söyler, dokununca Premium ekranı açılır.
@@ -28,7 +29,7 @@ export function PremiumLock({ title, text, compact, nativeText }: { title: strin
           <Text style={[ui.bold, { fontSize: 15 }]}>{title}</Text>
           {text ? <Text style={[ui.meta, { marginTop: 2 }]}>{text}</Text> : null}
         </View>
-        <Text style={s.cta}>Premium</Text>
+        <Text style={s.cta}>{tx('Premium')}</Text>
       </View>
     </Card>
   );
@@ -38,9 +39,9 @@ export function PremiumLock({ title, text, compact, nativeText }: { title: strin
 export function PremiumTag({ onPress }: { onPress?: () => void }) {
   if (!SHOW_PAID) return null;
   return (
-    <Pressable onPress={onPress ?? (() => router.push('/premium'))} accessibilityRole="button" accessibilityLabel="Premium" style={s.tag}>
+    <Pressable onPress={onPress ?? (() => router.push('/premium'))} accessibilityRole="button" accessibilityLabel={tx('Premium')} style={s.tag}>
       <Icon name="star" size={11} color="#fff" strokeWidth={2.6} />
-      <Text style={s.tagText}>Premium</Text>
+      <Text style={s.tagText}>{tx('Premium')}</Text>
     </Pressable>
   );
 }

@@ -11,6 +11,7 @@ import { SHOW_PAID } from '../../lib/storeRules';
 import { usePref } from '../../state/prefs';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 export function ContractsPanel() {
   const { listingId } = useLocalSearchParams<{ listingId?: string }>();
@@ -22,9 +23,9 @@ export function ContractsPanel() {
 
   return (
     <>
-        {listing ? <Text style={[ui.bold, { marginBottom: 6 }]}>{listing.title} için doldurulacak</Text> : null}
+        {listing ? <Text style={[ui.bold, { marginBottom: 6 }]}>{listing.title} {tx('için doldurulacak')}</Text> : null}
         <Text style={[ui.meta, { marginBottom: 14 }]}>
-          Şablonlar Taşınmaz Ticareti Hakkında Yönetmelik ve Türk Borçlar Kanunu'na göre hazırlandı; hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin, gerekirse bir avukata danışın.
+          {tx('Şablonlar Taşınmaz Ticareti Hakkında Yönetmelik ve Türk Borçlar Kanunu\'na göre hazırlandı; hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin, gerekirse bir avukata danışın.')}
         </Text>
         {TEMPLATES.map((t) => (
           <Card key={t.kind} style={{ marginBottom: 10 }} onPress={() => router.push({ pathname: '/belge', params: { kind: t.kind, ...(listingId ? { listingId } : {}) } })}>
@@ -39,27 +40,27 @@ export function ContractsPanel() {
           </Card>
         ))}
         <Text style={[ui.meta, { marginTop: 4 }]}>
-          {plan === 'premium' && logoUrl ? 'Belgelerin üstüne ofis logonuz basılır.' : plan === 'premium' ? (SHOW_PAID ? 'Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.' : 'Ayarlar > Ofis logosu bölümünden logo eklerseniz belgelerin üstüne basılır.') : SHOW_PAID ? 'Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.' : 'Belgelerin üstünde ofis adınız yazar.'}
+          {plan === 'premium' && logoUrl ? tx('Belgelerin üstüne ofis logonuz basılır.') : plan === 'premium' ? (SHOW_PAID ? tx('Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.') : tx('Ayarlar > Ofis logosu bölümünden logo eklerseniz belgelerin üstüne basılır.')) : SHOW_PAID ? tx('Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.') : tx('Belgelerin üstünde ofis adınız yazar.')}
         </Text>
 
-        <Section title="Belge bilgileri" right={edit ? undefined : <Button small label="Düzenle" icon="edit" onPress={() => setEdit(true)} />}>
+        <Section title={tx('Belge bilgileri')} right={edit ? undefined : <Button small label={tx('Düzenle')} icon="edit" onPress={() => setEdit(true)} />}>
           {edit ? (
             <Card>
-              <Field label="Taşınmaz ticareti yetki belgesi no" value={settings.yetkiNo} onChangeText={(v) => setSettings((o) => ({ ...o, yetkiNo: v }))} maxLength={60} />
-              <Field label="Ofis adresi" value={settings.address} onChangeText={(v) => setSettings((o) => ({ ...o, address: v }))} maxLength={200} multiline />
-              <Field label="Sorumlu emlak danışmanı" value={settings.consultant} onChangeText={(v) => setSettings((o) => ({ ...o, consultant: v }))} placeholder={state.office.agent || 'Adı soyadı'} maxLength={80} />
-              <Button label="Tamam" kind="primary" onPress={() => setEdit(false)} />
-              <Text style={[ui.meta, { marginTop: 8 }]}>Bu bilgiler bu telefonda saklanır. Ofis adı ve telefonu Ayarlar'dan gelir.</Text>
+              <Field label={tx('Taşınmaz ticareti yetki belgesi no')} value={settings.yetkiNo} onChangeText={(v) => setSettings((o) => ({ ...o, yetkiNo: v }))} maxLength={60} />
+              <Field label={tx('Ofis adresi')} value={settings.address} onChangeText={(v) => setSettings((o) => ({ ...o, address: v }))} maxLength={200} multiline />
+              <Field label={tx('Sorumlu emlak danışmanı')} value={settings.consultant} onChangeText={(v) => setSettings((o) => ({ ...o, consultant: v }))} placeholder={state.office.agent || tx('Adı soyadı')} maxLength={80} />
+              <Button label={tx('Tamam')} kind="primary" onPress={() => setEdit(false)} />
+              <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Bu bilgiler bu telefonda saklanır. Ofis adı ve telefonu Ayarlar\'dan gelir.')}</Text>
             </Card>
           ) : (
             <Card>
-              <Text style={ui.meta}>Yetki belgesi no</Text>
-              <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.yetkiNo || 'Girilmemiş'}</Text>
-              <Text style={ui.meta}>Ofis adresi</Text>
-              <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.address || 'Girilmemiş'}</Text>
-              <Text style={ui.meta}>Sorumlu emlak danışmanı</Text>
-              <Text style={ui.bold}>{settings.consultant || state.office.agent || 'Girilmemiş'}</Text>
-              {missing ? <Text style={[ui.meta, { marginTop: 8, color: colors.brick }]}>Yönetmelik yetki belgesi numarasının ve iletişim bilgilerinin sözleşmede yer almasını istiyor.</Text> : null}
+              <Text style={ui.meta}>{tx('Yetki belgesi no')}</Text>
+              <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.yetkiNo || tx('Girilmemiş')}</Text>
+              <Text style={ui.meta}>{tx('Ofis adresi')}</Text>
+              <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.address || tx('Girilmemiş')}</Text>
+              <Text style={ui.meta}>{tx('Sorumlu emlak danışmanı')}</Text>
+              <Text style={ui.bold}>{settings.consultant || state.office.agent || tx('Girilmemiş')}</Text>
+              {missing ? <Text style={[ui.meta, { marginTop: 8, color: colors.brick }]}>{tx('Yönetmelik yetki belgesi numarasının ve iletişim bilgilerinin sözleşmede yer almasını istiyor.')}</Text> : null}
             </Card>
           )}
         </Section>

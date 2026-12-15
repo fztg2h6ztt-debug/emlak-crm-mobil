@@ -6,6 +6,7 @@ import { AppState, Platform } from 'react-native';
 import { CLOUD, SUPABASE_KEY, SUPABASE_URL, WEB_APP_URL } from '../config';
 import { readAuthLink } from './account';
 import { authStorage } from './authStorage';
+import { tx } from './i18n';
 
 /**
  * Şifre yenileme e-postasındaki bağlantı web sürümünü açar. Adres, istemci kurulup
@@ -67,8 +68,8 @@ export function trError(e: unknown): string {
     [/Davet kodu bulunamadı/, 'Davet kodu bulunamadı. Kodu ofis sahibinden kontrol edin.'],
     [/Zaten bir ofise üyesiniz/, 'Bu hesap zaten bir ofise üye.'],
   ];
-  for (const [re, tr] of map) if (re.test(m)) return tr;
-  return m || 'Bilinmeyen bir hata oluştu.';
+  for (const [re, tr] of map) if (re.test(m)) return tx(tr);
+  return m ? tx(m) : tx('Bilinmeyen bir hata oluştu.');
 }
 
 /** Ağ hatası mı (tekrar denenir), yoksa sunucu kaydı reddetti mi. */

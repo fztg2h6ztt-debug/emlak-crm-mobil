@@ -12,6 +12,7 @@ import { ownerReport, PERIOD_LABELS, reportHtml, reportPdfData, reportText, type
 import { canUse } from '../../lib/plan';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 const PERIODS = ['7', '30', '0'] as const;
 const LABELS: Record<string, string> = { 7: PERIOD_LABELS[7], 30: PERIOD_LABELS[30], 0: PERIOD_LABELS[0] };
@@ -50,11 +51,11 @@ export default function OwnerReportScreen() {
     };
   }, [web, ok, r]);
 
-  if (!l || !r) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
+  if (!l || !r) return <Screen title={tx('İlan bulunamadı')} back><Empty text={tx('Bu ilan silinmiş olabilir.')} /></Screen>;
   if (!ok)
     return (
-      <Screen title="Mal sahibi raporu" back>
-        <PremiumLock title="Mal sahibi raporu" text="Ev sahibine haftalık logolu rapor: gösterim, ilgilenen müşteri ve teklifler." />
+      <Screen title={tx('Mal sahibi raporu')} back>
+        <PremiumLock title={tx('Mal sahibi raporu')} text={tx('Ev sahibine haftalık logolu rapor: gösterim, ilgilenen müşteri ve teklifler.')} />
       </Screen>
     );
 
@@ -68,34 +69,34 @@ export default function OwnerReportScreen() {
       await navigator.share({ files: [f], title: `${r.heading} · Mal sahibi raporu` });
       return true;
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setMsg('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.');
+      if ((e as Error)?.name !== 'AbortError') setMsg(tx('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.'));
       return false;
     }
   };
   const sendPdf = async () => {
     setMsg('');
-    if (!pdf) return setMsg('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.');
+    if (!pdf) return setMsg(tx('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.'));
     if (canShareFile(pdf)) {
       if (await shareFile(pdf)) {
         sent();
-        setMsg('Rapor gönderildi olarak işaretlendi.');
+        setMsg(tx('Rapor gönderildi olarak işaretlendi.'));
       }
       return;
     }
     downloadFile(pdf);
     sent();
-    setMsg('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.');
+    setMsg(tx('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.'));
   };
   const savePdf = async () => {
     setMsg('');
-    if (!pdf) return setMsg('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.');
+    if (!pdf) return setMsg(tx('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.'));
     if (isIOS() && canShareFile(pdf)) {
-      setMsg('Açılan menüde "Dosyalara Kaydet"i seçin.');
+      setMsg(tx('Açılan menüde "Dosyalara Kaydet"i seçin.'));
       await shareFile(pdf);
       return;
     }
     downloadFile(pdf);
-    setMsg(`PDF indirildi: ${pdf.name}`);
+    setMsg(tx('PDF indirildi: {0}', { 0: pdf.name }));
   };
 
   const status = failed ? 'PDF hazırlanamadı; metni WhatsApp\'tan gönderebilirsiniz.' : web && !pdf ? 'PDF hazırlanıyor…' : '';
@@ -104,27 +105,27 @@ export default function OwnerReportScreen() {
       {msg || status ? <Text style={ui.meta}>{msg || status}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {l.ownerTel ? (
-          <Button label="WhatsApp'tan gönder" kind="primary" icon="chat" style={{ flex: 1 }} onPress={sendWhatsapp} />
+          <Button label={tx('WhatsApp\'tan gönder')} kind="primary" icon="chat" style={{ flex: 1 }} onPress={sendWhatsapp} />
         ) : (
-          <Button label="Metni paylaş" kind="primary" icon="share" style={{ flex: 1 }} onPress={() => { sent(); shareText(reportText(r)); }} />
+          <Button label={tx('Metni paylaş')} kind="primary" icon="share" style={{ flex: 1 }} onPress={() => { sent(); shareText(reportText(r)); }} />
         )}
-        {web && !failed ? <Button label="PDF olarak gönder" icon="share" style={{ flex: 1 }} onPress={sendPdf} /> : null}
+        {web && !failed ? <Button label={tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={sendPdf} /> : null}
       </View>
-      {web && !failed ? <Button label="PDF olarak kaydet" onPress={savePdf} /> : null}
-      <Button label="Kapat" icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/portfoy/${l.id}`))} />
+      {web && !failed ? <Button label={tx('PDF olarak kaydet')} onPress={savePdf} /> : null}
+      <Button label={tx('Kapat')} icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/portfoy/${l.id}`))} />
     </View>
   );
 
   return (
-    <Screen title="Mal sahibi raporu" subtitle={l.owner || undefined} back scroll={!web} footer={footer}>
+    <Screen title={tx('Mal sahibi raporu')} subtitle={l.owner || undefined} back scroll={!web} footer={footer}>
       <Chips options={PERIODS} value={period} onChange={(v) => v && setPeriod(v)} labels={LABELS} />
-      <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} placeholder="Örn. Bu hafta iki ciddi alıcı ikinci kez görmek istedi." multiline maxLength={500} />
+      <Field label={tx('Not (isteğe bağlı)')} value={note} onChangeText={setNote} placeholder={tx('Örn. Bu hafta iki ciddi alıcı ikinci kez görmek istedi.')} multiline maxLength={500} />
       <Text style={[ui.meta, { marginBottom: 8 }]}>
-        Raporda müşteri adı ya da telefonu yer almaz; yalnızca sayılar ve teklif tutarları görünür.
-        {l.reportSent ? ` Son rapor: ${l.reportSent.split('-').reverse().join('.')}.` : ''}
+        {tx('Raporda müşteri adı ya da telefonu yer almaz; yalnızca sayılar ve teklif tutarları görünür.')}
+        {l.reportSent ? tx(' Son rapor: {0}.', { 0: l.reportSent.split('-').reverse().join('.') }) : ''}
       </Text>
       {web ? (
-        <iframe title="Mal sahibi raporu" srcDoc={reportHtml(r)} style={{ flex: 1, width: '100%', minHeight: 380, border: 0, borderRadius: 8, background: '#fff' }} />
+        <iframe title={tx('Mal sahibi raporu')} srcDoc={reportHtml(r)} style={{ flex: 1, width: '100%', minHeight: 380, border: 0, borderRadius: 8, background: '#fff' }} />
       ) : (
         <Text style={[ui.meta, { color: colors.ink, lineHeight: 21 }]}>{reportText(r)}</Text>
       )}

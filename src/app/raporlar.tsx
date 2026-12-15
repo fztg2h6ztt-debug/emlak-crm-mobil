@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { useRates } from '../state/fx';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 const MONTHS_BACK = 6;
 
@@ -39,8 +40,8 @@ export default function Reports() {
 
   if (!premium)
     return (
-      <Screen title="Raporlar" back>
-        <PremiumLock title="Aylık satış ve danışman raporları" text="Kapanışlar, komisyon, yer göstermeler ve her danışmanın yaptıkları Premium'da." />
+      <Screen title={tx('Raporlar')} back>
+        <PremiumLock title={tx('Aylık satış ve danışman raporları')} text={tx('Kapanışlar, komisyon, yer göstermeler ve her danışmanın yaptıkları Premium\'da.')} />
       </Screen>
     );
 
@@ -49,29 +50,29 @@ export default function Reports() {
   const sum = rows.reduce((a, r) => ({ closed: a.closed + r.closed, volume: a.volume + r.volume, commission: a.commission + r.commission, shows: a.shows + r.shows }), { closed: 0, volume: 0, commission: 0, shows: 0 });
 
   return (
-    <Screen title="Raporlar" subtitle={`Son ${MONTHS_BACK} ay`} back>
+    <Screen title={tx('Raporlar')} subtitle={tx('Son {0} ay', { 0: MONTHS_BACK })} back>
       <View style={s.kpis}>
-        <Kpi n={String(sum.closed)} label="Kapanış" />
-        <Kpi n={String(sum.shows)} label="Yer gösterme" />
-        <Kpi n={tl(sum.commission)} label="Komisyon" />
-        <Kpi n={tl(sum.volume)} label="Satış/kira hacmi" />
+        <Kpi n={String(sum.closed)} label={tx('Kapanış')} />
+        <Kpi n={String(sum.shows)} label={tx('Yer gösterme')} />
+        <Kpi n={tl(sum.commission)} label={tx('Komisyon')} />
+        <Kpi n={tl(sum.volume)} label={tx('Satış/kira hacmi')} />
       </View>
-      {missingFx ? <Text style={[ui.meta, { marginTop: 8 }]}>Döviz kuru alınamadığı için dövizli kapanışlar toplama eklenmedi.</Text> : null}
+      {missingFx ? <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Döviz kuru alınamadığı için dövizli kapanışlar toplama eklenmedi.')}</Text> : null}
 
-      <Section title="Aylara göre">
+      <Section title={tx('Aylara göre')}>
         <Card style={{ paddingVertical: 4 }}>
           <View style={[s.row, s.head]}>
-            <Text style={[s.c1, s.h]}>Ay</Text>
-            <Text style={[s.c, s.h]}>Kapanış</Text>
-            <Text style={[s.c, s.h]}>Gösterme</Text>
-            <Text style={[s.c, s.h]}>Yeni ilan</Text>
-            <Text style={[s.c, s.h]}>Yeni müşteri</Text>
+            <Text style={[s.c1, s.h]}>{tx('Ay')}</Text>
+            <Text style={[s.c, s.h]}>{tx('Kapanış')}</Text>
+            <Text style={[s.c, s.h]}>{tx('Gösterme')}</Text>
+            <Text style={[s.c, s.h]}>{tx('Yeni ilan')}</Text>
+            <Text style={[s.c, s.h]}>{tx('Yeni müşteri')}</Text>
           </View>
           {rows.map((r) => (
             <View key={r.month} style={s.row}>
               <View style={s.c1}>
                 <Text style={[ui.bold, { fontSize: 14 }]}>{r.label}</Text>
-                {r.commission ? <Text style={[ui.meta, { fontSize: 12 }]}>{tl(r.commission)} komisyon</Text> : null}
+                {r.commission ? <Text style={[ui.meta, { fontSize: 12 }]}>{tl(r.commission)} {tx('komisyon')}</Text> : null}
               </View>
               <Text style={s.c}>{r.closed}</Text>
               <Text style={s.c}>{r.shows}</Text>
@@ -82,7 +83,7 @@ export default function Reports() {
         </Card>
       </Section>
 
-      <Section title="Danışmanlar">
+      <Section title={tx('Danışmanlar')}>
         <Card style={{ paddingVertical: 4 }}>
           {agents.length ? (
             agents.map((a) => (
@@ -97,10 +98,10 @@ export default function Reports() {
               </View>
             ))
           ) : (
-            <Empty text={cloud && log === null ? 'Yükleniyor…' : 'Bu dönemde kayıtlı hareket yok.'} />
+            <Empty text={cloud && log === null ? tx('Yükleniyor…') : tx('Bu dönemde kayıtlı hareket yok.')} />
           )}
         </Card>
-        <Text style={[ui.meta, { marginTop: 6 }]}>Uygulamadaki hareket kayıtlarından sayılır: eklenen portföy ve müşteri, görüşme notu, tamamlanan randevu ve görev, gönderilen fırsat mesajı.</Text>
+        <Text style={[ui.meta, { marginTop: 6 }]}>{tx('Uygulamadaki hareket kayıtlarından sayılır: eklenen portföy ve müşteri, görüşme notu, tamamlanan randevu ve görev, gönderilen fırsat mesajı.')}</Text>
       </Section>
     </Screen>
   );

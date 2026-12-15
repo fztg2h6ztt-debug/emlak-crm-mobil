@@ -7,6 +7,7 @@ import { Button, Card, Chips, DayPicker, Empty, Field, Screen, Section } from '.
 import { today } from '../../lib/format';
 import { myTasks, teamChoices } from '../../lib/tasks';
 import { useStore } from '../../state/Store';
+import { tx } from '../../lib/i18n';
 
 export default function Tasks() {
   const { state, dispatch, members, me, plan } = useStore();
@@ -30,16 +31,16 @@ export default function Tasks() {
   };
 
   return (
-    <Screen title="Görevler" subtitle={`${open.length} açık, ${done.length} tamamlandı`}>
+    <Screen title={tx('Görevler')} subtitle={tx('{0} açık, {1} tamamlandı', { 0: open.length, 1: done.length })}>
       <Card>
-        <Field label="Yeni görev" value={text} onChangeText={setText} placeholder="Örn. Villa için yetki belgesi al" returnKeyType="done" onSubmitEditing={add} />
-        <DayPicker label="Son tarih" value={due} onChange={setDue} />
-        {team.ids.length ? <Chips label="Kim yapacak?" options={team.ids} labels={team.labels} value={to} onChange={setTo} allowEmpty /> : null}
-        <Button label="Görevi ekle" kind="primary" icon="plus" onPress={add} disabled={!text.trim()} />
+        <Field label={tx('Yeni görev')} value={text} onChangeText={setText} placeholder={tx('Örn. Villa için yetki belgesi al')} returnKeyType="done" onSubmitEditing={add} />
+        <DayPicker label={tx('Son tarih')} value={due} onChange={setDue} />
+        {team.ids.length ? <Chips label={tx('Kim yapacak?')} options={team.ids} labels={team.labels} value={to} onChange={setTo} allowEmpty /> : null}
+        <Button label={tx('Görevi ekle')} kind="primary" icon="plus" onPress={add} disabled={!text.trim()} />
       </Card>
       {!premium && members.length > 1 ? (
         <View style={{ marginTop: 12 }}>
-          <PremiumLock compact title="Görevi danışmana atayın" text="Görev atama ve kişiye göre görev listesi Premium'da." />
+          <PremiumLock compact title={tx('Görevi danışmana atayın')} text={tx('Görev atama ve kişiye göre görev listesi Premium\'da.')} />
         </View>
       ) : null}
       {team.ids.length ? (
@@ -47,11 +48,11 @@ export default function Tasks() {
           <Chips options={['mine', 'all'] as const} labels={{ mine: 'Bana ait olanlar', all: 'Tüm ofis' }} value={scope} onChange={(v) => setScope(v || 'mine')} />
         </View>
       ) : null}
-      <Section title="Yapılacaklar">
-        <Card style={{ paddingVertical: 4 }}>{open.length ? open.map((t) => <TaskRow key={t.id} t={t} />) : <Empty text="Hepsi bitti." />}</Card>
+      <Section title={tx('Yapılacaklar')}>
+        <Card style={{ paddingVertical: 4 }}>{open.length ? open.map((t) => <TaskRow key={t.id} t={t} />) : <Empty text={tx('Hepsi bitti.')} />}</Card>
       </Section>
       {done.length > 0 && (
-        <Section title="Tamamlananlar">
+        <Section title={tx('Tamamlananlar')}>
           <Card style={{ paddingVertical: 4 }}>
             {done.map((t) => <TaskRow key={t.id} t={t} />)}
           </Card>

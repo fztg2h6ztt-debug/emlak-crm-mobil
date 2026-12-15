@@ -6,6 +6,7 @@ import { Chips, Screen } from '../ui';
 import { CalculatorsPanel } from './CalculatorsPanel';
 import { ContractsPanel } from './ContractsPanel';
 import { TapuPanel } from './TapuPanel';
+import { tx } from '../../lib/i18n';
 
 export const TOOL_TABS = ['sozlesmeler', 'tapu', 'hesapla'] as const;
 export type ToolTab = (typeof TOOL_TABS)[number];
@@ -17,7 +18,7 @@ export function ToolsScreen({ initial }: { initial: ToolTab }) {
   const [tab, setTab] = useState<ToolTab>(initial);
   const [calcTab, setCalcTab] = useState<'kredi' | 'tapu' | undefined>();
   return (
-    <Screen title="Araçlar" back>
+    <Screen title={tx('Araçlar')} back>
       <Chips options={TOOL_TABS} value={tab} onChange={(v) => v && setTab(v)} labels={LABELS} />
       {tab === 'sozlesmeler' ? <ContractsPanel /> : null}
       {tab === 'tapu' ? <TapuPanel onCalc={() => { setCalcTab('tapu'); setTab('hesapla'); }} /> : null}

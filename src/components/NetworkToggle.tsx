@@ -12,6 +12,7 @@ import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { PremiumLock } from './Premium';
 import { Button, Card, Section, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 export function NetworkToggle({ l }: { l: Listing }) {
   const { me, plan, dispatch } = useStore();
@@ -31,25 +32,25 @@ export function NetworkToggle({ l }: { l: Listing }) {
   if (!me || !supabase) return null;
   if (!canUse('network', plan))
     return (
-      <Section title="Ofis ağı">
-        <PremiumLock compact title="Ofisler arası portföy ağı" text="Bu ilanı onay veren ofislerle paylaşın." />
+      <Section title={tx('Ofis ağı')}>
+        <PremiumLock compact title={tx('Ofisler arası portföy ağı')} text={tx('Bu ilanı onay veren ofislerle paylaşın.')} />
       </Section>
     );
   const active = l.status === 'Aktif' || l.status === 'Opsiyonlu';
   return (
-    <Section title="Ofis ağı">
+    <Section title={tx('Ofis ağı')}>
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[ui.bold, { fontSize: 15 }]}>Ofis ağında paylaş</Text>
+          <Text style={[ui.bold, { fontSize: 15 }]}>{tx('Ofis ağında paylaş')}</Text>
           <Text style={ui.meta}>
             {optin === false
-              ? 'Önce Ayarlar\'dan ofisler arası paylaşımı açın.'
+              ? tx('Önce Ayarlar\'dan ofisler arası paylaşımı açın.')
               : l.network
                 ? active
-                  ? 'Paylaşılıyor. Diğer ofisler ilan bilgisini ve ofisinizin iletişim numarasını görür; mal sahibi ve tam adres görünmez.'
-                  : 'Paylaşım açık ama ilan aktif olmadığı için ağda görünmüyor.'
-                : 'Kapalı. Açarsanız yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.'}
+                  ? tx('Paylaşılıyor. Diğer ofisler ilan bilgisini ve ofisinizin iletişim numarasını görür; mal sahibi ve tam adres görünmez.')
+                  : tx('Paylaşım açık ama ilan aktif olmadığı için ağda görünmüyor.')
+                : tx('Kapalı. Açarsanız yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.')}
           </Text>
         </View>
         <Switch
@@ -57,10 +58,10 @@ export function NetworkToggle({ l }: { l: Listing }) {
           disabled={!optin}
           onValueChange={(on) => dispatch({ type: 'setNetwork', listingId: l.id, on })}
           trackColor={{ true: colors.brick, false: colors.line }}
-          accessibilityLabel="Ofis ağında paylaş"
+          accessibilityLabel={tx('Ofis ağında paylaş')}
         />
       </View>
-      {optin === false && me.role === 'owner' ? <Button small label="Ayarlar'a git" icon="gear" style={{ marginTop: 8 }} onPress={() => router.push('/ayarlar')} /> : null}
+      {optin === false && me.role === 'owner' ? <Button small label={tx('Ayarlar\'a git')} icon="gear" style={{ marginTop: 8 }} onPress={() => router.push('/ayarlar')} /> : null}
     </Card>
     </Section>
   );

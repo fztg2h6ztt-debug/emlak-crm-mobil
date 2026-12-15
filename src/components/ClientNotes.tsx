@@ -6,6 +6,7 @@ import { addDays, fdate, today, uid } from '../lib/format';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { Button, Card, Chips, Empty, Field, IconButton, Section, confirmDelete, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 const SHOW = 5;
 
@@ -27,16 +28,16 @@ export function ClientNotes({ c }: { c: Client }) {
     setText('');
     setDay('Bugün');
   };
-  const remove = (noteId: string) => confirmDelete('Bu görüşme notu silinecek.', () => dispatch({ type: 'deleteNote', clientId: c.id, noteId }));
+  const remove = (noteId: string) => confirmDelete(tx('Bu görüşme notu silinecek.'), () => dispatch({ type: 'deleteNote', clientId: c.id, noteId }));
 
   return (
-    <Section title={notes.length ? `Görüşme notları (${notes.length})` : 'Görüşme notları'}>
+    <Section title={notes.length ? tx('Görüşme notları ({0})', { 0: notes.length }) : tx('Görüşme notları')}>
       <Card>
-        <Field label="Yeni not" value={text} onChangeText={setText} placeholder="Ne konuşuldu, sonraki adım ne?" multiline maxLength={2000} />
+        <Field label={tx('Yeni not')} value={text} onChangeText={setText} placeholder={tx('Ne konuşuldu, sonraki adım ne?')} multiline maxLength={2000} />
         <Chips options={NOTE_KINDS} value={kind} onChange={(v) => v && setKind(v)} />
         <View style={s.row}>
           <Chips options={['Bugün', 'Dün'] as const} value={day} onChange={(v) => v && setDay(v)} />
-          <Button small label="Notu kaydet" icon="plus" kind="primary" onPress={add} disabled={!text.trim()} style={{ marginLeft: 'auto' }} />
+          <Button small label={tx('Notu kaydet')} icon="plus" kind="primary" onPress={add} disabled={!text.trim()} style={{ marginLeft: 'auto' }} />
         </View>
       </Card>
       {notes.length ? (
@@ -47,15 +48,15 @@ export function ClientNotes({ c }: { c: Client }) {
                 <Text style={ui.meta}>{[n.date === t ? 'Bugün' : `${fdate(n.date)} ${n.date.slice(0, 4)}`, n.kind, n.by].filter(Boolean).join(' · ')}</Text>
                 <Text style={[ui.body16, { fontSize: 15, marginTop: 2 }]} selectable>{n.text}</Text>
               </View>
-              <IconButton name="trash" label="Notu sil" color={colors.muted} onPress={() => remove(n.id)} />
+              <IconButton name="trash" label={tx('Notu sil')} color={colors.muted} onPress={() => remove(n.id)} />
             </View>
           ))}
           {notes.length > SHOW ? (
-            <Button small label={all ? 'Daha az göster' : `Tümünü göster (${notes.length})`} onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start', marginVertical: 8 }} />
+            <Button small label={all ? tx('Daha az göster') : tx('Tümünü göster ({0})', { 0: notes.length })} onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start', marginVertical: 8 }} />
           ) : null}
         </Card>
       ) : (
-        <Card style={{ marginTop: 10 }}><Empty text="Henüz görüşme notu yok." /></Card>
+        <Card style={{ marginTop: 10 }}><Empty text={tx('Henüz görüşme notu yok.')} /></Card>
       )}
     </Section>
   );

@@ -12,6 +12,7 @@ import { Button, Empty, Field, Screen, Section, st as ui } from '../components/u
 import { buildDoc, docHtml, docText, EMPTY_SETTINGS, initValues, templateOf, type DocCtx, type DocSettings } from '../lib/contracts';
 import { usePref } from '../state/prefs';
 import { useStore } from '../state/Store';
+import { tx } from '../lib/i18n';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/sozlesmeler'));
 
@@ -60,28 +61,28 @@ export default function DocumentScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [web, html]);
 
-  if (!t || !doc) return <Screen title="Belge" back><Empty text="Bu belge şablonu bulunamadı." /></Screen>;
+  if (!t || !doc) return <Screen title={tx('Belge')} back><Empty text={tx('Bu belge şablonu bulunamadı.')} /></Screen>;
 
   const shareFile = async (f: File) => {
     try {
       await navigator.share({ files: [f], title: doc.title });
       return true;
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setMsg('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.');
+      if ((e as Error)?.name !== 'AbortError') setMsg(tx('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.'));
       return false;
     }
   };
-  const wait = () => setMsg(failed ? 'PDF hazırlanamadı. Metni paylaşabilir ya da bir alanı değiştirip tekrar deneyebilirsiniz.' : 'PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.');
+  const wait = () => setMsg(failed ? tx('PDF hazırlanamadı. Metni paylaşabilir ya da bir alanı değiştirip tekrar deneyebilirsiniz.') : tx('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.'));
   const save = async () => {
     setMsg('');
     if (!pdf) return wait();
     if (isIOS() && canShareFile(pdf)) {
-      setMsg('Açılan menüde "Dosyalara Kaydet"i seçin.');
+      setMsg(tx('Açılan menüde "Dosyalara Kaydet"i seçin.'));
       await shareFile(pdf);
       return;
     }
     downloadFile(pdf);
-    setMsg(`PDF indirildi: ${pdf.name}`);
+    setMsg(tx('PDF indirildi: {0}', { 0: pdf.name }));
   };
   const send = async () => {
     setMsg('');
@@ -91,7 +92,7 @@ export default function DocumentScreen() {
       return;
     }
     downloadFile(pdf);
-    setMsg('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.');
+    setMsg(tx('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.'));
   };
 
   const listings = [...state.listings].sort((a, b) => b.created.localeCompare(a.created));
@@ -100,38 +101,38 @@ export default function DocumentScreen() {
 
   const footer = (
     <View style={{ gap: 8 }}>
-      {msg || (web && !pdf) ? <Text style={ui.meta}>{msg || (failed ? 'PDF hazırlanamadı.' : 'PDF hazırlanıyor…')}</Text> : null}
-      {!web ? null : failed ? <Button label="Metni paylaş" icon="share" onPress={() => shareText(docText(doc))} /> : null}
+      {msg || (web && !pdf) ? <Text style={ui.meta}>{msg || (failed ? tx('PDF hazırlanamadı.') : tx('PDF hazırlanıyor…'))}</Text> : null}
+      {!web ? null : failed ? <Button label={tx('Metni paylaş')} icon="share" onPress={() => shareText(docText(doc))} /> : null}
       {web ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="PDF olarak kaydet" style={{ flex: 1 }} onPress={save} />
-          <Button label="PDF olarak gönder" kind="primary" icon="share" style={{ flex: 1 }} onPress={send} />
+          <Button label={tx('PDF olarak kaydet')} style={{ flex: 1 }} onPress={save} />
+          <Button label={tx('PDF olarak gönder')} kind="primary" icon="share" style={{ flex: 1 }} onPress={send} />
         </View>
       ) : (
-        <Button label="Metni paylaş" kind="primary" icon="share" onPress={() => shareText(docText(doc))} />
+        <Button label={tx('Metni paylaş')} kind="primary" icon="share" onPress={() => shareText(docText(doc))} />
       )}
-      <Button label="Kapat" icon="close" onPress={close} />
+      <Button label={tx('Kapat')} icon="close" onPress={close} />
     </View>
   );
 
   return (
     <Screen title={t.title} back footer={footer}>
-      <Text style={[ui.meta, { marginBottom: 12 }]}>Bu bir şablondur, hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin.</Text>
+      <Text style={[ui.meta, { marginBottom: 12 }]}>{tx('Bu bir şablondur, hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin.')}</Text>
       {missing ? (
         <Text style={[ui.meta, { marginBottom: 12 }]}>
-          Yetki belgesi numaranızı ve ofis adresinizi Sözleşmeler sekmesindeki "Belge bilgileri"nden ekleyin; eklenmezse belgede boş satır çıkar.
+          {tx('Yetki belgesi numaranızı ve ofis adresinizi Sözleşmeler sekmesindeki "Belge bilgileri"nden ekleyin; eklenmezse belgede boş satır çıkar.')}
         </Text>
       ) : null}
       {t.listing ? (
         <>
-          <Text style={ui.label}>Taşınmaz</Text>
-          <Picker items={listings.map((l) => ({ id: l.id, title: l.title, sub: [l.deal, l.district, l.hood].filter(Boolean).join(' · ') }))} value={listingId} onChange={setListingId} empty="Portföy yok" />
+          <Text style={ui.label}>{tx('Taşınmaz')}</Text>
+          <Picker items={listings.map((l) => ({ id: l.id, title: l.title, sub: [l.deal, l.district, l.hood].filter(Boolean).join(' · ') }))} value={listingId} onChange={setListingId} empty={tx('Portföy yok')} />
         </>
       ) : null}
       {t.clientLabel ? (
         <>
           <Text style={ui.label}>{t.clientLabel}</Text>
-          <Picker items={clients.map((c) => ({ id: c.id, title: c.name, sub: [c.kind, c.tel].filter(Boolean).join(' · ') }))} value={clientId} onChange={setClientId} empty="Müşteri yok" />
+          <Picker items={clients.map((c) => ({ id: c.id, title: c.name, sub: [c.kind, c.tel].filter(Boolean).join(' · ') }))} value={clientId} onChange={setClientId} empty={tx('Müşteri yok')} />
         </>
       ) : null}
       {t.fields.map((f) => (
@@ -145,8 +146,8 @@ export default function DocumentScreen() {
           maxLength={f.multiline ? 1500 : 200}
         />
       ))}
-      <Text style={ui.meta}>T.C. kimlik numarası ve imzalar belgede boş bırakılır; elle doldurulur.</Text>
-      <Section title="Ön izleme">
+      <Text style={ui.meta}>{tx('T.C. kimlik numarası ve imzalar belgede boş bırakılır; elle doldurulur.')}</Text>
+      <Section title={tx('Ön izleme')}>
         {web ? (
           <iframe title={t.title} srcDoc={html} style={{ width: '100%', minHeight: 640, border: '1px solid #D4CFC7', borderRadius: 8, background: '#fff' }} />
         ) : (

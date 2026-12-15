@@ -28,6 +28,7 @@ import { useAlerts } from '../../state/alerts';
 import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +38,7 @@ export default function ListingDetail() {
   const [viewing, setViewing] = useState<number | null>(null);
   const [touring, setTouring] = useState<number | null>(null);
   const l = state.listings.find((x) => x.id === id);
-  if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
+  if (!l) return <Screen title={tx('İlan bulunamadı')} back><Empty text={tx('Bu ilan silinmiş olabilir.')} /></Screen>;
 
   const matches = matchesForListing(l, state.clients);
   const appts = state.appts.filter((a) => a.listingId === l.id).sort((a, b) => b.date.localeCompare(a.date));
@@ -55,7 +56,7 @@ export default function ListingDetail() {
   const buyer = l.buyerId ? state.clients.find((c) => c.id === l.buyerId) : undefined;
   const shownTo = new Set(state.appts.filter((a) => a.listingId === l.id && a.done && a.kind === 'Yer gösterme').map((a) => a.clientId));
   const remove = () =>
-    confirmDelete(`"${l.title}" silinecek. Bu ilana bağlı randevular kalır, yalnızca ilanla bağlantıları kalkar.`, () => {
+    confirmDelete(tx('"{0}" silinecek. Bu ilana bağlı randevular kalır, yalnızca ilanla bağlantıları kalkar.', { 0: l.title }), () => {
       dispatch({ type: 'deleteListing', id: l.id });
       router.dismissTo('/portfoy');
     });
@@ -66,27 +67,27 @@ export default function ListingDetail() {
       back
       right={
         <View style={{ flexDirection: 'row' }}>
-          <IconButton name="trash" label="Sil" color={colors.brick} onPress={remove} />
-          <IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/ilan-formu', params: { id: l.id } })} />
+          <IconButton name="trash" label={tx('Sil')} color={colors.brick} onPress={remove} />
+          <IconButton name="edit" label={tx('Düzenle')} color={colors.ink} onPress={() => router.push({ pathname: '/ilan-formu', params: { id: l.id } })} />
         </View>
       }
       footer={
         <>
-          <Button label="Paylaş" icon="share" style={{ flex: 1 }} onPress={() => shareText(text)} />
-          <Button label="Randevu" icon="cal" kind="primary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/randevu', params: { listingId: l.id } })} />
+          <Button label={tx('Paylaş')} icon="share" style={{ flex: 1 }} onPress={() => shareText(text)} />
+          <Button label={tx('Randevu')} icon="cal" kind="primary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/randevu', params: { listingId: l.id } })} />
         </>
       }
     >
       {pics.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginTop: 6 }}>
           {pics.map((u, i) => (
-            <Pressable key={u + i} onPress={() => setViewing(i)} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğraf ${i + 1}/${pics.length}, büyütmek için dokunun`} style={({ pressed }) => pressed && ui.pressed}>
+            <Pressable key={u + i} onPress={() => setViewing(i)} accessibilityRole="button" accessibilityLabel={tx('{0}, fotoğraf {1}/{2}, büyütmek için dokunun', { 0: l.title, 1: i + 1, 2: pics.length })} style={({ pressed }) => pressed && ui.pressed}>
               <Image source={{ uri: u }} style={s.galleryImg} accessibilityIgnoresInvertColors />
             </Pressable>
           ))}
         </ScrollView>
       ) : pics.length === 1 ? (
-        <Pressable onPress={() => setViewing(0)} style={({ pressed }) => [s.photo, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={`${l.title}, fotoğrafı büyütmek için dokunun`}>
+        <Pressable onPress={() => setViewing(0)} style={({ pressed }) => [s.photo, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={tx('{0}, fotoğrafı büyütmek için dokunun', { 0: l.title })}>
           <ListingPhoto listing={l} height={220} />
         </Pressable>
       ) : (
@@ -94,18 +95,18 @@ export default function ListingDetail() {
           <ListingPhoto listing={l} height={220} />
         </View>
       )}
-      {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} fotoğraf, kaydırarak bakın, büyütmek için dokunun</Text> : null}
+      {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} {tx('fotoğraf, kaydırarak bakın, büyütmek için dokunun')}</Text> : null}
       <PhotoViewer photos={pics} index={viewing} onClose={() => setViewing(null)} title={l.title} />
       <View style={s.priceRow}>
         <Text style={s.price}>
           {money(l.price, l.currency)}
-          {l.deal === 'Kiralık' ? <Text style={{ fontSize: 15, fontFamily: fonts.medium }}> /ay</Text> : null}
+          {l.deal === 'Kiralık' ? <Text style={{ fontSize: 15, fontFamily: fonts.medium }}> {tx('/ay')}</Text> : null}
         </Text>
         <Pill label={l.deal} />
         <Pill label={l.status} />
       </View>
       <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 15 }} />
-      {l.gross && l.deal === 'Satılık' && l.type !== 'Arsa' ? <Text style={ui.meta}>m² başına {money(Math.round(l.price / l.gross), l.currency)} (brüt)</Text> : null}
+      {l.gross && l.deal === 'Satılık' && l.type !== 'Arsa' ? <Text style={ui.meta}>{tx('m² başına')} {money(Math.round(l.price / l.gross), l.currency)} {tx('(brüt)')}</Text> : null}
       <FxNote style={{ marginTop: 2 }} />
 
       <Card style={{ marginTop: 14 }}>
@@ -119,7 +120,7 @@ export default function ListingDetail() {
         </View>
         {l.features?.length ? (
           <View style={{ marginTop: 14 }}>
-            <Text style={ui.meta}>{featureGroup(l.type)?.title ?? 'Özellikler'}</Text>
+            <Text style={ui.meta}>{featureGroup(l.type)?.title ?? tx('Özellikler')}</Text>
             <View style={s.feats}>
               {l.features.map((x) => (
                 <Text key={x} style={s.feat}>✓ {x}</Text>
@@ -131,13 +132,13 @@ export default function ListingDetail() {
       </Card>
 
       {panos.length || tour.url ? (
-        <Section title="3D gezinti">
+        <Section title={tx('3D gezinti')}>
           <Card>
             {panos.length ? (
               <>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {panos.map((u, i) => (
-                    <Pressable key={u + i} onPress={() => setTouring(i)} accessibilityRole="button" accessibilityLabel={`${l.title}, 360° fotoğraf ${i + 1}/${panos.length}, gezmek için dokunun`} style={({ pressed }) => pressed && ui.pressed}>
+                    <Pressable key={u + i} onPress={() => setTouring(i)} accessibilityRole="button" accessibilityLabel={tx('{0}, 360° fotoğraf {1}/{2}, gezmek için dokunun', { 0: l.title, 1: i + 1, 2: panos.length })} style={({ pressed }) => pressed && ui.pressed}>
                       <Image source={{ uri: u }} style={s.panoImg} accessibilityIgnoresInvertColors />
                       <View style={s.panoTag}>
                         <Icon name="cube" size={14} color="#fff" />
@@ -146,12 +147,12 @@ export default function ListingDetail() {
                     </Pressable>
                   ))}
                 </ScrollView>
-                <Text style={[ui.meta, { marginTop: 8 }]}>Dokunun, parmakla sağa sola sürükleyerek odayı gezin.</Text>
+                <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Dokunun, parmakla sağa sola sürükleyerek odayı gezin.')}</Text>
               </>
             ) : null}
             {tour.url ? (
               <View style={s.contactRow}>
-                <Button small label={`3D turu aç (${tour.label})`} icon="cube" style={{ flex: 1 }} onPress={() => Linking.openURL(tour.url!).catch(() => {})} />
+                <Button small label={tx('3D turu aç ({0})', { 0: tour.label })} icon="cube" style={{ flex: 1 }} onPress={() => Linking.openURL(tour.url!).catch(() => {})} />
               </View>
             ) : null}
           </Card>
@@ -162,24 +163,24 @@ export default function ListingDetail() {
       <ListingTools l={l} plan={plan} />
 
       {CLOSED(l) && (l.closedAt || l.closedPrice || buyer || l.commission) ? (
-        <Section title={l.status === 'Kiralandı' ? 'Kira kapanışı' : 'Satış kapanışı'}>
+        <Section title={l.status === 'Kiralandı' ? tx('Kira kapanışı') : tx('Satış kapanışı')}>
           <Card>
             <View style={s.facts}>
-              {l.closedAt ? <View style={s.fact}><Text style={ui.meta}>Tarih</Text><Text style={[ui.bold, { fontSize: 15 }]}>{fdate(l.closedAt)} {l.closedAt.slice(0, 4)}</Text></View> : null}
-              {l.closedPrice ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{money(l.closedPrice, l.currency)}</Text><FxLine amount={l.closedPrice} cur={l.currency} style={{ fontSize: 12 }} /></View> : null}
-              {buyer ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? 'Kiracı' : 'Alıcı'}</Text><Text style={[ui.bold, { fontSize: 15 }]} onPress={() => router.push(`/musteri/${buyer.id}`)}>{buyer.name}</Text></View> : null}
+              {l.closedAt ? <View style={s.fact}><Text style={ui.meta}>{tx('Tarih')}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{fdate(l.closedAt)} {l.closedAt.slice(0, 4)}</Text></View> : null}
+              {l.closedPrice ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? tx('Aylık kira') : tx('Satış bedeli')}</Text><Text style={[ui.bold, { fontSize: 15 }]}>{money(l.closedPrice, l.currency)}</Text><FxLine amount={l.closedPrice} cur={l.currency} style={{ fontSize: 12 }} /></View> : null}
+              {buyer ? <View style={s.fact}><Text style={ui.meta}>{l.status === 'Kiralandı' ? tx('Kiracı') : tx('Alıcı')}</Text><Text style={[ui.bold, { fontSize: 15 }]} onPress={() => router.push(`/musteri/${buyer.id}`)}>{buyer.name}</Text></View> : null}
               {l.commission ? (
                 <View style={s.fact}>
-                  <Text style={ui.meta}>Komisyon</Text>
+                  <Text style={ui.meta}>{tx('Komisyon')}</Text>
                   <Text style={[ui.bold, { fontSize: 15 }]}>{money(l.commission, l.currency)}</Text>
                   <FxLine amount={l.commission} cur={l.currency} style={{ fontSize: 12 }} />
-                  <Text style={[ui.meta, { color: l.commissionPaid ? colors.ok : colors.warn }]}>{l.commissionPaid ? 'Tahsil edildi' : 'Tahsil edilmedi'}</Text>
+                  <Text style={[ui.meta, { color: l.commissionPaid ? colors.ok : colors.warn }]}>{l.commissionPaid ? tx('Tahsil edildi') : tx('Tahsil edilmedi')}</Text>
                 </View>
               ) : null}
             </View>
             {l.commission && !l.commissionPaid ? (
               <View style={s.contactRow}>
-                <Button small label="Komisyon tahsil edildi" icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'saveListing', listing: { ...l, commissionPaid: true } })} />
+                <Button small label={tx('Komisyon tahsil edildi')} icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'saveListing', listing: { ...l, commissionPaid: true } })} />
               </View>
             ) : null}
           </Card>
@@ -188,23 +189,23 @@ export default function ListingDetail() {
 
       {l.authUntil ? (
         <Card style={[{ marginTop: 14 }, authWarn ? { borderColor: colors.brick } : null]}>
-          <Text style={ui.meta}>Yetki belgesi</Text>
+          <Text style={ui.meta}>{tx('Yetki belgesi')}</Text>
           <Text style={[ui.bold, { fontSize: 15 }]}>
-            {fdate(l.authUntil)} {l.authUntil.slice(0, 4)} tarihine kadar{left != null && !CLOSED(l) ? `, ${authLeftText(left)}` : ''}
+            {fdate(l.authUntil)} {l.authUntil.slice(0, 4)} {tx('tarihine kadar')}{left != null && !CLOSED(l) ? `, ${authLeftText(left)}` : ''}
           </Text>
-          {authWarn ? <Text style={[ui.meta, { color: colors.brick, marginTop: 4 }]}>Mal sahibiyle yenilemeyi konuşmanın zamanı.</Text> : null}
+          {authWarn ? <Text style={[ui.meta, { color: colors.brick, marginTop: 4 }]}>{tx('Mal sahibiyle yenilemeyi konuşmanın zamanı.')}</Text> : null}
         </Card>
       ) : null}
 
       {(l.owner || l.ownerTel) && (
-        <Section title="Mal sahibi">
+        <Section title={tx('Mal sahibi')}>
           <Card>
-            <Text style={[ui.bold, { fontSize: 16 }]}>{l.owner || 'İsimsiz'}</Text>
+            <Text style={[ui.bold, { fontSize: 16 }]}>{l.owner || tx('İsimsiz')}</Text>
             {l.ownerTel ? <Text style={ui.meta}>{l.ownerTel}</Text> : null}
             {l.ownerTel ? (
               <View style={s.contactRow}>
-                <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(l.ownerTel)} />
-                <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(l.ownerTel)} />
+                <Button small label={tx('Ara')} icon="phone" style={{ flex: 1 }} onPress={() => call(l.ownerTel)} />
+                <Button small label={tx('WhatsApp')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(l.ownerTel)} />
               </View>
             ) : null}
           </Card>
@@ -212,31 +213,31 @@ export default function ListingDetail() {
       )}
 
       {!CLOSED(l) ? (
-        <Section title="Teklifler">
+        <Section title={tx('Teklifler')}>
           <Offers l={l} />
         </Section>
       ) : null}
 
       {!CLOSED(l) && (l.owner || l.ownerTel) ? (
-        <Section title="Mal sahibi raporu">
+        <Section title={tx('Mal sahibi raporu')}>
           {canUse('owner', plan) ? (
             <Card>
               <Text style={[ui.meta, { marginBottom: 10 }]}>
-                {l.reportSent ? `Son rapor ${fdate(l.reportSent)} günü gönderildi. ` : ''}
-                Gösterim, ilgilenen müşteri ve teklif sayısı ofis logonuzla rapor olur; müşteri adları ve telefonları rapora girmez.
-                {` Her ${REPORT_EVERY} günde bir göndermeniz önerilir.`}
+                {l.reportSent ? tx('Son rapor {0} günü gönderildi. ', { 0: fdate(l.reportSent) }) : ''}
+                {tx('Gösterim, ilgilenen müşteri ve teklif sayısı ofis logonuzla rapor olur; müşteri adları ve telefonları rapora girmez.')}
+                {tx(' Her {0} günde bir göndermeniz önerilir.', { 0: REPORT_EVERY })}
               </Text>
-              <Button label="Raporu hazırla" icon="chart" onPress={() => router.push(`/rapor/${l.id}`)} />
+              <Button label={tx('Raporu hazırla')} icon="chart" onPress={() => router.push(`/rapor/${l.id}`)} />
             </Card>
           ) : (
-            <PremiumLock title="Mal sahibine haftalık rapor gönderin" text="Gösterim, ilgilenen müşteri ve teklifler; logolu ve tek dokunuşla WhatsApp'tan." />
+            <PremiumLock title={tx('Mal sahibine haftalık rapor gönderin')} text={tx('Gösterim, ilgilenen müşteri ve teklifler; logolu ve tek dokunuşla WhatsApp\'tan.')} />
           )}
         </Section>
       ) : null}
 
       {!CLOSED(l) && SHOW_NETWORK ? <NetworkToggle l={l} /> : null}
 
-      <Section title="İlgilenebilecek müşteriler">
+      <Section title={tx('İlgilenebilecek müşteriler')}>
         <Card style={{ paddingVertical: 4 }}>
           {matches.length ? (
             matches.map((m) => (
@@ -249,69 +250,69 @@ export default function ListingDetail() {
               />
             ))
           ) : (
-            <Empty text="Eşleşen müşteri yok." />
+            <Empty text={tx('Eşleşen müşteri yok.')} />
           )}
         </Card>
       </Section>
 
       {appts.length > 0 && (
-        <Section title="Bu ilanın randevuları">
+        <Section title={tx('Bu ilanın randevuları')}>
           <Card>
             {appts.map((a) => (
               <Text key={a.id} style={[ui.meta, { paddingVertical: 4 }]}>
-                {fdate(a.date)} {a.time} · {a.kind} · {state.clients.find((c) => c.id === a.clientId)?.name ?? '—'}{a.done ? ' · yapıldı' : ''}
+                {fdate(a.date)} {a.time} · {tx(a.kind)} · {state.clients.find((c) => c.id === a.clientId)?.name ?? '—'}{a.done ? tx(' · yapıldı') : ''}
               </Text>
             ))}
           </Card>
         </Section>
       )}
 
-      <Section title="Logolu sunum">
+      <Section title={tx('Logolu sunum')}>
         {premium ? (
           <Card>
             {deals.get(l.id) ? (
               <Text style={[ui.bold, { color: colors.ok, marginBottom: 6 }]}>
-                Fırsat portföy: {dealText(deals.get(l.id)!)} ({deals.get(l.id)!.peers} benzer ilana göre)
+                {tx('Fırsat portföy:')} {dealText(deals.get(l.id)!)} ({deals.get(l.id)!.peers} {tx('benzer ilana göre)')}
               </Text>
             ) : null}
             <Text style={[ui.meta, { marginBottom: 10 }]}>
-              {logoUrl ? 'Ofis logonuz, fotoğraflar ve ilan bilgileriyle sunum açılır; "PDF olarak kaydet" ile telefona kaydedin ya da "PDF olarak gönder" ile WhatsApp\'tan müşteriye yollayın; "Kapat" ile geri dönün.' : SHOW_PAID ? 'Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.' : 'Ayarlar > Ofis logosu bölümünden logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.'}
+              {logoUrl ? tx('Ofis logonuz, fotoğraflar ve ilan bilgileriyle sunum açılır; "PDF olarak kaydet" ile telefona kaydedin ya da "PDF olarak gönder" ile WhatsApp\'tan müşteriye yollayın; "Kapat" ile geri dönün.') : SHOW_PAID ? tx('Ayarlar > Premium bölümünden ofis logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.') : tx('Ayarlar > Ofis logosu bölümünden logonuzu ekleyin; eklenmezse sunumda ofis adı yazar.')}
             </Text>
-            <Button label="Sunumu aç (PDF)" icon="share" onPress={() => router.push(`/sunum/${l.id}`)} />
+            <Button label={tx('Sunumu aç (PDF)')} icon="share" onPress={() => router.push(`/sunum/${l.id}`)} />
           </Card>
         ) : (
-          <PremiumLock title="Portföyü logolu PDF sunum olarak gönderin" text="Ofis logonuz ve fotoğraflarla tek sayfalık sunum Premium'da." />
+          <PremiumLock title={tx('Portföyü logolu PDF sunum olarak gönderin')} text={tx('Ofis logonuz ve fotoğraflarla tek sayfalık sunum Premium\'da.')} />
         )}
       </Section>
 
-      <Section title="İlan metni">
+      <Section title={tx('İlan metni')}>
         <Card>
           <Text style={[ui.body16, { fontSize: 14 }]} selectable>{text}</Text>
           <View style={s.contactRow}>
-            <Button small label="WhatsApp'ta gönder" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', text)} />
+            <Button small label={tx('WhatsApp\'ta gönder')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp('', text)} />
           </View>
         </Card>
       </Section>
 
-      <Section title="sahibinden.com için">
+      <Section title={tx('sahibinden.com için')}>
         <Card>
           {sb.url || sb.no ? (
             <View style={{ marginBottom: 12 }}>
-              <Text style={ui.meta}>Bu ilanın sahibinden kaydı</Text>
-              <Text style={[ui.bold, { fontSize: 15 }]}>{sb.no ? `İlan no ${sb.no}` : 'Bağlantı eklendi'}</Text>
+              <Text style={ui.meta}>{tx('Bu ilanın sahibinden kaydı')}</Text>
+              <Text style={[ui.bold, { fontSize: 15 }]}>{sb.no ? tx('İlan no {0}', { 0: sb.no }) : tx('Bağlantı eklendi')}</Text>
               {sb.url ? (
                 <View style={s.contactRow}>
-                  <Button small label="sahibinden'de aç" icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url!)} />
+                  <Button small label={tx('sahibinden\'de aç')} icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url!)} />
                 </View>
               ) : (
-                <Text style={ui.meta}>Açma düğmesi için ilanın bağlantısını yapıştırın.</Text>
+                <Text style={ui.meta}>{tx('Açma düğmesi için ilanın bağlantısını yapıştırın.')}</Text>
               )}
             </View>
           ) : null}
-          <Text style={[ui.meta, { marginBottom: 8 }]}>sahibinden'de ilan verirken alanları buradan kopyalayın. Fotoğrafları ayrıca yüklemeniz gerekir.</Text>
+          <Text style={[ui.meta, { marginBottom: 8 }]}>{tx('sahibinden\'de ilan verirken alanları buradan kopyalayın. Fotoğrafları ayrıca yüklemeniz gerekir.')}</Text>
           <Text style={[ui.body16, { fontSize: 14 }]} selectable>{sahibindenText(l)}</Text>
           <View style={s.contactRow}>
-            <Button small label="Kopyala ya da paylaş" icon="share" style={{ flex: 1 }} onPress={() => shareText(sahibindenText(l))} />
+            <Button small label={tx('Kopyala ya da paylaş')} icon="share" style={{ flex: 1 }} onPress={() => shareText(sahibindenText(l))} />
           </View>
         </Card>
       </Section>

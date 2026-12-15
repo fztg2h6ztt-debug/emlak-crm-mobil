@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '../theme';
 import { st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 /** Seçili öğe üstte; dokununca liste açılır. Seçim kaldırılabilir. */
 export function Picker({ items, value, onChange, empty }: { items: { id: string; title: string; sub: string }[]; value: string; onChange: (id: string) => void; empty: string }) {
@@ -11,14 +12,14 @@ export function Picker({ items, value, onChange, empty }: { items: { id: string;
   return (
     <View style={{ marginBottom: 14 }}>
       <Pressable onPress={() => setOpen((o) => !o)} style={[s.sel, open && { borderColor: colors.ink }]} accessibilityRole="button">
-        <Text style={[cur ? ui.bold : ui.meta, { flex: 1, fontSize: 16 }]} numberOfLines={1}>{cur ? cur.title : 'Seçilmedi'}</Text>
-        <Text style={ui.meta}>{open ? 'Kapat' : 'Seç'}</Text>
+        <Text style={[cur ? ui.bold : ui.meta, { flex: 1, fontSize: 16 }]} numberOfLines={1}>{cur ? cur.title : tx('Seçilmedi')}</Text>
+        <Text style={ui.meta}>{open ? tx('Kapat') : tx('Seç')}</Text>
       </Pressable>
       {open && (
         <View style={s.list}>
           {value ? (
             <Pressable onPress={() => { onChange(''); setOpen(false); }} style={s.item}>
-              <Text style={[ui.meta, { color: colors.brick }]}>Seçimi kaldır</Text>
+              <Text style={[ui.meta, { color: colors.brick }]}>{tx('Seçimi kaldır')}</Text>
             </Pressable>
           ) : null}
           {items.length === 0 && <Text style={[ui.meta, { padding: 12 }]}>{empty}</Text>}

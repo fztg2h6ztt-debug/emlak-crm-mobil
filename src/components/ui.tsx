@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DAYS_SHORT, addDays, lower, parseDay } from '../lib/format';
 import { colors, fonts, radius, statusTone } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { tx } from '../lib/i18n';
 
 /** Başlıklı, kaydırılabilir ekran. back verilirse sol üstte geri düğmesi çıkar. */
 export function Screen({ title, subtitle, back, right, children, footer, scroll = true }: {
@@ -15,7 +16,7 @@ export function Screen({ title, subtitle, back, right, children, footer, scroll 
   const head = (
     <View style={[st.head, { paddingTop: insets.top + 10 }]}>
       {back && (
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={st.back} accessibilityRole="button" accessibilityLabel="Geri" hitSlop={8}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={st.back} accessibilityRole="button" accessibilityLabel={tx('Geri')} hitSlop={8}>
           <Icon name="back" size={24} />
         </Pressable>
       )}
@@ -85,7 +86,7 @@ export function Pill({ label, style }: { label: string; style?: StyleProp<ViewSt
   const t = statusTone[label] ?? { bg: colors.lineSoft, fg: colors.ink };
   return (
     <View style={[st.pill, { backgroundColor: t.bg }, style]}>
-      <Text style={[st.pillText, { color: t.fg }]}>{label}</Text>
+      <Text style={[st.pillText, { color: t.fg }]}>{tx(label)}</Text>
     </View>
   );
 }
@@ -131,7 +132,7 @@ export function Chips<T extends string>({ label, options, value, onChange, allow
               accessibilityState={{ selected: on }}
               style={({ pressed }) => [st.chip, on && st.chipOn, pressed && st.pressed]}
             >
-              <Text style={[st.chipText, on && { color: '#fff' }]}>{labels?.[o] ?? o}</Text>
+              <Text style={[st.chipText, on && { color: '#fff' }]}>{tx(labels?.[o] ?? o)}</Text>
             </Pressable>
           );
         })}
@@ -159,7 +160,7 @@ export function MultiChips({ label, hint, options, value, onChange }: {
               accessibilityState={{ checked: on }}
               style={({ pressed }) => [st.chip, on && st.chipOn, pressed && st.pressed]}
             >
-              <Text style={[st.chipText, on && { color: '#fff' }]}>{on ? '✓ ' : ''}{o}</Text>
+              <Text style={[st.chipText, on && { color: '#fff' }]}>{on ? '✓ ' : ''}{tx(o)}</Text>
             </Pressable>
           );
         })}
@@ -177,36 +178,36 @@ export function SearchSelect({ label, options, value, onChange, allowEmpty, allo
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const k = lower(q.trim());
-  const shown = k ? options.filter((o) => lower(o).includes(k)) : options;
+  const shown = k ? options.filter((o) => lower(o).includes(k) || lower(tx(o)).includes(k)) : options;
   const pick = (v: string) => { onChange(v); setOpen(false); setQ(''); };
   const custom = allowCustom && q.trim() && !options.some((o) => lower(o) === k) ? q.trim() : '';
   return (
     <View style={st.field}>
       <Text style={st.label}>{label}</Text>
       <Pressable onPress={() => setOpen((o) => !o)} style={[st.select, open && { borderColor: colors.ink }]} accessibilityRole="button" accessibilityLabel={`${label}: ${value || placeholder}`}>
-        <Text style={[st.selectText, !value && { color: colors.muted }]} numberOfLines={1}>{value || placeholder}</Text>
-        <Text style={st.selectHint}>{open ? 'Kapat' : 'Değiştir'}</Text>
+        <Text style={[st.selectText, !value && { color: colors.muted }]} numberOfLines={1}>{value ? tx(value) : placeholder}</Text>
+        <Text style={st.selectHint}>{open ? tx('Kapat') : tx('Değiştir')}</Text>
       </Pressable>
       {open && (
         <View style={st.selectList}>
-          <TextInput value={q} onChangeText={setQ} placeholder={allowCustom ? 'Ara ya da yaz…' : 'Ara…'} placeholderTextColor={colors.muted} style={st.selectSearch} autoCorrect={false} accessibilityLabel={`${label} ara`} />
+          <TextInput value={q} onChangeText={setQ} placeholder={allowCustom ? tx('Ara ya da yaz…') : tx('Ara…')} placeholderTextColor={colors.muted} style={st.selectSearch} autoCorrect={false} accessibilityLabel={tx('{0} ara', { 0: label })} />
           {allowEmpty && value ? (
             <Pressable onPress={() => pick('')} style={st.selectItem}>
-              <Text style={[st.chipText, { color: colors.brick }]}>Seçimi kaldır</Text>
+              <Text style={[st.chipText, { color: colors.brick }]}>{tx('Seçimi kaldır')}</Text>
             </Pressable>
           ) : null}
           {custom ? (
             <Pressable onPress={() => pick(custom)} style={st.selectItem} accessibilityRole="button">
-              <Text style={[st.chipText, { fontFamily: fonts.medium }]}>"{custom}" olarak yaz</Text>
+              <Text style={[st.chipText, { fontFamily: fonts.medium }]}>"{custom}{tx('" olarak yaz')}</Text>
             </Pressable>
           ) : null}
           <ScrollView style={{ maxHeight: 280 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {shown.map((o) => (
               <Pressable key={o} onPress={() => pick(o)} accessibilityRole="radio" accessibilityState={{ selected: o === value }} style={({ pressed }) => [st.selectItem, o === value && { backgroundColor: colors.lineSoft }, pressed && st.pressed]}>
-                <Text style={[st.chipText, o === value && { fontFamily: fonts.medium }]}>{o}</Text>
+                <Text style={[st.chipText, o === value && { fontFamily: fonts.medium }]}>{tx(o)}</Text>
               </Pressable>
             ))}
-            {shown.length === 0 && !custom && <Text style={[st.chipText, { padding: 12, color: colors.muted }]}>Sonuç yok</Text>}
+            {shown.length === 0 && !custom && <Text style={[st.chipText, { padding: 12, color: colors.muted }]}>{tx('Sonuç yok')}</Text>}
           </ScrollView>
         </View>
       )}
@@ -227,7 +228,7 @@ export function DayPicker({ label, value, onChange }: { label: string; value: st
           const on = d === value;
           return (
             <Pressable key={d} onPress={() => onChange(d)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[st.day, on && st.chipOn]}>
-              <Text style={[st.dayW, on && { color: '#fff' }]}>{d === addDays(0) ? 'Bugün' : DAYS_SHORT[dt.getDay()]}</Text>
+              <Text style={[st.dayW, on && { color: '#fff' }]}>{d === addDays(0) ? tx('Bugün') : tx(DAYS_SHORT[dt.getDay()])}</Text>
               <Text style={[st.dayN, on && { color: '#fff' }]}>{dt.getDate()}</Text>
             </Pressable>
           );
@@ -254,7 +255,7 @@ export function confirmDelete(message: string, onYes: () => void, yesLabel = 'Si
     if (globalThis.confirm?.(message)) onYes();
     return;
   }
-  Alert.alert('Emin misiniz?', message, [
+  Alert.alert(tx('Emin misiniz?'), message, [
     { text: 'Vazgeç', style: 'cancel' },
     { text: yesLabel, style: 'destructive', onPress: onYes },
   ]);

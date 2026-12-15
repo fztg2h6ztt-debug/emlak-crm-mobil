@@ -9,6 +9,7 @@ import { myTasks } from '../../lib/tasks';
 import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 // Panel alt çubukta ortada dursa da açılışta ilk o gelsin.
 export const unstable_settings = { initialRouteName: 'index' };
@@ -42,15 +43,15 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="portfoy" options={tab('Portföy', 'home')} />
-      <Tabs.Screen name="musteriler" options={tab('Müşteriler', 'users')} />
+      <Tabs.Screen name="portfoy" options={tab(tx('Portföy'), 'home')} />
+      <Tabs.Screen name="musteriler" options={tab(tx('Müşteriler'), 'users')} />
       {/* Panel ortada, yuvarlak ve biraz büyük. */}
       <Tabs.Screen
         name="index"
-        options={{ title: 'Panel', tabBarButton: (props) => <CenterTabButton props={props} icon="dash" label="Panel" badge={plan === 'premium' ? fresh : 0} /> }}
+        options={{ title: 'Panel', tabBarButton: (props) => <CenterTabButton props={props} icon="dash" label={tx('Panel')} badge={plan === 'premium' ? fresh : 0} /> }}
       />
-      <Tabs.Screen name="takvim" options={tab('Takvim', 'cal', todayAppts)} />
-      <Tabs.Screen name="gorevler" options={tab('Görevler', 'check', lateTasks)} />
+      <Tabs.Screen name="takvim" options={tab(tx('Takvim'), 'cal', todayAppts)} />
+      <Tabs.Screen name="gorevler" options={tab(tx('Görevler'), 'check', lateTasks)} />
       {/* Ofis ağı alt çubukta değil: Panel'in üstündeki Ağ düğmesinden açılır (demo sürümde gizli). */}
       <Tabs.Screen name="ag" options={{ href: null }} />
     </Tabs>

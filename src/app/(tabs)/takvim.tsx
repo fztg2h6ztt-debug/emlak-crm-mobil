@@ -6,6 +6,7 @@ import { Card, IconButton, Screen, st as ui } from '../../components/ui';
 import { MONTHS, addDays, dayLabel, parseDay, today } from '../../lib/format';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 export default function Calendar() {
   const { state } = useStore();
@@ -20,9 +21,9 @@ export default function Calendar() {
 
   return (
     <Screen
-      title="Takvim"
-      subtitle={`Önümüzdeki 30 gün · ${upcoming.filter((a) => !a.done && a.date >= t).length} bekleyen randevu`}
-      right={<IconButton name="plus" label="Randevu ekle" color={colors.brick} onPress={() => router.push('/randevu')} />}
+      title={tx('Takvim')}
+      subtitle={tx('Önümüzdeki 30 gün · {0} bekleyen randevu', { 0: upcoming.filter((a) => !a.done && a.date >= t).length })}
+      right={<IconButton name="plus" label={tx('Randevu ekle')} color={colors.brick} onPress={() => router.push('/randevu')} />}
     >
       <Card style={{ paddingVertical: 4 }}>
         {days.map((d, i) => {
@@ -31,17 +32,17 @@ export default function Calendar() {
           return (
             <View key={d} style={[s.day, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
               <Text style={[s.dayLabel, d === t && { color: colors.brick }]}>
-                {dayLabel(d)} <Text style={s.dayDate}>{dt.getDate()} {MONTHS[dt.getMonth()]}</Text>
+                {dayLabel(d)} <Text style={s.dayDate}>{dt.getDate()} {tx(MONTHS[dt.getMonth()])}</Text>
               </Text>
-              {ev.length ? ev.map((a) => <ApptRow key={a.id} a={a} />) : <Text style={[ui.meta, { paddingVertical: 6 }]}>Randevu yok</Text>}
+              {ev.length ? ev.map((a) => <ApptRow key={a.id} a={a} />) : <Text style={[ui.meta, { paddingVertical: 6 }]}>{tx('Randevu yok')}</Text>}
             </View>
           );
         })}
       </Card>
-      {later > 0 && <Text style={[ui.meta, { marginTop: 10 }]}>30 günden sonra {later} randevu daha var.</Text>}
+      {later > 0 && <Text style={[ui.meta, { marginTop: 10 }]}>{tx('30 günden sonra')} {later} {tx('randevu daha var.')}</Text>}
       {older.length > 0 && (
         <View style={{ marginTop: 22 }}>
-          <Text style={ui.h2}>Geçmiş randevular</Text>
+          <Text style={ui.h2}>{tx('Geçmiş randevular')}</Text>
           <Card style={{ paddingVertical: 4, marginTop: 10 }}>
             {older.slice(0, 20).map((a) => <ApptRow key={a.id} a={a} showDate />)}
           </Card>

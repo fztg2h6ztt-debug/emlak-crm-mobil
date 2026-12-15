@@ -13,15 +13,18 @@ import { listingShareText, sahibindenSearch } from '../../lib/share';
 import { SHOW_NETWORK } from '../../lib/storeRules';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
+import { tx } from '../../lib/i18n';
+import { useHomeIl } from '../../lib/region';
 
 export default function ClientDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch } = useStore();
   const c = state.clients.find((x) => x.id === id);
-  if (!c) return <Screen title="Müşteri bulunamadı" back><Empty text="Bu kayıt silinmiş olabilir." /></Screen>;
+  const { il: homeIl } = useHomeIl(state.listings.map((l) => l.city));
+  if (!c) return <Screen title={tx('Müşteri bulunamadı')} back><Empty text={tx('Bu kayıt silinmiş olabilir.')} /></Screen>;
 
   const matches = matchesForClient(c, state.listings);
-  const sb = sahibindenSearch(c);
+  const sb = sahibindenSearch(c, homeIl);
   const shown = shownListings(c.id, state.appts);
   const shownOn = new Map(shown.map((x) => [x.listingId, x.date]));
   const sendTo = (listingId: string) => {
@@ -34,7 +37,7 @@ export default function ClientDetail() {
     ['Son görüşme', c.last === today() ? 'Bugün' : fdate(c.last)], ['Kayıt', fdate(c.created)],
   ];
   const remove = () =>
-    confirmDelete(`"${c.name}" silinecek. Randevuları kalır, yalnızca müşteriyle bağlantıları kalkar.`, () => {
+    confirmDelete(tx('"{0}" silinecek. Randevuları kalır, yalnızca müşteriyle bağlantıları kalkar.', { 0: c.name }), () => {
       dispatch({ type: 'deleteClient', id: c.id });
       router.dismissTo('/musteriler');
     });
@@ -45,14 +48,14 @@ export default function ClientDetail() {
       back
       right={
         <View style={{ flexDirection: 'row' }}>
-          <IconButton name="trash" label="Sil" color={colors.brick} onPress={remove} />
-          <IconButton name="edit" label="Düzenle" color={colors.ink} onPress={() => router.push({ pathname: '/musteri-formu', params: { id: c.id } })} />
+          <IconButton name="trash" label={tx('Sil')} color={colors.brick} onPress={remove} />
+          <IconButton name="edit" label={tx('Düzenle')} color={colors.ink} onPress={() => router.push({ pathname: '/musteri-formu', params: { id: c.id } })} />
         </View>
       }
       footer={
         <>
-          <Button label="Görüşüldü" icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'called', id: c.id })} disabled={c.last === today()} />
-          <Button label="Randevu" icon="cal" kind="primary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/randevu', params: { clientId: c.id } })} />
+          <Button label={tx('Görüşüldü')} icon="check" style={{ flex: 1 }} onPress={() => dispatch({ type: 'called', id: c.id })} disabled={c.last === today()} />
+          <Button label={tx('Randevu')} icon="cal" kind="primary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/randevu', params: { clientId: c.id } })} />
         </>
       }
     >
@@ -64,8 +67,8 @@ export default function ClientDetail() {
         <Card style={{ marginTop: 14 }}>
           <Text style={[ui.bold, { fontSize: 18 }]} selectable>{c.tel}</Text>
           <View style={s.row}>
-            <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(c.tel)} />
-            <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]},`)} />
+            <Button small label={tx('Ara')} icon="phone" style={{ flex: 1 }} onPress={() => call(c.tel)} />
+            <Button small label={tx('WhatsApp')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(c.tel, `Merhaba ${c.name.split(' ')[0]},`)} />
           </View>
         </Card>
       ) : null}
@@ -85,7 +88,7 @@ export default function ClientDetail() {
       <ClientNotes c={c} />
 
       {(c.kind === 'Alıcı' || c.kind === 'Kiracı') && (
-        <Section title="Uygun ilanlar">
+        <Section title={tx('Uygun ilanlar')}>
           <Card style={{ paddingVertical: 4 }}>
             {matches.length ? (
               matches.map((m) => (
@@ -98,16 +101,16 @@ export default function ClientDetail() {
                 />
               ))
             ) : (
-              <Empty text="Uygun ilan yok. Kriterleri genişletmeyi önerin." />
+              <Empty text={tx('Uygun ilan yok. Kriterleri genişletmeyi önerin.')} />
             )}
           </Card>
           {sb ? (
             <Card style={{ marginTop: 10 }}>
-              <Text style={ui.meta}>sahibinden'de bu isteklerle ara</Text>
+              <Text style={ui.meta}>{tx('sahibinden\'de bu isteklerle ara')}</Text>
               <Text style={[ui.bold, { fontSize: 15, marginTop: 4 }]}>{sb.used.join(' · ')}</Text>
-              {sb.skipped.length ? <Text style={[ui.meta, { marginTop: 4 }]}>Aramaya konamadı: {sb.skipped.join(', ')}</Text> : null}
+              {sb.skipped.length ? <Text style={[ui.meta, { marginTop: 4 }]}>{tx('Aramaya konamadı:')} {sb.skipped.join(', ')}</Text> : null}
               <View style={s.row}>
-                <Button small label="sahibinden'de ara" icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url)} />
+                <Button small label={tx('sahibinden\'de ara')} icon="link" style={{ flex: 1 }} onPress={() => Linking.openURL(sb.url)} />
               </View>
             </Card>
           ) : null}
@@ -117,13 +120,13 @@ export default function ClientDetail() {
       {SHOW_NETWORK && (c.kind === 'Alıcı' || c.kind === 'Kiracı') ? <NetworkMatches c={c} /> : null}
 
       {shown.length > 0 && (
-        <Section title={`Gösterilen ilanlar (${shown.length})`}>
+        <Section title={tx('Gösterilen ilanlar ({0})', { 0: shown.length })}>
           <Card>
             {shown.map((x) => {
               const l = state.listings.find((y) => y.id === x.listingId);
               return (
                 <Text key={x.listingId} style={[ui.meta, { paddingVertical: 4 }]} onPress={l ? () => router.push(`/portfoy/${l.id}`) : undefined}>
-                  {fdate(x.date)} · {l ? `${l.title} · ${l.status}` : 'Silinmiş ilan'}
+                  {fdate(x.date)} · {l ? `${l.title} · ${l.status}` : tx('Silinmiş ilan')}
                 </Text>
               );
             })}
@@ -131,18 +134,18 @@ export default function ClientDetail() {
         </Section>
       )}
 
-      <Section title="Randevular">
+      <Section title={tx('Randevular')}>
         <Card>
           {appts.length ? (
             appts.map((a) => (
               <Text key={a.id} style={[ui.meta, { paddingVertical: 4 }]} onPress={() => router.push({ pathname: '/randevu', params: { id: a.id } })}>
-                {fdate(a.date)} {a.time} · {a.kind}
+                {fdate(a.date)} {a.time} · {tx(a.kind)}
                 {a.listingId ? ` · ${state.listings.find((l) => l.id === a.listingId)?.title ?? ''}` : ''}
-                {a.done ? ' · yapıldı' : ''}
+                {a.done ? tx(' · yapıldı') : ''}
               </Text>
             ))
           ) : (
-            <Empty text="Randevu yok." />
+            <Empty text={tx('Randevu yok.')} />
           )}
         </Card>
       </Section>

@@ -11,6 +11,7 @@ import { budget, money } from '../lib/format';
 import { markAlert, markAllSeen, useAlerts } from '../state/alerts';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
+import { tx } from '../lib/i18n';
 
 export default function Opportunities() {
   const { plan } = useStore();
@@ -25,18 +26,18 @@ export default function Opportunities() {
   }, [premium, alerts]);
 
   return (
-    <Screen title="Fırsat bildirimleri" subtitle="Kayıtlı müşterilerinize uygun, son 30 günde gelen portföyler" back>
+    <Screen title={tx('Fırsat bildirimleri')} subtitle={tx('Kayıtlı müşterilerinize uygun, son 30 günde gelen portföyler')} back>
       {!premium ? (
         <>
           <PremiumLock
-            title={alerts.length ? `${alerts.length} müşteriniz için uygun yeni portföy var` : 'Müşteriye uygun portföy gelince haber alın'}
-            text="Aylar önce bütçesini verdiği halde aranmayan müşterilere uygun ilan gelince bildirim ve tek dokunuşla WhatsApp mesajı Premium'da."
+            title={alerts.length ? tx('{0} müşteriniz için uygun yeni portföy var', { 0: alerts.length }) : tx('Müşteriye uygun portföy gelince haber alın')}
+            text={tx('Aylar önce bütçesini verdiği halde aranmayan müşterilere uygun ilan gelince bildirim ve tek dokunuşla WhatsApp mesajı Premium\'da.')}
           />
         </>
       ) : alerts.length ? (
         alerts.map((a) => <AlertCard key={a.id} a={a} isNew={!marks[a.id]} />)
       ) : (
-        <Empty text="Şimdilik yeni fırsat yok. Yeni portföy eklendikçe uygun müşteriler burada çıkar." />
+        <Empty text={tx('Şimdilik yeni fırsat yok. Yeni portföy eklendikçe uygun müşteriler burada çıkar.')} />
       )}
     </Screen>
   );
@@ -59,18 +60,18 @@ function AlertCard({ a, isNew }: { a: Alert; isNew: boolean }) {
         </View>
         <ScoreBar score={a.score} />
       </View>
-      <Text style={[ui.meta, { marginTop: 6 }]}>Arıyor: {[c.type, c.rooms, c.district, budget(c.budMin, c.budMax, c.currency)].filter(Boolean).join(' · ') || 'kriter yok'}</Text>
+      <Text style={[ui.meta, { marginTop: 6 }]}>{tx('Arıyor:')} {[c.type, c.rooms, c.district, budget(c.budMin, c.budMax, c.currency)].filter(Boolean).join(' · ') || tx('kriter yok')}</Text>
       <View style={[ui.sep, { marginVertical: 10 }]} />
       <Text style={[ui.bold, { fontSize: 15 }]} numberOfLines={2}>{l.title}</Text>
       <Text style={ui.meta}>{[money(l.price, l.currency), l.rooms, [l.district, l.hood].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</Text>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-        {isNew ? <Pill label="Yeni" style={{ backgroundColor: colors.brickBg }} /> : null}
-        {a.deal ? <Pill label={`Fırsat: ${dealText(a.deal)}`} style={{ backgroundColor: colors.okBg }} /> : null}
+        {isNew ? <Pill label={tx('Yeni')} style={{ backgroundColor: colors.brickBg }} /> : null}
+        {a.deal ? <Pill label={tx('Fırsat: {0}', { 0: dealText(a.deal) })} style={{ backgroundColor: colors.okBg }} /> : null}
       </View>
       <View style={s.actions}>
-        {c.tel ? <Button small kind="primary" icon="chat" label="WhatsApp'tan sun" style={{ flex: 1.4 }} onPress={send} /> : <Text style={[ui.meta, { flex: 1.4 }]}>Telefonu kayıtlı değil</Text>}
-        <Button small label="Müşteri" style={{ flex: 1 }} onPress={() => router.push(`/musteri/${c.id}`)} />
-        <Button small label="Gizle" style={{ flex: 0.8 }} onPress={() => markAlert(a.id, 'hidden')} />
+        {c.tel ? <Button small kind="primary" icon="chat" label={tx('WhatsApp\'tan sun')} style={{ flex: 1.4 }} onPress={send} /> : <Text style={[ui.meta, { flex: 1.4 }]}>{tx('Telefonu kayıtlı değil')}</Text>}
+        <Button small label={tx('Müşteri')} style={{ flex: 1 }} onPress={() => router.push(`/musteri/${c.id}`)} />
+        <Button small label={tx('Gizle')} style={{ flex: 0.8 }} onPress={() => markAlert(a.id, 'hidden')} />
       </View>
     </Card>
   );

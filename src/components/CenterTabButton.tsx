@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { tx } from '../lib/i18n';
 
 export function CenterTabButton({ props, icon, label, badge }: { props: BottomTabBarButtonProps; icon: IconName; label: string; badge?: number }) {
   const selected = !!props.accessibilityState?.selected;
@@ -14,7 +15,7 @@ export function CenterTabButton({ props, icon, label, badge }: { props: BottomTa
         onLongPress={props.onLongPress ?? undefined}
         accessibilityRole="tab"
         accessibilityState={{ selected }}
-        accessibilityLabel={badge ? `${label}, ${badge} yeni` : label}
+        accessibilityLabel={badge ? tx('{0}, {1} yeni', { 0: label, 1: badge }) : label}
         style={({ pressed }) => [s.circle, selected ? s.on : s.off, pressed && { opacity: 0.85 }]}
       >
         <Icon name={icon} size={28} color="#fff" />

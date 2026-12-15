@@ -11,6 +11,7 @@ import { matchesForClient } from '../../lib/match';
 import { followUps } from '../../lib/office';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 export default function Clients() {
   const { state } = useStore();
@@ -35,10 +36,10 @@ export default function Clients() {
     <View style={ui.screen}>
       <View style={[ui.head, { paddingTop: insets.top + 10 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={ui.title}>Müşteriler</Text>
-          <Text style={ui.subtitle}>{state.clients.length} kayıt · {state.clients.filter((c) => c.heat === 'Sıcak').length} sıcak</Text>
+          <Text style={ui.title}>{tx('Müşteriler')}</Text>
+          <Text style={ui.subtitle}>{state.clients.length} {tx('kayıt ·')} {state.clients.filter((c) => c.heat === 'Sıcak').length} {tx('sıcak')}</Text>
         </View>
-        <IconButton name="plus" label="Müşteri ekle" color={colors.brick} onPress={() => router.push('/musteri-formu')} />
+        <IconButton name="plus" label={tx('Müşteri ekle')} color={colors.brick} onPress={() => router.push('/musteri-formu')} />
       </View>
       <FlatList
         data={list}
@@ -49,17 +50,17 @@ export default function Clients() {
           <View style={{ marginBottom: 4 }}>
             <View style={s.search}>
               <Icon name="search" size={18} color={colors.muted} />
-              <TextInput value={q} onChangeText={setQ} placeholder="İsim, telefon, ilçe, not" placeholderTextColor={colors.darkMuted} style={s.searchInput} accessibilityLabel="Ara" />
+              <TextInput value={q} onChangeText={setQ} placeholder={tx('İsim, telefon, ilçe, not')} placeholderTextColor={colors.darkMuted} style={s.searchInput} accessibilityLabel={tx('Ara')} />
             </View>
             <View style={{ height: 12 }} />
             <Chips options={CLIENT_KINDS} value={kind as never} onChange={setKind} allowEmpty />
             <Chips options={CLIENT_HEAT} value={heat as never} onChange={setHeat} allowEmpty />
-            <Chips options={['Aranacaklar'] as const} value={follow ? 'Aranacaklar' : ''} onChange={(v) => setFollow(!!v)} allowEmpty labels={{ Aranacaklar: `Aranacaklar (${due.length})` }} />
+            <Chips options={['Aranacaklar'] as const} value={follow ? 'Aranacaklar' : ''} onChange={(v) => setFollow(!!v)} allowEmpty labels={{ Aranacaklar: tx('Aranacaklar ({0})', { 0: due.length }) }} />
           </View>
         }
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
         renderItem={({ item }) => <ClientRow c={item} />}
-        ListEmptyComponent={<Empty text={state.clients.length ? 'Bu filtrelere uyan müşteri yok.' : 'Henüz müşteri yok. Sağ üstteki + ile ekleyin.'} />}
+        ListEmptyComponent={<Empty text={state.clients.length ? tx('Bu filtrelere uyan müşteri yok.') : tx('Henüz müşteri yok. Sağ üstteki + ile ekleyin.')} />}
       />
     </View>
   );
@@ -85,7 +86,7 @@ function ClientRow({ c }: { c: Client }) {
       {n > 0 && (
         <View style={s.badge}>
           <Text style={s.badgeText}>{n}</Text>
-          <Text style={s.badgeSub}>ilan</Text>
+          <Text style={s.badgeSub}>{tx('ilan')}</Text>
         </View>
       )}
     </Pressable>

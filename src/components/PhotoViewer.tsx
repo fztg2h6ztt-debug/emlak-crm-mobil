@@ -5,6 +5,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from
 import { clampIndex, counterText, indexFromOffset } from '../lib/gallery';
 import { fonts } from '../theme';
 import { Icon } from './Icon';
+import { tx } from '../lib/i18n';
 
 /**
  * İlan fotoğrafını ekranın ortasında büyük gösterir.
@@ -82,13 +83,13 @@ export function PhotoViewer({ photos, index, onClose, title }: { photos: string[
           style={StyleSheet.absoluteFill}
         >
           {photos.map((u, i) => (
-            <Pressable key={u + i} onPress={onClose} style={[s.page, { width, height }]} accessibilityLabel="Kapat" accessible={false}>
+            <Pressable key={u + i} onPress={onClose} style={[s.page, { width, height }]} accessibilityLabel={tx('Kapat')} accessible={false}>
               <Pressable onPress={() => {}} style={{ width, height: imgH }} accessible={false}>
                 <Image
                   source={{ uri: u }}
                   style={{ width, height: imgH }}
                   resizeMode="contain"
-                  accessibilityLabel={`${title ? title + ', ' : ''}fotoğraf ${i + 1}/${photos.length}`}
+                  accessibilityLabel={tx('{0}fotoğraf {1}/{2}', { 0: title ? title + ', ' : '', 1: i + 1, 2: photos.length })}
                   accessibilityIgnoresInvertColors
                 />
               </Pressable>
@@ -98,18 +99,18 @@ export function PhotoViewer({ photos, index, onClose, title }: { photos: string[
 
         <View style={s.top} pointerEvents="box-none">
           <Text style={s.counter}>{counterText(cur, photos.length)}</Text>
-          <Pressable onPress={onClose} style={({ pressed }) => [s.round, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
+          <Pressable onPress={onClose} style={({ pressed }) => [s.round, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Kapat')} hitSlop={10}>
             <Icon name="close" size={24} color="#fff" />
           </Pressable>
         </View>
 
         {many && cur > 0 ? (
-          <Pressable onPress={() => go(cur - 1)} style={({ pressed }) => [s.round, s.side, { left: 12 }, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Önceki fotoğraf" hitSlop={10}>
+          <Pressable onPress={() => go(cur - 1)} style={({ pressed }) => [s.round, s.side, { left: 12 }, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Önceki fotoğraf')} hitSlop={10}>
             <Icon name="back" size={24} color="#fff" />
           </Pressable>
         ) : null}
         {many && cur < photos.length - 1 ? (
-          <Pressable onPress={() => go(cur + 1)} style={({ pressed }) => [s.round, s.side, { right: 12 }, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Sonraki fotoğraf" hitSlop={10}>
+          <Pressable onPress={() => go(cur + 1)} style={({ pressed }) => [s.round, s.side, { right: 12 }, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Sonraki fotoğraf')} hitSlop={10}>
             <Icon name="chevron" size={24} color="#fff" />
           </Pressable>
         ) : null}

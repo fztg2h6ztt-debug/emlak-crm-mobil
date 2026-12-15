@@ -9,6 +9,7 @@ import { newPasswordProblem } from '../lib/account';
 import { clearAuthLinkFromUrl, supabase, trError } from '../lib/supabase';
 import { recovery } from '../state/recovery';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 /** E-postadaki şifre yenileme bağlantısıyla açılır: yeni şifre belirlenir, sonra uygulamaya geçilir. */
 export function ResetPasswordScreen() {
@@ -52,19 +53,19 @@ export function ResetPasswordScreen() {
         <Text style={s.title}>{BRAND.appName}</Text>
         {done ? (
           <>
-            <Text style={[ui.h2, { marginBottom: 8 }]}>Şifreniz değişti</Text>
-            <Text style={[ui.meta, { fontSize: 16, marginBottom: 22 }]}>Bundan sonra bu şifreyle giriş yapacaksınız. Telefondaki uygulamada da yeni şifrenizi kullanın.</Text>
-            <Button label="Uygulamaya geç" kind="primary" onPress={() => recovery.done()} />
+            <Text style={[ui.h2, { marginBottom: 8 }]}>{tx('Şifreniz değişti')}</Text>
+            <Text style={[ui.meta, { fontSize: 16, marginBottom: 22 }]}>{tx('Bundan sonra bu şifreyle giriş yapacaksınız. Telefondaki uygulamada da yeni şifrenizi kullanın.')}</Text>
+            <Button label={tx('Uygulamaya geç')} kind="primary" onPress={() => recovery.done()} />
           </>
         ) : (
           <>
-            <Text style={[ui.h2, { marginBottom: 8 }]}>Yeni şifre belirleyin</Text>
-            <Text style={[ui.meta, { fontSize: 16, marginBottom: 22 }]}>En az 6 karakterli yeni bir şifre yazın.</Text>
-            <Field label="Yeni şifre" value={a} onChangeText={setA} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
-            <Field label="Yeni şifre (tekrar)" value={b} onChangeText={setB} secureTextEntry textContentType="newPassword" autoComplete="new-password" onSubmitEditing={save} returnKeyType="go" />
+            <Text style={[ui.h2, { marginBottom: 8 }]}>{tx('Yeni şifre belirleyin')}</Text>
+            <Text style={[ui.meta, { fontSize: 16, marginBottom: 22 }]}>{tx('En az 6 karakterli yeni bir şifre yazın.')}</Text>
+            <Field label={tx('Yeni şifre')} value={a} onChangeText={setA} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
+            <Field label={tx('Yeni şifre (tekrar)')} value={b} onChangeText={setB} secureTextEntry textContentType="newPassword" autoComplete="new-password" onSubmitEditing={save} returnKeyType="go" />
             {error ? <Text style={[s.msg, { color: colors.brick }]}>{error}</Text> : null}
-            <Button label={busy ? 'Bekleyin…' : 'Şifremi kaydet'} kind="primary" onPress={save} disabled={busy} />
-            <Button label="Vazgeç" onPress={cancel} style={{ marginTop: 8 }} />
+            <Button label={busy ? tx('Bekleyin…') : tx('Şifremi kaydet')} kind="primary" onPress={save} disabled={busy} />
+            <Button label={tx('Vazgeç')} onPress={cancel} style={{ marginTop: 8 }} />
           </>
         )}
       </ScrollView>

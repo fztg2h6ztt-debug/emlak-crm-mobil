@@ -6,9 +6,11 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Icon } from '../components/Icon';
 import { Picker } from '../components/Picker';
 import { Button, Chips, Field, MultiChips, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
-import { CURRENCIES, CURRENCY_LABELS, DEALS, DISTRICTS, HEATING, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
+import { CURRENCIES, CURRENCY_LABELS, DEALS, HEATING, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
-import { addMonths, fromDmy, toDmy, withUsed } from '../lib/office';
+import { addMonths, fromDmy, toDmy } from '../lib/office';
+import { ILLER } from '../data/iller';
+import { canonIl, districtOptions, ilceler, useHomeIl } from '../lib/region';
 import { listingPhotos } from '../lib/rows';
 import { cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
 import { sahibindenLink } from '../lib/share';
@@ -21,6 +23,7 @@ import { FREE_LIMITS, canAdd, listingNeedsSlot, usage } from '../lib/plan';
 import { SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
+import { tx } from '../lib/i18n';
 
 const num = (s: string) => {
   const d = s.replace(/\D/g, '');
@@ -32,9 +35,10 @@ export default function ListingForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, dispatch, cloud, uploadPhoto, plan } = useStore();
   const existing = id ? state.listings.find((l) => l.id === id) : undefined;
+  const { il: homeIl } = useHomeIl(state.listings.map((l) => l.city));
   const [f, setF] = useState<Listing>(
     existing ?? {
-      id: uid(), title: '', deal: 'Satılık', type: 'Daire', price: 0, rooms: '', floor: '', heat: '', city: 'İstanbul', district: '', hood: '',
+      id: uid(), title: '', deal: 'Satılık', type: 'Daire', price: 0, rooms: '', floor: '', heat: '', city: homeIl, district: '', hood: '',
       owner: '', ownerTel: '', status: 'Aktif', currency: 'TRY', desc: '', photo: '', created: today(),
     },
   );
@@ -49,7 +53,16 @@ export default function ListingForm() {
   const [closedPrice, setClosedPrice] = useState(str(existing?.closedPrice));
   const [commission, setCommission] = useState(str(existing?.commission));
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
-  const districts = useMemo(() => withUsed(DISTRICTS, [...state.listings.map((l) => l.district), ...state.clients.map((c) => c.district)]), [state.listings, state.clients]);
+  const districts = useMemo(
+    () => districtOptions(f.city || homeIl, [...state.listings, ...state.clients.map((c) => ({ district: c.district }))], homeIl),
+    [f.city, homeIl, state.listings, state.clients],
+  );
+  // İl değişince eski ilçe yeni ilde yoksa temizlenir.
+  const setCity = (v: string) => setF((o) => {
+    const city = canonIl(v);
+    const list = ilceler(city);
+    return { ...o, city, district: list.length && o.district && !list.includes(o.district) ? '' : o.district };
+  });
   const closed = f.status === 'Satıldı' || f.status === 'Kiralandı';
   const heats = heatList(f.heat);
   // Eski kayıtta listede olmayan bir ısıtma yazılıysa o da seçenek olarak görünür, kaldırılabilir.
@@ -89,19 +102,19 @@ export default function ListingForm() {
 
   const save = async () => {
     const p = num(price);
-    if (!f.title.trim()) return setError('İlan başlığı gerekli.');
-    if (!f.district.trim()) return setError('İlçe seçin ya da yazın.');
-    if (!p) return setError('Fiyat gerekli.');
+    if (!f.title.trim()) return setError(tx('İlan başlığı gerekli.'));
+    if (!f.district.trim()) return setError(tx('İlçe seçin ya da yazın.'));
+    if (!p) return setError(tx('Fiyat gerekli.'));
     if (listingNeedsSlot(existing, f) && !canAdd('listing', plan, usage(state.listings, state.clients)))
-      return setError(SHOW_PAID ? `Ücretsiz sürümde en çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin veya Premium'a geçin.` : `En çok ${FREE_LIMITS.listings} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin.`);
+      return setError(SHOW_PAID ? tx('Ücretsiz sürümde en çok {0} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin veya Premium\'a geçin.', { 0: FREE_LIMITS.listings }) : tx('En çok {0} aktif portföy olabilir. Satılan ya da pasif ilanları güncelleyin.', { 0: FREE_LIMITS.listings }));
     const authUntil = auth.trim() ? fromDmy(auth) : '';
     if (f.sahibinden?.trim() && !sahibindenLink(f.sahibinden).url && !sahibindenLink(f.sahibinden).no)
-      return setError('sahibinden alanına ilanın sahibinden.com bağlantısını ya da ilan numarasını yazın.');
-    if (auth.trim() && !authUntil) return setError('Yetki bitiş tarihini GG.AA.YYYY biçiminde yazın, örn. 11.06.2027.');
+      return setError(tx('sahibinden alanına ilanın sahibinden.com bağlantısını ya da ilan numarasını yazın.'));
+    if (auth.trim() && !authUntil) return setError(tx('Yetki bitiş tarihini GG.AA.YYYY biçiminde yazın, örn. 11.06.2027.'));
     const closeDay = closed && closedAt.trim() ? fromDmy(closedAt) : '';
-    if (closed && closedAt.trim() && !closeDay) return setError('Kapanış tarihini GG.AA.YYYY biçiminde yazın.');
+    if (closed && closedAt.trim() && !closeDay) return setError(tx('Kapanış tarihini GG.AA.YYYY biçiminde yazın.'));
     const tour = tourLink(f.tourUrl);
-    if (f.tourUrl?.trim() && !tour.url) return setError('3D tur bağlantısını https:// ile başlayan tam adres olarak yapıştırın (Matterport, Kuula vb.).');
+    if (f.tourUrl?.trim() && !tour.url) return setError(tx('3D tur bağlantısını https:// ile başlayan tam adres olarak yapıştırın (Matterport, Kuula vb.).'));
     let list = photos;
     let panoList = panos;
     // Ortak ofiste fotoğraflar, diğer telefonlarda da görünsün diye sunucuya yüklenir.
@@ -112,16 +125,16 @@ export default function ListingForm() {
       const done: Record<string, string> = {};
       try {
         for (const [i, u] of local.entries()) {
-          setBusy(`Fotoğraf yükleniyor ${i + 1}/${local.length}…`);
+          setBusy(tx('Fotoğraf yükleniyor {0}/{1}…', { 0: i + 1, 1: local.length }));
           done[u] = await uploadPhoto(f.id, u, mimes[u]);
         }
         for (const [i, u] of localPanos.entries()) {
-          setBusy(`360° fotoğraf yükleniyor ${i + 1}/${localPanos.length}…`);
+          setBusy(tx('360° fotoğraf yükleniyor {0}/{1}…', { 0: i + 1, 1: localPanos.length }));
           done[u] = await uploadPhoto(f.id, u, mimes[u]);
         }
       } catch {
         setBusy('');
-        return setError('Fotoğraf yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin ya da fotoğrafı kaldırıp kaydedin.');
+        return setError(tx('Fotoğraf yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin ya da fotoğrafı kaldırıp kaydedin.'));
       }
       setBusy('');
       list = list.map((u) => done[u] ?? u);
@@ -153,56 +166,56 @@ export default function ListingForm() {
   };
 
   const remove = () =>
-    confirmDelete(`"${f.title}" silinecek.`, () => {
+    confirmDelete(tx('"{0}" silinecek.', { 0: f.title }), () => {
       dispatch({ type: 'deleteListing', id: f.id });
       router.dismissTo('/portfoy');
     });
 
   return (
     <Screen
-      title={existing ? 'Portföyü düzenle' : 'Yeni portföy'}
+      title={existing ? tx('Portföyü düzenle') : tx('Yeni portföy')}
       back
       footer={
         <>
-          {existing ? <Button label="Sil" icon="trash" kind="danger" onPress={remove} /> : null}
-          <Button label={busy || 'Kaydet'} kind="primary" style={{ flex: 1 }} onPress={save} disabled={!!busy} />
+          {existing ? <Button label={tx('Sil')} icon="trash" kind="danger" onPress={remove} /> : null}
+          <Button label={busy || tx('Kaydet')} kind="primary" style={{ flex: 1 }} onPress={save} disabled={!!busy} />
         </>
       }
     >
       {!existing && !canAdd('listing', plan, usage(state.listings, state.clients)) ? (
         <View style={{ marginBottom: 14 }}>
-          <PremiumLock title={`${FREE_LIMITS.listings} aktif portföy sınırına ulaştınız`} text="Sınırsız portföy için Premium'a geçin. Satılan ya da pasife alınan ilanlar sayılmaz." nativeText="Satılan ya da pasife alınan ilanlar sayılmaz." />
+          <PremiumLock title={tx('{0} aktif portföy sınırına ulaştınız', { 0: FREE_LIMITS.listings })} text={tx('Sınırsız portföy için Premium\'a geçin. Satılan ya da pasife alınan ilanlar sayılmaz.')} nativeText={tx('Satılan ya da pasife alınan ilanlar sayılmaz.')} />
         </View>
       ) : null}
-      <Text style={ui.label}>Fotoğraflar ({photos.length}/{PHOTO_MAX})</Text>
+      <Text style={ui.label}>{tx('Fotoğraflar (')}{photos.length}/{PHOTO_MAX})</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }} style={{ marginBottom: 14 }}>
         {photos.map((u, i) => (
           <View key={u + i} style={s.thumbBox}>
             <Image source={{ uri: u }} style={s.thumb} />
-            {i === 0 ? <Text style={s.coverTag}>Kapak</Text> : null}
+            {i === 0 ? <Text style={s.coverTag}>{tx('Kapak')}</Text> : null}
             <View style={s.thumbActions}>
               {i > 0 ? (
-                <Pressable onPress={() => cover(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. fotoğrafı kapak yap`} hitSlop={6}>
-                  <Text style={s.thumbBtn}>Kapak yap</Text>
+                <Pressable onPress={() => cover(i)} accessibilityRole="button" accessibilityLabel={tx('{0}. fotoğrafı kapak yap', { 0: i + 1 })} hitSlop={6}>
+                  <Text style={s.thumbBtn}>{tx('Kapak yap')}</Text>
                 </Pressable>
               ) : <View />}
-              <Pressable onPress={() => drop(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. fotoğrafı kaldır`} hitSlop={6}>
-                <Text style={[s.thumbBtn, { color: colors.brick }]}>Kaldır</Text>
+              <Pressable onPress={() => drop(i)} accessibilityRole="button" accessibilityLabel={tx('{0}. fotoğrafı kaldır', { 0: i + 1 })} hitSlop={6}>
+                <Text style={[s.thumbBtn, { color: colors.brick }]}>{tx('Kaldır')}</Text>
               </Pressable>
             </View>
           </View>
         ))}
         {photos.length < PHOTO_MAX && (
-          <Pressable onPress={pick} style={s.add} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
+          <Pressable onPress={pick} style={s.add} accessibilityRole="button" accessibilityLabel={tx('Fotoğraf ekle')}>
             <Icon name="camera" size={26} color={colors.muted} />
-            <Text style={ui.meta}>{photos.length ? 'Ekle' : 'Fotoğraf ekle'}</Text>
+            <Text style={ui.meta}>{photos.length ? tx('Ekle') : tx('Fotoğraf ekle')}</Text>
           </Pressable>
         )}
       </ScrollView>
 
-      <Text style={ui.label}>3D gezinti: 360° fotoğraflar ({panos.length}/{PANO_MAX})</Text>
+      <Text style={ui.label}>{tx('3D gezinti: 360° fotoğraflar (')}{panos.length}/{PANO_MAX})</Text>
       <Text style={[ui.meta, { marginTop: -4, marginBottom: 8 }]}>
-        360° kamerayla ya da telefonun 360/panorama modunda çekilen fotoğrafları ekleyin; ilan sayfasında parmakla sürükleyerek odalar gezilir.
+        {tx('360° kamerayla ya da telefonun 360/panorama modunda çekilen fotoğrafları ekleyin; ilan sayfasında parmakla sürükleyerek odalar gezilir.')}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }} style={{ marginBottom: 10 }}>
         {panos.map((u, i) => (
@@ -210,105 +223,105 @@ export default function ListingForm() {
             <Image source={{ uri: u }} style={s.pano} />
             <Text style={s.coverTag}>360°</Text>
             <View style={s.thumbActions}>
-              <Text style={ui.meta}>{i + 1}. oda</Text>
-              <Pressable onPress={() => dropPano(i)} accessibilityRole="button" accessibilityLabel={`${i + 1}. 360° fotoğrafı kaldır`} hitSlop={6}>
-                <Text style={[s.thumbBtn, { color: colors.brick }]}>Kaldır</Text>
+              <Text style={ui.meta}>{i + 1}{tx('. oda')}</Text>
+              <Pressable onPress={() => dropPano(i)} accessibilityRole="button" accessibilityLabel={tx('{0}. 360° fotoğrafı kaldır', { 0: i + 1 })} hitSlop={6}>
+                <Text style={[s.thumbBtn, { color: colors.brick }]}>{tx('Kaldır')}</Text>
               </Pressable>
             </View>
           </View>
         ))}
         {panos.length < PANO_MAX && (
-          <Pressable onPress={pickPano} style={s.add} accessibilityRole="button" accessibilityLabel="360° fotoğraf ekle">
+          <Pressable onPress={pickPano} style={s.add} accessibilityRole="button" accessibilityLabel={tx('360° fotoğraf ekle')}>
             <Icon name="cube" size={26} color={colors.muted} />
-            <Text style={ui.meta}>{panos.length ? 'Ekle' : '360° ekle'}</Text>
+            <Text style={ui.meta}>{panos.length ? tx('Ekle') : tx('360° ekle')}</Text>
           </Pressable>
         )}
       </ScrollView>
       <Field
-        label="3D tur bağlantısı (isteğe bağlı)"
+        label={tx('3D tur bağlantısı (isteğe bağlı)')}
         value={f.tourUrl ?? ''}
         onChangeText={(v) => set('tourUrl', v)}
-        placeholder="Matterport, Kuula vb. tur bağlantısı"
+        placeholder={tx('Matterport, Kuula vb. tur bağlantısı')}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"
       />
 
-      <Field label="İlan başlığı" value={f.title} onChangeText={(v) => set('title', v)} placeholder="Örn. Moda'da deniz manzaralı 3+1" />
-      <Chips label="İşlem" options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
-      <Chips label="Emlak tipi" options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
+      <Field label={tx('İlan başlığı')} value={f.title} onChangeText={(v) => set('title', v)} placeholder={tx('Örn. Moda\'da deniz manzaralı 3+1')} />
+      <Chips label={tx('İşlem')} options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
+      <Chips label={tx('Emlak tipi')} options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
       <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
       {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}{'  '}<FxLine amount={num(price)} cur={f.currency} /></Text> : null}
-      <Chips label="Para birimi" options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
-      <Chips label="Durum" options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
+      <Chips label={tx('Para birimi')} options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
+      <Chips label={tx('Durum')} options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
       {closed && (
         <View style={s.box}>
-          <Text style={[ui.bold, { fontSize: 16, marginBottom: 10 }]}>{f.status === 'Kiralandı' ? 'Kira kapanışı' : 'Satış kapanışı'}</Text>
+          <Text style={[ui.bold, { fontSize: 16, marginBottom: 10 }]}>{f.status === 'Kiralandı' ? tx('Kira kapanışı') : tx('Satış kapanışı')}</Text>
           <View style={s.two}>
-            <View style={{ flex: 1 }}><Field label="Tarih" value={closedAt} onChangeText={setClosedAt} placeholder="GG.AA.YYYY" keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Tarih')} value={closedAt} onChangeText={setClosedAt} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} /></View>
             <View style={{ flex: 1 }}><Field label={`${f.status === 'Kiralandı' ? 'Aylık kira' : 'Satış bedeli'} (${curSymbol(f.currency)})`} value={closedPrice} onChangeText={(v) => setClosedPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={price || '0'} /></View>
           </View>
-          <Text style={ui.label}>{f.status === 'Kiralandı' ? 'Kiracı' : 'Alıcı'}</Text>
+          <Text style={ui.label}>{f.status === 'Kiralandı' ? tx('Kiracı') : tx('Alıcı')}</Text>
           <Picker
             items={buyers.map((c) => ({ id: c.id, title: c.name, sub: [c.kind, c.tel].filter(Boolean).join(' · ') }))}
             value={f.buyerId ?? ''}
             onChange={(v) => set('buyerId', v)}
-            empty="Müşteri yok"
+            empty={tx('Müşteri yok')}
           />
-          <Field label={`Komisyon (${curSymbol(f.currency)})`} value={commission} onChangeText={(v) => setCommission(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="Toplam alınan" />
+          <Field label={tx('Komisyon ({0})', { 0: curSymbol(f.currency) })} value={commission} onChangeText={(v) => setCommission(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={tx('Toplam alınan')} />
           {num(commission) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 10 }]}>{money(num(commission), f.currency)}</Text> : null}
           <Chips options={['Tahsil edildi', 'Bekliyor'] as const} value={f.commissionPaid ? 'Tahsil edildi' : 'Bekliyor'} onChange={(v) => set('commissionPaid', v === 'Tahsil edildi')} />
         </View>
       )}
 
       <View style={s.two}>
-        <View style={{ flex: 1 }}><Field label="Brüt m²" value={str(f.gross)} onChangeText={(v) => set('gross', num(v))} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Net m²" value={str(f.net)} onChangeText={(v) => set('net', num(v))} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Brüt m²')} value={str(f.gross)} onChangeText={(v) => set('gross', num(v))} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Net m²')} value={str(f.net)} onChangeText={(v) => set('net', num(v))} keyboardType="number-pad" /></View>
       </View>
-      {f.type !== 'Arsa' && <Chips label="Oda sayısı" options={ROOMS} value={f.rooms as never} onChange={(v) => set('rooms', v)} allowEmpty />}
+      {f.type !== 'Arsa' && <Chips label={tx('Oda sayısı')} options={ROOMS} value={f.rooms as never} onChange={(v) => set('rooms', v)} allowEmpty />}
       <View style={s.two}>
-        <View style={{ flex: 1 }}><Field label="Bulunduğu kat" value={f.floor} onChangeText={(v) => set('floor', v)} placeholder="Örn. 3, Zemin" /></View>
-        <View style={{ flex: 1 }}><Field label="Bina yaşı" value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Bulunduğu kat')} value={f.floor} onChangeText={(v) => set('floor', v)} placeholder={tx('Örn. 3, Zemin')} /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Bina yaşı')} value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
       </View>
       {f.type !== 'Arsa' && (
-        <MultiChips label="Isıtma" hint="Birden çok seçebilirsiniz." options={heatOptions} value={heats} onChange={(v) => set('heat', heatText(v))} />
+        <MultiChips label={tx('Isıtma')} hint={tx('Birden çok seçebilirsiniz.')} options={heatOptions} value={heats} onChange={(v) => set('heat', heatText(v))} />
       )}
       {group && (
         <MultiChips
-          label={group.title}
+          label={tx(group.title)}
           options={group.options}
           value={cleanFeatures(f.features, f.type)}
           onChange={(v) => set('features', v)}
         />
       )}
-      <Field label="Şehir" value={f.city} onChangeText={(v) => set('city', v)} placeholder="İstanbul" autoCapitalize="words" />
-      <SearchSelect label="İlçe" options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder="İlçe seçin ya da yazın" allowCustom />
-      <Field label="Mahalle" value={f.hood} onChangeText={(v) => set('hood', v)} />
+      <SearchSelect label={tx('İl')} options={ILLER} value={f.city} onChange={setCity} placeholder={tx('İl seçin')} allowCustom />
+      <SearchSelect label={tx('İlçe')} options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder={tx('İlçe seçin ya da yazın')} allowCustom />
+      <Field label={tx('Mahalle')} value={f.hood} onChangeText={(v) => set('hood', v)} />
       <View style={s.two}>
-        <View style={{ flex: 1 }}><Field label="Ada" value={f.ada ?? ''} onChangeText={(v) => set('ada', v)} placeholder="Tapudaki ada no" maxLength={20} /></View>
-        <View style={{ flex: 1 }}><Field label="Parsel" value={f.parsel ?? ''} onChangeText={(v) => set('parsel', v)} placeholder="Parsel no" maxLength={20} /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Ada')} value={f.ada ?? ''} onChangeText={(v) => set('ada', v)} placeholder={tx('Tapudaki ada no')} maxLength={20} /></View>
+        <View style={{ flex: 1 }}><Field label={tx('Parsel')} value={f.parsel ?? ''} onChangeText={(v) => set('parsel', v)} placeholder={tx('Parsel no')} maxLength={20} /></View>
       </View>
       <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} query={geocodeQuery(f)} />
-      <Field label="Mal sahibi" value={f.owner} onChangeText={(v) => set('owner', v)} />
-      <Field label="Mal sahibi telefonu" value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
-      <Field label="Yetki belgesi bitişi" value={auth} onChangeText={setAuth} placeholder="GG.AA.YYYY" keyboardType="numbers-and-punctuation" maxLength={10} />
+      <Field label={tx('Mal sahibi')} value={f.owner} onChangeText={(v) => set('owner', v)} />
+      <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder={tx('05xx xxx xx xx')} />
+      <Field label={tx('Yetki belgesi bitişi')} value={auth} onChangeText={setAuth} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} />
       <View style={[s.chipsRow, { marginTop: -6 }]}>
         {([['3 ay', 3], ['6 ay', 6], ['1 yıl', 12]] as const).map(([label, n]) => (
-          <Pressable key={label} onPress={() => setAuth(toDmy(addMonths(n, today())))} style={ui.chip} accessibilityRole="button" accessibilityLabel={`Yetkiyi bugünden ${label} sonraya ayarla`}>
+          <Pressable key={label} onPress={() => setAuth(toDmy(addMonths(n, today())))} style={ui.chip} accessibilityRole="button" accessibilityLabel={tx('Yetkiyi bugünden {0} sonraya ayarla', { 0: label })}>
             <Text style={ui.chipText}>{label}</Text>
           </Pressable>
         ))}
       </View>
       <Field
-        label="sahibinden bağlantısı ya da ilan no"
+        label={tx('sahibinden bağlantısı ya da ilan no')}
         value={f.sahibinden ?? ''}
         onChangeText={(v) => set('sahibinden', v)}
-        placeholder="İlan no ya da sahibinden.com bağlantısı"
+        placeholder={tx('İlan no ya da sahibinden.com bağlantısı')}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={300}
       />
-      <Field label="Açıklama" value={f.desc} onChangeText={(v) => set('desc', v)} multiline />
+      <Field label={tx('Açıklama')} value={f.desc} onChangeText={(v) => set('desc', v)} multiline />
       {error ? <Text style={[ui.bold, { color: colors.brick }]}>{error}</Text> : null}
     </Screen>
   );

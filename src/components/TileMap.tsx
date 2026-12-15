@@ -5,6 +5,7 @@ import { Image, Linking, PanResponder, Pressable, StyleSheet, Text, View } from 
 
 import { ATTRIBUTION, ATTRIBUTION_URL, DEFAULT_CENTER, fitBounds, fromScreen, LatLng, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles } from '../lib/geo';
 import { colors } from '../theme';
+import { tx } from '../lib/i18n';
 
 export interface MapPin {
   id: string;
@@ -103,9 +104,9 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
           );
         })}
       <View style={s.zoom}>
-        <Pressable onPress={() => zoomBy(1)} style={s.zBtn} accessibilityRole="button" accessibilityLabel="Yakınlaştır"><Text style={s.zText}>+</Text></Pressable>
+        <Pressable onPress={() => zoomBy(1)} style={s.zBtn} accessibilityRole="button" accessibilityLabel={tx('Yakınlaştır')}><Text style={s.zText}>+</Text></Pressable>
         <View style={s.zLine} />
-        <Pressable onPress={() => zoomBy(-1)} style={s.zBtn} accessibilityRole="button" accessibilityLabel="Uzaklaştır"><Text style={s.zText}>−</Text></Pressable>
+        <Pressable onPress={() => zoomBy(-1)} style={s.zBtn} accessibilityRole="button" accessibilityLabel={tx('Uzaklaştır')}><Text style={s.zText}>−</Text></Pressable>
       </View>
       <Pressable onPress={() => Linking.openURL(ATTRIBUTION_URL)} style={s.attr} accessibilityRole="link">
         <Text style={s.attrText}>{ATTRIBUTION}</Text>

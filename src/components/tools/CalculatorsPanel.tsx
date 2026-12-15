@@ -12,6 +12,7 @@ import { tl } from '../../lib/format';
 import { useRates } from '../../state/fx';
 import { usePref } from '../../state/prefs';
 import { colors, fonts } from '../../theme';
+import { tx } from '../../lib/i18n';
 
 const TABS = ['kredi', 'tapu', 'vergi', 'getiri'] as const;
 export type CalcTab = (typeof TABS)[number];
@@ -100,89 +101,89 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
       {tab === 'vergi' ? <Chips options={['bedelli', 'bedelsiz'] as const} value={acq} onChange={(x) => x && setAcq(x)} labels={ACQ_LABELS} /> : null}
       {tab === 'vergi' && acq === 'bedelli' ? (
         <View style={s.two}>
-          <View style={{ flex: 1 }}><Field label="Alış tarihi" value={buyDate} onChangeText={(x) => setBuyDate(maskDmy(x))} placeholder="GG.AA.YYYY" keyboardType="number-pad" maxLength={10} /></View>
-          <View style={{ flex: 1 }}><Field label="Alış bedeli (TL)" value={buyPrice} onChangeText={(x) => setBuyPrice(amountInput(x))} keyboardType="number-pad" placeholder="Tapudaki bedel" /></View>
+          <View style={{ flex: 1 }}><Field label={tx('Alış tarihi')} value={buyDate} onChangeText={(x) => setBuyDate(maskDmy(x))} placeholder={tx('GG.AA.YYYY')} keyboardType="number-pad" maxLength={10} /></View>
+          <View style={{ flex: 1 }}><Field label={tx('Alış bedeli (TL)')} value={buyPrice} onChangeText={(x) => setBuyPrice(amountInput(x))} keyboardType="number-pad" placeholder={tx('Tapudaki bedel')} /></View>
         </View>
       ) : null}
-      {tab === 'vergi' && acq === 'bedelli' ? <Field label="Satış tarihi" value={saleDate} onChangeText={(x) => setSaleDate(maskDmy(x))} placeholder="GG.AA.YYYY" keyboardType="number-pad" maxLength={10} /> : null}
-      {tab === 'vergi' && acq === 'bedelsiz' ? null : <Field label={tab === 'vergi' ? 'Satış bedeli (TL)' : tab === 'getiri' ? 'Satış fiyatı (TL)' : 'Konut fiyatı (TL)'} value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder="Örn. 5.000.000" />}
-      {converted && startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>İlan fiyatı güncel kurla TL'ye çevrildi.</Text> : null}
-      {converted && !startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>Kur alınamadı; fiyatı TL olarak yazın.</Text> : null}
+      {tab === 'vergi' && acq === 'bedelli' ? <Field label={tx('Satış tarihi')} value={saleDate} onChangeText={(x) => setSaleDate(maskDmy(x))} placeholder={tx('GG.AA.YYYY')} keyboardType="number-pad" maxLength={10} /> : null}
+      {tab === 'vergi' && acq === 'bedelsiz' ? null : <Field label={tab === 'vergi' ? tx('Satış bedeli (TL)') : tab === 'getiri' ? tx('Satış fiyatı (TL)') : tx('Konut fiyatı (TL)')} value={price} onChangeText={(v) => setPrice(amountInput(v))} keyboardType="number-pad" placeholder={tx('Örn. 5.000.000')} />}
+      {converted && startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{tx('İlan fiyatı güncel kurla TL\'ye çevrildi.')}</Text> : null}
+      {converted && !startTl ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{tx('Kur alınamadı; fiyatı TL olarak yazın.')}</Text> : null}
 
       {tab === 'kredi' ? (
         <>
           <View style={s.two}>
-            <View style={{ flex: 1 }}><Field label="Peşinat (%)" value={lp.down} onChangeText={(v) => setLp((o) => ({ ...o, down: v.replace(/[^\d,]/g, '') }))} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Aylık faiz (%)" value={lp.rate} onChangeText={(v) => setLp((o) => ({ ...o, rate: v.replace(/[^\d,.]/g, '') }))} keyboardType="decimal-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Peşinat (%)')} value={lp.down} onChangeText={(v) => setLp((o) => ({ ...o, down: v.replace(/[^\d,]/g, '') }))} keyboardType="decimal-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Aylık faiz (%)')} value={lp.rate} onChangeText={(v) => setLp((o) => ({ ...o, rate: v.replace(/[^\d,.]/g, '') }))} keyboardType="decimal-pad" /></View>
           </View>
-          <Text style={ui.label}>Vade</Text>
+          <Text style={ui.label}>{tx('Vade')}</Text>
           <View style={s.chips}>
             {VADELER.map((m) => (
               <Pressable key={m} onPress={() => setLp((o) => ({ ...o, months: m }))} style={[ui.chip, lp.months === m && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: lp.months === m }}>
-                <Text style={[ui.chipText, lp.months === m && { color: '#fff' }]}>{m} ay</Text>
+                <Text style={[ui.chipText, lp.months === m && { color: '#fff' }]}>{m} {tx('ay')}</Text>
               </Pressable>
             ))}
           </View>
           <Card style={{ marginTop: 6 }}>
-            <Text style={ui.meta}>Aylık taksit</Text>
+            <Text style={ui.meta}>{tx('Aylık taksit')}</Text>
             <Text style={s.big}>{principal ? tl(Math.round(k.payment)) : '—'}</Text>
-            <Row k="Kredi tutarı" v={tl(Math.round(principal))} />
-            <Row k="Peşinat" v={tl(Math.round(P - principal))} />
-            <Row k="Toplam geri ödeme" v={tl(Math.round(k.total))} />
-            <Row k="Toplam faiz" v={tl(Math.round(k.interest))} />
-            <Row k="Yıllık bileşik faiz" v={rate ? `%${pct(annualFromMonthly(rate))}` : '—'} />
+            <Row k={tx('Kredi tutarı')} v={tl(Math.round(principal))} />
+            <Row k={tx('Peşinat')} v={tl(Math.round(P - principal))} />
+            <Row k={tx('Toplam geri ödeme')} v={tl(Math.round(k.total))} />
+            <Row k={tx('Toplam faiz')} v={tl(Math.round(k.interest))} />
+            <Row k={tx('Yıllık bileşik faiz')} v={rate ? `%${pct(annualFromMonthly(rate))}` : '—'} />
           </Card>
           <Text style={[ui.meta, { marginTop: 10 }]}>
-            Tahminî hesaptır. Banka dosya masrafı ve sigortalar dahil değildir; bankalar kredi tutarına kendi sınırlarını uygular.
+            {tx('Tahminî hesaptır. Banka dosya masrafı ve sigortalar dahil değildir; bankalar kredi tutarına kendi sınırlarını uygular.')}
           </Text>
-          <Text style={[ui.meta, { marginTop: 6 }]}>Varsayılan oran kaynağı: {DEFAULTS.loanRateSource} Oranı kendi bankanızın teklifine göre değiştirin, telefonda saklanır.</Text>
+          <Text style={[ui.meta, { marginTop: 6 }]}>{tx('Varsayılan oran kaynağı:')} {DEFAULTS.loanRateSource} {tx('Oranı kendi bankanızın teklifine göre değiştirin, telefonda saklanır.')}</Text>
           <View style={s.actions}>
-            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(loanText())} disabled={!principal} style={{ flex: 1 }} />
-            <Button label="Varsayılana dön" onPress={() => setLp(LOAN_DEF)} />
+            <Button label={tx('Sonucu paylaş')} icon="share" onPress={() => shareText(loanText())} disabled={!principal} style={{ flex: 1 }} />
+            <Button label={tx('Varsayılana dön')} onPress={() => setLp(LOAN_DEF)} />
           </View>
         </>
       ) : tab === 'getiri' ? (
         <>
           <View style={s.two}>
-            <View style={{ flex: 1 }}><Field label="Aylık kira (TL)" value={rent} onChangeText={(x) => setRent(amountInput(x))} keyboardType="number-pad" placeholder="Örn. 25.000" /></View>
-            <View style={{ flex: 1 }}><Field label="Yıllık gider (TL)" value={yearCost} onChangeText={(x) => setYearCost(amountInput(x))} keyboardType="number-pad" placeholder="İsteğe bağlı" /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Aylık kira (TL)')} value={rent} onChangeText={(x) => setRent(amountInput(x))} keyboardType="number-pad" placeholder={tx('Örn. 25.000')} /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Yıllık gider (TL)')} value={yearCost} onChangeText={(x) => setYearCost(amountInput(x))} keyboardType="number-pad" placeholder={tx('İsteğe bağlı')} /></View>
           </View>
           <Card>
-            <Text style={ui.meta}>Geri dönüş süresi</Text>
+            <Text style={ui.meta}>{tx('Geri dönüş süresi')}</Text>
             <Text style={s.big}>{P && parseAmount(rent) ? yearsText(pb.years) : '—'}</Text>
-            <Row k="Yıllık kira" v={tl(Math.round(pb.grossYear))} />
-            <Row k="Brüt kira getirisi" v={P && pb.grossYear ? `%${pct(pb.grossPct)}` : '—'} />
-            {parseAmount(yearCost) ? <Row k="Net yıllık kira" v={tl(Math.round(pb.netYear))} /> : null}
-            {parseAmount(yearCost) ? <Row k="Net kira getirisi" v={P && pb.netYear ? `%${pct(pb.netPct)}` : '—'} /> : null}
+            <Row k={tx('Yıllık kira')} v={tl(Math.round(pb.grossYear))} />
+            <Row k={tx('Brüt kira getirisi')} v={P && pb.grossYear ? `%${pct(pb.grossPct)}` : '—'} />
+            {parseAmount(yearCost) ? <Row k={tx('Net yıllık kira')} v={tl(Math.round(pb.netYear))} /> : null}
+            {parseAmount(yearCost) ? <Row k={tx('Net kira getirisi')} v={P && pb.netYear ? `%${pct(pb.netPct)}` : '—'} /> : null}
           </Card>
           <Text style={[ui.meta, { marginTop: 10 }]}>
-            Fiyat ÷ yıllık kira. Kira artışı ve enflasyon hesaba katılmaz; ilanları birbiriyle karşılaştırmak içindir. Yıllık gider: ev sahibinin ödediği emlak vergisi, DASK, bakım gibi kalemler.
+            {tx('Fiyat ÷ yıllık kira. Kira artışı ve enflasyon hesaba katılmaz; ilanları birbiriyle karşılaştırmak içindir. Yıllık gider: ev sahibinin ödediği emlak vergisi, DASK, bakım gibi kalemler.')}
           </Text>
           <View style={s.actions}>
-            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(paybackText())} disabled={!P || !parseAmount(rent)} style={{ flex: 1 }} />
+            <Button label={tx('Sonucu paylaş')} icon="share" onPress={() => shareText(paybackText())} disabled={!P || !parseAmount(rent)} style={{ flex: 1 }} />
           </View>
         </>
       ) : tab === 'tapu' ? (
         <>
-          <Field label="Emlak vergi değeri (TL, isteğe bağlı)" value={taxValue} onChangeText={(v) => setTaxValue(amountInput(v))} keyboardType="number-pad" placeholder="Belediyeden öğrenilir" />
+          <Field label={tx('Emlak vergi değeri (TL, isteğe bağlı)')} value={taxValue} onChangeText={(v) => setTaxValue(amountInput(v))} keyboardType="number-pad" placeholder={tx('Belediyeden öğrenilir')} />
           <View style={s.two}>
-            <View style={{ flex: 1 }}><Field label="Harç oranı, her taraf (%)" value={deedP.rate} onChangeText={(v) => setDeedP((o) => ({ ...o, rate: v.replace(/[^\d,.]/g, '') }))} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Döner sermaye (TL)" value={deedP.fee} onChangeText={(v) => setDeedP((o) => ({ ...o, fee: amountInput(v) }))} keyboardType="number-pad" placeholder="Tapu müdürlüğüne sorun" /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Harç oranı, her taraf (%)')} value={deedP.rate} onChangeText={(v) => setDeedP((o) => ({ ...o, rate: v.replace(/[^\d,.]/g, '') }))} keyboardType="decimal-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tx('Döner sermaye (TL)')} value={deedP.fee} onChangeText={(v) => setDeedP((o) => ({ ...o, fee: amountInput(v) }))} keyboardType="number-pad" placeholder={tx('Tapu müdürlüğüne sorun')} /></View>
           </View>
           <Chips options={['Yarı yarıya', 'Tamamı alıcıda'] as const} value={buyerAll ? 'Tamamı alıcıda' : 'Yarı yarıya'} onChange={(v) => setBuyerAll(v === 'Tamamı alıcıda')} />
           <Card>
-            <Text style={ui.meta}>Toplam tapu harcı</Text>
+            <Text style={ui.meta}>{tx('Toplam tapu harcı')}</Text>
             <Text style={s.big}>{P ? tl(Math.round(d.total)) : '—'}</Text>
-            <Row k="Alıcı öder" v={tl(Math.round(d.buyer))} />
-            <Row k="Satıcı öder" v={tl(Math.round(d.seller))} />
-            {d.fee ? <Row k="Döner sermaye (alıcıda)" v={tl(Math.round(d.fee))} /> : null}
-            <Row k="Harç matrahı" v={tl(Math.round(d.base))} />
+            <Row k={tx('Alıcı öder')} v={tl(Math.round(d.buyer))} />
+            <Row k={tx('Satıcı öder')} v={tl(Math.round(d.seller))} />
+            {d.fee ? <Row k={tx('Döner sermaye (alıcıda)')} v={tl(Math.round(d.fee))} /> : null}
+            <Row k={tx('Harç matrahı')} v={tl(Math.round(d.base))} />
           </Card>
-          {d.raised ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>Satış bedeli emlak vergi değerinin altında; harç emlak vergi değeri üzerinden hesaplandı.</Text> : null}
-          <Text style={[ui.meta, { marginTop: 10 }]}>Kaynak: {DEFAULTS.deedSource} Döner sermaye ücretini tapu müdürlüğünden ya da TKGM'den kontrol edin. Oranlar telefonda saklanır.</Text>
+          {d.raised ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>{tx('Satış bedeli emlak vergi değerinin altında; harç emlak vergi değeri üzerinden hesaplandı.')}</Text> : null}
+          <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Kaynak:')} {DEFAULTS.deedSource} {tx('Döner sermaye ücretini tapu müdürlüğünden ya da TKGM\'den kontrol edin. Oranlar telefonda saklanır.')}</Text>
           <View style={s.actions}>
-            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(deedText())} disabled={!P} style={{ flex: 1 }} />
-            <Button label="Varsayılana dön" onPress={() => setDeedP(DEED_DEF)} />
+            <Button label={tx('Sonucu paylaş')} icon="share" onPress={() => shareText(deedText())} disabled={!P} style={{ flex: 1 }} />
+            <Button label={tx('Varsayılana dön')} onPress={() => setDeedP(DEED_DEF)} />
           </View>
         </>
       ) : (
@@ -190,53 +191,53 @@ export function CalculatorsPanel({ initialTab }: { initialTab?: CalcTab } = {}) 
           {acq === 'bedelli' ? (
             <>
               <View style={s.two}>
-                <View style={{ flex: 1 }}><Field label="Satış giderleri (TL)" value={expenses} onChangeText={(x) => setExpenses(amountInput(x))} keyboardType="number-pad" placeholder="Komisyon, harç" /></View>
-                <View style={{ flex: 1 }}><Field label="Yıl içindeki diğer gelir (TL)" value={other} onChangeText={(x) => setOther(amountInput(x))} keyboardType="number-pad" placeholder="İsteğe bağlı" /></View>
+                <View style={{ flex: 1 }}><Field label={tx('Satış giderleri (TL)')} value={expenses} onChangeText={(x) => setExpenses(amountInput(x))} keyboardType="number-pad" placeholder={tx('Komisyon, harç')} /></View>
+                <View style={{ flex: 1 }}><Field label={tx('Yıl içindeki diğer gelir (TL)')} value={other} onChangeText={(x) => setOther(amountInput(x))} keyboardType="number-pad" placeholder={tx('İsteğe bağlı')} /></View>
               </View>
               {v.missingIndex?.length ? (
                 <>
                   <Text style={[ui.meta, { marginBottom: 8 }]}>
-                    {v.missingIndex.map(monthLabel).join(' ve ')} Yİ-ÜFE endeksi uygulamada yok (son eklenen ay {monthLabel(YIUFE_LAST)}). TÜİK'te yayımlanan değeri yazın.
+                    {v.missingIndex.map(monthLabel).join(' ve ')} {tx('Yİ-ÜFE endeksi uygulamada yok (son eklenen ay')} {monthLabel(YIUFE_LAST)}{tx('). TÜİK\'te yayımlanan değeri yazın.')}
                   </Text>
                   <View style={s.two}>
-                    {v.missingIndex.includes(v.buyIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={`Yİ-ÜFE ${monthLabel(v.buyIndexMonth ?? '')}`} value={buyIdx} onChangeText={(x) => setBuyIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
-                    {v.missingIndex.includes(v.saleIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={`Yİ-ÜFE ${monthLabel(v.saleIndexMonth ?? '')}`} value={saleIdx} onChangeText={(x) => setSaleIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
+                    {v.missingIndex.includes(v.buyIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={tx('Yİ-ÜFE {0}', { 0: monthLabel(v.buyIndexMonth ?? '') })} value={buyIdx} onChangeText={(x) => setBuyIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
+                    {v.missingIndex.includes(v.saleIndexMonth ?? '') ? <View style={{ flex: 1 }}><Field label={tx('Yİ-ÜFE {0}', { 0: monthLabel(v.saleIndexMonth ?? '') })} value={saleIdx} onChangeText={(x) => setSaleIdx(x.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" /></View> : null}
                   </View>
                 </>
               ) : null}
             </>
           ) : null}
           <Card>
-            <Text style={ui.meta}>Gelir vergisi</Text>
+            <Text style={ui.meta}>{tx('Gelir vergisi')}</Text>
             <Text style={[s.verdict, { color: vTone }]}>{v.headline}</Text>
-            {v.fiveYear ? <Row k="5 yılın dolduğu gün" v={v.fiveYear.split('-').reverse().join('.')} /> : null}
+            {v.fiveYear ? <Row k={tx('5 yılın dolduğu gün')} v={v.fiveYear.split('-').reverse().join('.')} /> : null}
             {v.cost !== undefined ? (
               <>
-                <Row k={v.indexed ? 'Endekslenmiş alış bedeli' : 'Alış bedeli'} v={tl(Math.round(v.cost))} />
-                {v.indexRise !== undefined ? <Row k={`Yİ-ÜFE artışı (${monthLabel(v.buyIndexMonth ?? '')} → ${monthLabel(v.saleIndexMonth ?? '')})`} v={`%${pct(v.indexRise)}`} /> : null}
-                <Row k="Kazanç" v={tl(Math.round(Math.max(0, v.gain ?? 0)))} />
-                <Row k={`İstisna (${v.rule?.year})`} v={tl(v.exemption ?? 0)} />
+                <Row k={v.indexed ? tx('Endekslenmiş alış bedeli') : tx('Alış bedeli')} v={tl(Math.round(v.cost))} />
+                {v.indexRise !== undefined ? <Row k={tx('Yİ-ÜFE artışı ({0} → {1})', { 0: monthLabel(v.buyIndexMonth ?? ''), 1: monthLabel(v.saleIndexMonth ?? '') })} v={`%${pct(v.indexRise)}`} /> : null}
+                <Row k={tx('Kazanç')} v={tl(Math.round(Math.max(0, v.gain ?? 0)))} />
+                <Row k={tx('İstisna ({0})', { 0: v.rule?.year })} v={tl(v.exemption ?? 0)} />
               </>
             ) : null}
             {v.status === 'vergi' ? (
               <>
-                <Row k="Vergiye tabi kazanç" v={tl(Math.round(v.base ?? 0))} />
-                <Row k="Yaklaşık gelir vergisi" v={tl(Math.round(v.tax ?? 0))} />
-                <Row k="Ortalama oran" v={`%${pct(v.rate ?? 0)}`} />
+                <Row k={tx('Vergiye tabi kazanç')} v={tl(Math.round(v.base ?? 0))} />
+                <Row k={tx('Yaklaşık gelir vergisi')} v={tl(Math.round(v.tax ?? 0))} />
+                <Row k={tx('Ortalama oran')} v={`%${pct(v.rate ?? 0)}`} />
               </>
             ) : null}
           </Card>
-          {v.nearLimit && v.status !== 'bedelsiz' ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>Satış 5 yıl sınırına 30 günden yakın. Edinme tarihi kural olarak tapu tescil tarihidir; tapudan önce fiilen teslim aldıysanız tarih değişebilir. Mali müşavirle teyit edin.</Text> : null}
-          {v.indexRise !== undefined && !v.indexed ? <Text style={[ui.meta, { marginTop: 10 }]}>Yİ-ÜFE artışı %10'un altında kaldığı için alış bedeli endekslenmedi.</Text> : null}
+          {v.nearLimit && v.status !== 'bedelsiz' ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>{tx('Satış 5 yıl sınırına 30 günden yakın. Edinme tarihi kural olarak tapu tescil tarihidir; tapudan önce fiilen teslim aldıysanız tarih değişebilir. Mali müşavirle teyit edin.')}</Text> : null}
+          {v.indexRise !== undefined && !v.indexed ? <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Yİ-ÜFE artışı %10\'un altında kaldığı için alış bedeli endekslenmedi.')}</Text> : null}
           {v.ruleNote ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>{v.ruleNote}</Text> : null}
           {v.filing ? <Text style={[ui.meta, { marginTop: 10 }]}>{v.filing}</Text> : null}
           <Text style={[ui.meta, { marginTop: 10 }]}>
-            Satış giderleri: satışta sizin ödediğiniz, belgeli komisyon ve satıcı tapu harcı gibi giderler. Diğer gelir: aynı yıl beyan edeceğiniz kira gibi gelirlerin vergiye tabi tutarı; dilimi değiştirir. Aynı yıl birden çok satışta istisna bir kez uygulanır.
+            {tx('Satış giderleri: satışta sizin ödediğiniz, belgeli komisyon ve satıcı tapu harcı gibi giderler. Diğer gelir: aynı yıl beyan edeceğiniz kira gibi gelirlerin vergiye tabi tutarı; dilimi değiştirir. Aynı yıl birden çok satışta istisna bir kez uygulanır.')}
           </Text>
           <Text style={[ui.meta, { marginTop: 10, color: colors.ink }]}>{VERGI_NOTICE}</Text>
-          <Text style={[ui.meta, { marginTop: 6 }]}>Kaynak: {VERGI_SOURCES.join(' ')}</Text>
+          <Text style={[ui.meta, { marginTop: 6 }]}>{tx('Kaynak:')} {VERGI_SOURCES.join(' ')}</Text>
           <View style={s.actions}>
-            <Button label="Sonucu paylaş" icon="share" onPress={() => shareText(vergiText(vIn, v, p.title))} disabled={v.status === 'eksik'} style={{ flex: 1 }} />
+            <Button label={tx('Sonucu paylaş')} icon="share" onPress={() => shareText(vergiText(vIn, v, p.title))} disabled={v.status === 'eksik'} style={{ flex: 1 }} />
           </View>
         </>
       )}

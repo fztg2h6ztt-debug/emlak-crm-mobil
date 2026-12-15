@@ -7,6 +7,7 @@ import { geocode, LatLng, parseLatLng } from '../lib/geo';
 import { colors } from '../theme';
 import { TileMap } from './TileMap';
 import { Button, Field, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 export function LocationPicker({ value, onChange, query }: { value: LatLng | null; onChange: (p: LatLng | null) => void; query: string }) {
   const [paste, setPaste] = useState('');
@@ -19,17 +20,17 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
     if (refit) setKey((k) => k + 1);
   };
   const find = async () => {
-    if (!query.trim()) return setMsg('Önce şehir, ilçe ve mahalleyi yazın.');
+    if (!query.trim()) return setMsg(tx('Önce şehir, ilçe ve mahalleyi yazın.'));
     setBusy(true);
     setMsg('');
     try {
       const p = await geocode(query);
       if (p) {
         set(p, true);
-        setMsg('Mahallenin ortası bulundu. Tam yeri haritaya dokunarak düzeltebilirsiniz.');
-      } else setMsg('Bu adres bulunamadı. Haritaya dokunarak ya da bağlantı yapıştırarak ekleyin.');
+        setMsg(tx('Mahallenin ortası bulundu. Tam yeri haritaya dokunarak düzeltebilirsiniz.'));
+      } else setMsg(tx('Bu adres bulunamadı. Haritaya dokunarak ya da bağlantı yapıştırarak ekleyin.'));
     } catch {
-      setMsg('Adres araması şu an yapılamadı. Haritaya dokunarak ekleyebilirsiniz.');
+      setMsg(tx('Adres araması şu an yapılamadı. Haritaya dokunarak ekleyebilirsiniz.'));
     }
     setBusy(false);
   };
@@ -39,13 +40,13 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
     if (p) {
       set(p, true);
       setPaste('');
-      setMsg('Konum yapıştırılan bağlantıdan alındı.');
+      setMsg(tx('Konum yapıştırılan bağlantıdan alındı.'));
     }
   };
 
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={ui.label}>Konum</Text>
+      <Text style={ui.label}>{tx('Konum')}</Text>
       <TileMap
         key={key}
         height={260}
@@ -55,17 +56,17 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
         initialZoom={value ? 16 : 11}
       />
       <Text style={[ui.meta, { marginTop: 6 }]}>
-        {value ? `${value.lat.toFixed(5)}, ${value.lng.toFixed(5)} · Değiştirmek için haritaya dokunun.` : 'Haritayı kaydırıp ilanın yerine dokunun.'}
+        {value ? tx('{0}, {1} · Değiştirmek için haritaya dokunun.', { 0: value.lat.toFixed(5), 1: value.lng.toFixed(5) }) : tx('Haritayı kaydırıp ilanın yerine dokunun.')}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 10 }}>
-        <Button small label={busy ? 'Aranıyor…' : 'Adresten bul'} icon="search" onPress={find} disabled={busy} />
-        {value ? <Button small label="Konumu kaldır" kind="danger" onPress={() => { set(null); setMsg(''); }} /> : null}
+        <Button small label={busy ? tx('Aranıyor…') : tx('Adresten bul')} icon="search" onPress={find} disabled={busy} />
+        {value ? <Button small label={tx('Konumu kaldır')} kind="danger" onPress={() => { set(null); setMsg(''); }} /> : null}
       </View>
       <Field
-        label="Ya da harita bağlantısı / koordinat yapıştırın"
+        label={tx('Ya da harita bağlantısı / koordinat yapıştırın')}
         value={paste}
         onChangeText={usePaste}
-        placeholder="Örn. 41.0151, 28.9795 ya da Google Haritalar bağlantısı"
+        placeholder={tx('Örn. 41.0151, 28.9795 ya da Google Haritalar bağlantısı')}
         autoCapitalize="none"
         autoCorrect={false}
       />

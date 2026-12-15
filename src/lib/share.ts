@@ -133,17 +133,18 @@ export interface SbSearch {
 /**
  * Müşterinin isteklerinden sahibinden.com arama adresi. Yalnızca alıcı ve kiracı için.
  * Sayfa kullanıcının kendi tarayıcısında açılır; sahibinden'den veri çekilmez.
- * İlçeler İstanbul'dur (müşteri formundaki liste).
+ * İlçeler ofisin çalıştığı ildedir (müşteri formundaki liste); il verilmezse İstanbul.
  */
-export function sahibindenSearch(c: Pick<Client, 'kind' | 'type' | 'rooms' | 'district' | 'budMin' | 'budMax' | 'currency'>): SbSearch | null {
+export function sahibindenSearch(c: Pick<Client, 'kind' | 'type' | 'rooms' | 'district' | 'budMin' | 'budMax' | 'currency'>, il = 'İstanbul'): SbSearch | null {
   const deal = c.kind === 'Alıcı' ? 'Satılık' : c.kind === 'Kiracı' ? 'Kiralık' : null;
   if (!deal) return null;
   const used: string[] = [];
   const skipped: string[] = [];
   const cat = (c.type && SB_CATEGORY[deal][c.type]) || (deal === 'Satılık' ? 'satilik' : 'kiralik');
   used.push(`${deal} ${c.type ? c.type.toLocaleLowerCase('tr') : 'konut'}`);
-  const place = c.district ? `istanbul-${sbSlug(c.district)}` : 'istanbul';
-  used.push(c.district ? `İstanbul, ${c.district}` : 'İstanbul');
+  const ilSlug = sbSlug(il || 'İstanbul');
+  const place = c.district ? `${ilSlug}-${sbSlug(c.district)}` : ilSlug;
+  used.push(c.district ? `${il || 'İstanbul'}, ${c.district}` : il || 'İstanbul');
   const q: string[] = [];
   if (c.rooms) {
     if (SB_ROOMS[c.rooms] && (!c.type || KONUT.includes(c.type))) {

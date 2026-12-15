@@ -10,6 +10,7 @@ import { parseAmount, parseOfferDate } from '../lib/ownerReport';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { Button, Card, Chips, Empty, Field, IconButton, SearchSelect, confirmDelete, st as ui } from './ui';
+import { tx } from '../lib/i18n';
 
 const trDate = (ymd: string) => ymd.split('-').reverse().join('.');
 
@@ -28,9 +29,9 @@ export function Offers({ l }: { l: Listing }) {
   const save = () => {
     const a = parseAmount(amount);
     const d = parseOfferDate(date);
-    if (!a) return setErr('Teklif tutarını yazın.');
-    if (!d) return setErr('Tarihi gün.ay.yıl olarak yazın; ileri bir tarih olamaz.');
-    if (offers.length >= OFFER_MAX) return setErr(`Bir ilana en fazla ${OFFER_MAX} teklif kaydedilir.`);
+    if (!a) return setErr(tx('Teklif tutarını yazın.'));
+    if (!d) return setErr(tx('Tarihi gün.ay.yıl olarak yazın; ileri bir tarih olamaz.'));
+    if (offers.length >= OFFER_MAX) return setErr(tx('Bir ilana en fazla {0} teklif kaydedilir.', { 0: OFFER_MAX }));
     const c = client ? state.clients.find((x) => x.name === client) : undefined;
     dispatch({
       type: 'addOffer',
@@ -58,31 +59,31 @@ export function Offers({ l }: { l: Listing }) {
               </View>
               <IconButton
                 name="trash"
-                label="Teklifi sil"
+                label={tx('Teklifi sil')}
                 color={colors.muted}
-                onPress={() => confirmDelete(`${money(o.amount, o.currency || l.currency)} teklifi silinecek.`, () => dispatch({ type: 'deleteOffer', listingId: l.id, offerId: o.id }))}
+                onPress={() => confirmDelete(tx('{0} teklifi silinecek.', { 0: money(o.amount, o.currency || l.currency) }), () => dispatch({ type: 'deleteOffer', listingId: l.id, offerId: o.id }))}
               />
             </View>
           );
         })
       ) : !open ? (
-        <Empty text="Henüz teklif kaydı yok." />
+        <Empty text={tx('Henüz teklif kaydı yok.')} />
       ) : null}
       {open ? (
         <View style={{ marginTop: offers.length ? 10 : 0 }}>
-          <Field label="Tutar" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="Örn. 4.250.000" />
+          <Field label={tx('Tutar')} value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder={tx('Örn. 4.250.000')} />
           <Chips options={CURRENCIES} value={cur} onChange={(v) => v && setCur(v)} />
-          <Field label="Tarih" value={date} onChangeText={setDate} placeholder="gün.ay.yıl" />
-          {names.length ? <SearchSelect label="Teklifi veren müşteri (isteğe bağlı)" options={names} value={client} onChange={setClient} allowEmpty placeholder="Seçilmedi" /> : null}
-          <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} maxLength={500} placeholder="Örn. peşin, tapu masrafı alıcıda" />
+          <Field label={tx('Tarih')} value={date} onChangeText={setDate} placeholder={tx('gün.ay.yıl')} />
+          {names.length ? <SearchSelect label={tx('Teklifi veren müşteri (isteğe bağlı)')} options={names} value={client} onChange={setClient} allowEmpty placeholder={tx('Seçilmedi')} /> : null}
+          <Field label={tx('Not (isteğe bağlı)')} value={note} onChangeText={setNote} maxLength={500} placeholder={tx('Örn. peşin, tapu masrafı alıcıda')} />
           {err ? <Text style={[ui.meta, { color: colors.brick, marginBottom: 6 }]}>{err}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Vazgeç" style={{ flex: 1 }} onPress={() => { setOpen(false); setErr(''); }} />
-            <Button label="Kaydet" kind="primary" style={{ flex: 1 }} onPress={save} />
+            <Button label={tx('Vazgeç')} style={{ flex: 1 }} onPress={() => { setOpen(false); setErr(''); }} />
+            <Button label={tx('Kaydet')} kind="primary" style={{ flex: 1 }} onPress={save} />
           </View>
         </View>
       ) : (
-        <Button small label="Teklif ekle" icon="plus" style={{ marginTop: 8 }} onPress={() => setOpen(true)} />
+        <Button small label={tx('Teklif ekle')} icon="plus" style={{ marginTop: 8 }} onPress={() => setOpen(true)} />
       )}
     </Card>
   );

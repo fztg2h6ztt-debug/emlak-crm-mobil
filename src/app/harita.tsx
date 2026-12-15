@@ -19,6 +19,7 @@ import { useNetwork } from '../state/network';
 import { usePref } from '../state/prefs';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
+import { tx } from '../lib/i18n';
 
 const NET_COLOR = '#2F7DE1';
 const MAX_LOOKUPS = 40;
@@ -99,7 +100,7 @@ export default function PortfolioMap() {
   const others = groups.reduce((n, g) => n + g.items.filter((i) => i.kind === 'net').length, 0);
 
   return (
-    <Screen back title="Harita" subtitle={netOn ? `${own} kendi, ${others} ağ ilanı` : `${own} ilan`}>
+    <Screen back title={tx('Harita')} subtitle={netOn ? tx('{0} kendi, {1} ağ ilanı', { 0: own, 1: others }) : tx('{0} ilan', { 0: own })}>
       <Chips
         options={filters}
         value={filter}
@@ -110,16 +111,16 @@ export default function PortfolioMap() {
       <TileMap pins={pins} height={420} onPinPress={setPicked} fitKey={`${filter}:${groups.length}`} />
 
       <View style={s.legend}>
-        <Dot color={colors.brick} label="Kendi portföyüm" />
-        {netOn ? <Dot color={NET_COLOR} label="Diğer ofisler" /> : null}
-        {netOn ? <Dot color={colors.ink} label="İkisi aynı yerde" /> : null}
+        <Dot color={colors.brick} label={tx('Kendi portföyüm')} />
+        {netOn ? <Dot color={NET_COLOR} label={tx('Diğer ofisler')} /> : null}
+        {netOn ? <Dot color={colors.ink} label={tx('İkisi aynı yerde')} /> : null}
       </View>
 
       <Text style={s.hint}>
-        {pins.length ? 'Ayrıntı için iğneye dokunun. ' : 'Haritada gösterilecek ilan yok. '}
-        {netOn ? 'Diğer ofislerin ilanları mahalle merkezinde, yaklaşık gösterilir. ' : ''}
-        {busy ? 'Mahalle konumları bulunuyor… ' : ''}
-        {unplaced ? `${unplaced} ilanın mahallesi bulunamadı, haritada yok.` : ''}
+        {pins.length ? tx('Ayrıntı için iğneye dokunun. ') : tx('Haritada gösterilecek ilan yok. ')}
+        {netOn ? tx('Diğer ofislerin ilanları mahalle merkezinde, yaklaşık gösterilir. ') : ''}
+        {busy ? tx('Mahalle konumları bulunuyor… ') : ''}
+        {unplaced ? tx('{0} ilanın mahallesi bulunamadı, haritada yok.', { 0: unplaced }) : ''}
       </Text>
 
       {sel ? (
@@ -131,16 +132,16 @@ export default function PortfolioMap() {
 
       {showNet && !netOn ? (
         <Card>
-          <Text style={s.selTitle}>Diğer ofislerin portföyü</Text>
+          <Text style={s.selTitle}>{tx('Diğer ofislerin portföyü')}</Text>
           <Text style={s.hint}>
             {!net.allowed
-              ? 'Ofis ağındaki diğer ofislerin ilanları Premium üyelikte bu haritada görünür.'
-              : 'Ofis ağına katılınca diğer ofislerin paylaştığı ilanlar da bu haritada görünür.'}
+              ? tx('Ofis ağındaki diğer ofislerin ilanları Premium üyelikte bu haritada görünür.')
+              : tx('Ofis ağına katılınca diğer ofislerin paylaştığı ilanlar da bu haritada görünür.')}
           </Text>
           {!net.allowed ? (
-            SHOW_PAID ? <Button small label="Premium'a bak" onPress={() => router.push('/premium')} style={{ marginTop: 8 }} /> : null
+            SHOW_PAID ? <Button small label={tx('Premium\'a bak')} onPress={() => router.push('/premium')} style={{ marginTop: 8 }} /> : null
           ) : (
-            <Button small label="Ofis ağı" icon="link" onPress={() => router.push('/ag')} style={{ marginTop: 8 }} />
+            <Button small label={tx('Ofis ağı')} icon="link" onPress={() => router.push('/ag')} style={{ marginTop: 8 }} />
           )}
         </Card>
       ) : null}
@@ -168,21 +169,21 @@ function ItemRow({ i }: { i: MapItem }) {
           <Text style={s.rowSub}>{[money(i.price, i.currency), facts].filter(Boolean).join(' · ')}</Text>
           {i.kind === 'net' ? <Text style={s.rowSub}>{i.officeName}</Text> : null}
         </View>
-        {i.matches ? <Pill label={`${i.matches} müşteriye uygun`} /> : null}
+        {i.matches ? <Pill label={tx('{0} müşteriye uygun', { 0: i.matches })} /> : null}
       </View>
       <View style={s.btns}>
         {i.kind === 'own' ? (
           <>
-            <Button small label="İlanı aç" style={{ flex: 1 }} onPress={() => router.push(`/portfoy/${i.id}`)} />
-            {i.matches ? <Button small label="Eşleşmeler" icon="star" style={{ flex: 1 }} onPress={() => router.push('/eslesme')} /> : null}
+            <Button small label={tx('İlanı aç')} style={{ flex: 1 }} onPress={() => router.push(`/portfoy/${i.id}`)} />
+            {i.matches ? <Button small label={tx('Eşleşmeler')} icon="star" style={{ flex: 1 }} onPress={() => router.push('/eslesme')} /> : null}
           </>
         ) : (
           <>
-            {i.officeTel ? <Button small label="Ara" icon="phone" style={{ flex: 1 }} onPress={() => call(i.officeTel!)} /> : null}
+            {i.officeTel ? <Button small label={tx('Ara')} icon="phone" style={{ flex: 1 }} onPress={() => call(i.officeTel!)} /> : null}
             {i.officeTel ? (
-              <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(i.officeTel!, `Merhaba, ofisler arası ağda paylaştığınız "${i.title}" ilanı hakkında yazıyorum.`)} />
+              <Button small label={tx('WhatsApp')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(i.officeTel!, `Merhaba, ofisler arası ağda paylaştığınız "${i.title}" ilanı hakkında yazıyorum.`)} />
             ) : null}
-            <Button small label="Ofis ağı" icon="link" style={{ flex: 1 }} onPress={() => router.push('/ag')} />
+            <Button small label={tx('Ofis ağı')} icon="link" style={{ flex: 1 }} onPress={() => router.push('/ag')} />
           </>
         )}
       </View>

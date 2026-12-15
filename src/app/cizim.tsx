@@ -18,6 +18,7 @@ import {
 } from '../lib/sketch';
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
+import { tx } from '../lib/i18n';
 
 const TOOLS = ['alan', 'kalem', 'ok', 'cizgi', 'yazi'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -57,21 +58,21 @@ export default function Sketch() {
   if (!uri) {
     const photos = listing ? listingPhotos(listing) : [];
     return (
-      <Screen title="Fotoğraf üzerine çiz" subtitle="Arsa ya da daire sınırını, oku ve yazıyı fotoğrafın üstüne çizin." back>
+      <Screen title={tx('Fotoğraf üzerine çiz')} subtitle={tx('Arsa ya da daire sınırını, oku ve yazıyı fotoğrafın üstüne çizin.')} back>
         {listing ? <Text style={[ui.meta, { marginBottom: 8 }]}>{listing.title}</Text> : null}
         {photos.length ? (
           <View style={s.grid}>
             {photos.map((p) => (
-              <Pressable key={p} onPress={() => setUri(p)} style={({ pressed }) => [s.thumb, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel="Bu fotoğrafı seç">
+              <Pressable key={p} onPress={() => setUri(p)} style={({ pressed }) => [s.thumb, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={tx('Bu fotoğrafı seç')}>
                 <Image source={{ uri: p }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               </Pressable>
             ))}
           </View>
         ) : listing ? (
-          <Empty text="Bu ilanda fotoğraf yok." />
+          <Empty text={tx('Bu ilanda fotoğraf yok.')} />
         ) : null}
-        <Button label="Telefondan fotoğraf seç" icon="camera" kind={photos.length ? 'default' : 'primary'} onPress={pickFromPhone} style={{ marginTop: 14 }} />
-        <Text style={[ui.meta, { marginTop: 10 }]}>Uydu görüntüsünde arsa sınırı için önce haritanın ya da Parsel Sorgu'nun ekran görüntüsünü alıp buradan seçebilirsiniz.</Text>
+        <Button label={tx('Telefondan fotoğraf seç')} icon="camera" kind={photos.length ? 'default' : 'primary'} onPress={pickFromPhone} style={{ marginTop: 14 }} />
+        <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Uydu görüntüsünde arsa sınırı için önce haritanın ya da Parsel Sorgu\'nun ekran görüntüsünü alıp buradan seçebilirsiniz.')}</Text>
       </Screen>
     );
   }
@@ -142,7 +143,7 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
     if (tool === 'kalem') setDraft({ kind: 'pen', color, w, pts: [p] });
     else if (tool === 'ok' || tool === 'cizgi') setDraft({ kind: 'line', color, w, a: p, b: p, arrow: tool === 'ok' });
     else if (tool === 'yazi') {
-      if (!text.trim()) return setMsg('Önce yazılacak metni yazın.');
+      if (!text.trim()) return setMsg(tx('Önce yazılacak metni yazın.'));
       setShapes((old) => [...old, { kind: 'text', color, size: TEXT_SIZES[width], at: p, text: text.trim() }]);
     } else if (tool === 'alan') {
       setShapes((old) => {
@@ -186,8 +187,8 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
   const render = async () => {
     setMsg('');
     setAttached(false);
-    if (!hasInk(shapes)) return setMsg('Önce fotoğrafın üzerine bir şey çizin.');
-    setBusy('Hazırlanıyor…');
+    if (!hasInk(shapes)) return setMsg(tx('Önce fotoğrafın üzerine bir şey çizin.'));
+    setBusy(tx('Hazırlanıyor…'));
     try {
       const size = exportSize(nat.w, nat.h);
       if (web) {
@@ -204,7 +205,7 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
         setOut({ dataUrl: `data:image/png;base64,${b64}`, mime: 'image/png' });
       }
     } catch {
-      setMsg('Fotoğraf kaydedilemedi. Fotoğrafı telefondan seçip tekrar deneyin.');
+      setMsg(tx('Fotoğraf kaydedilemedi. Fotoğrafı telefondan seçip tekrar deneyin.'));
     }
     setBusy('');
   };
@@ -217,23 +218,23 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
         try {
           await navigator.share({ files: [out.file], title: listingTitle || 'Çizim' });
         } catch (e) {
-          if ((e as Error)?.name !== 'AbortError') setMsg('Paylaş menüsü açılamadı; "İndir" ile kaydedebilirsiniz.');
+          if ((e as Error)?.name !== 'AbortError') setMsg(tx('Paylaş menüsü açılamadı; "İndir" ile kaydedebilirsiniz.'));
         }
         return;
       }
       downloadFile(out.file);
-      return setMsg(`İndirildi: ${out.file.name}`);
+      return setMsg(tx('İndirildi: {0}', { 0: out.file.name }));
     }
-    Share.share({ url: out.dataUrl }).catch(() => setMsg('Paylaş menüsü açılamadı.'));
+    Share.share({ url: out.dataUrl }).catch(() => setMsg(tx('Paylaş menüsü açılamadı.')));
   };
   const attach = async () => {
     if (!out) return;
-    setBusy('İlana ekleniyor…');
+    setBusy(tx('İlana ekleniyor…'));
     try {
       await onAttach(out.dataUrl, out.mime);
       setAttached(true);
     } catch {
-      setMsg('İlana eklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      setMsg(tx('İlana eklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'));
     }
     setBusy('');
   };
@@ -241,12 +242,12 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
   const drawn = draft ? [...shapes, draft] : shapes;
 
   return (
-    <Screen title="Fotoğraf üzerine çiz" subtitle={listingTitle} back scroll={false}>
+    <Screen title={tx('Fotoğraf üzerine çiz')} subtitle={listingTitle} back scroll={false}>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-        <Button small label="Fotoğraf değiştir" icon="camera" onPress={() => (hasInk(shapes) ? confirmDelete('Çizim silinecek ve fotoğraf seçimine dönülecek.', onBack, 'Devam') : onBack())} />
+        <Button small label={tx('Fotoğraf değiştir')} icon="camera" onPress={() => (hasInk(shapes) ? confirmDelete(tx('Çizim silinecek ve fotoğraf seçimine dönülecek.'), onBack, 'Devam') : onBack())} />
         <View style={{ flex: 1 }} />
-        <Button small label="Geri al" icon="back" onPress={undo} disabled={!shapes.length} />
-        <Button small label="Temizle" icon="trash" kind="danger" onPress={() => confirmDelete('Bütün çizim silinecek.', () => { setShapes([]); setOut(null); }, 'Temizle')} disabled={!shapes.length} />
+        <Button small label={tx('Geri al')} icon="back" onPress={undo} disabled={!shapes.length} />
+        <Button small label={tx('Temizle')} icon="trash" kind="danger" onPress={() => confirmDelete(tx('Bütün çizim silinecek.'), () => { setShapes([]); setOut(null); }, 'Temizle')} disabled={!shapes.length} />
       </View>
 
       <View style={s.stage} onLayout={onLayout}>
@@ -276,10 +277,10 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
 
       <ScrollView style={{ maxHeight: 250, flexGrow: 0 }} contentContainerStyle={{ paddingTop: 8 }} keyboardShouldPersistTaps="handled">
         <Chips options={TOOLS} value={tool} onChange={(v) => v && setTool(v)} labels={TOOL_LABELS} />
-        <Text style={[ui.meta, { marginTop: -4, marginBottom: 6 }]}>{TOOL_HINT[tool]}</Text>
-        {tool === 'alan' && openArea ? <Button small label="Sınırı kapat" onPress={closeArea} style={{ alignSelf: 'flex-start', marginBottom: 8 }} /> : null}
+        <Text style={[ui.meta, { marginTop: -4, marginBottom: 6 }]}>{tx(TOOL_HINT[tool])}</Text>
+        {tool === 'alan' && openArea ? <Button small label={tx('Sınırı kapat')} onPress={closeArea} style={{ alignSelf: 'flex-start', marginBottom: 8 }} /> : null}
         {tool === 'yazi' ? (
-          <TextInput value={text} onChangeText={setText} placeholder="Örn. Arsa 520 m², Denize 300 m" placeholderTextColor={colors.darkMuted} style={[ui.input, { marginBottom: 8 }]} maxLength={60} />
+          <TextInput value={text} onChangeText={setText} placeholder={tx('Örn. Arsa 520 m², Denize 300 m')} placeholderTextColor={colors.darkMuted} style={[ui.input, { marginBottom: 8 }]} maxLength={60} />
         ) : null}
         <View style={s.palette}>
           {SKETCH_COLORS.map((c) => (
@@ -302,17 +303,17 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
       {out ? (
         <View style={s.done}>
           {attached ? (
-            <Text style={[ui.bold, { color: colors.ok, flex: 1 }]}>İlana fotoğraf olarak eklendi.</Text>
+            <Text style={[ui.bold, { color: colors.ok, flex: 1 }]}>{tx('İlana fotoğraf olarak eklendi.')}</Text>
           ) : (
             <>
-              <Button small label={web && !isIOS() && !(out.file && canShareFile(out.file)) ? 'İndir' : 'Paylaş / kaydet'} icon="share" kind="primary" onPress={share} style={{ flex: 1 }} />
-              {canAttach ? <Button small label="İlana ekle" icon="plus" onPress={attach} style={{ flex: 1 }} disabled={!!busy} /> : null}
+              <Button small label={web && !isIOS() && !(out.file && canShareFile(out.file)) ? tx('İndir') : tx('Paylaş / kaydet')} icon="share" kind="primary" onPress={share} style={{ flex: 1 }} />
+              {canAttach ? <Button small label={tx('İlana ekle')} icon="plus" onPress={attach} style={{ flex: 1 }} disabled={!!busy} /> : null}
             </>
           )}
-          {attached ? <Button small label="İlana dön" onPress={() => router.back()} /> : null}
+          {attached ? <Button small label={tx('İlana dön')} onPress={() => router.back()} /> : null}
         </View>
       ) : (
-        <Button label="Bitir" icon="check" kind="primary" onPress={render} disabled={!!busy || !hasInk(shapes)} style={{ marginTop: 8 }} />
+        <Button label={tx('Bitir')} icon="check" kind="primary" onPress={render} disabled={!!busy || !hasInk(shapes)} style={{ marginTop: 8 }} />
       )}
     </Screen>
   );

@@ -5,6 +5,7 @@ import { counterText, clampIndex } from '../lib/gallery';
 import { ZOOM_MAX, ZOOM_MIN, clampY, panoSize, wrapOffset } from '../lib/tour';
 import { fonts } from '../theme';
 import { Icon } from './Icon';
+import { tx } from '../lib/i18n';
 
 /**
  * 360° fotoğrafı tam ekranda gezdirir: parmakla (bilgisayarda fareyle) sağa sola sürükleyince
@@ -112,10 +113,10 @@ export function PanoramaViewer({ urls, index, onClose, title }: { urls: string[]
       <View style={s.backdrop} accessibilityViewIsModal>
         <View style={s.top}>
           <View style={{ flex: 1 }}>
-            <Text style={s.title} numberOfLines={1}>{title ? `${title} · 360°` : '360° gezinti'}</Text>
+            <Text style={s.title} numberOfLines={1}>{title ? `${title} · 360°` : tx('360° gezinti')}</Text>
             {many ? <Text style={s.counter}>{counterText(cur, urls.length)}</Text> : null}
           </View>
-          <Pressable onPress={onClose} style={({ pressed }) => [s.round, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
+          <Pressable onPress={onClose} style={({ pressed }) => [s.round, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Kapat')} hitSlop={10}>
             <Icon name="close" size={24} color="#fff" />
           </Pressable>
         </View>
@@ -124,10 +125,10 @@ export function PanoramaViewer({ urls, index, onClose, title }: { urls: string[]
           style={[s.view, { height: viewH }]}
           {...pan.panHandlers}
           accessible
-          accessibilityLabel={`${title ? title + ', ' : ''}360 derece fotoğraf. Sağa sola sürükleyerek etrafa bakın.`}
+          accessibilityLabel={tx('{0}360 derece fotoğraf. Sağa sola sürükleyerek etrafa bakın.', { 0: title ? title + ', ' : '' })}
         >
           {failed ? (
-            <Text style={s.fail}>Fotoğraf açılamadı. İnternet bağlantınızı kontrol edin.</Text>
+            <Text style={s.fail}>{tx('Fotoğraf açılamadı. İnternet bağlantınızı kontrol edin.')}</Text>
           ) : (
             [0, 1].map((k) => (
               <Image
@@ -143,24 +144,24 @@ export function PanoramaViewer({ urls, index, onClose, title }: { urls: string[]
           )}
         </View>
 
-        <Text style={s.hint}>Sağa sola sürükleyerek etrafa bakın{zoom > 1 ? ', yukarı aşağı da kaydırabilirsiniz' : ''}.</Text>
+        <Text style={s.hint}>{tx('Sağa sola sürükleyerek etrafa bakın')}{zoom > 1 ? tx(', yukarı aşağı da kaydırabilirsiniz') : ''}.</Text>
         <View style={s.bar}>
           {many ? (
-            <Pressable onPress={() => go(cur - 1)} disabled={cur === 0} style={({ pressed }) => [s.round, cur === 0 && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Önceki 360° fotoğraf">
+            <Pressable onPress={() => go(cur - 1)} disabled={cur === 0} style={({ pressed }) => [s.round, cur === 0 && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Önceki 360° fotoğraf')}>
               <Icon name="back" size={22} color="#fff" />
             </Pressable>
           ) : null}
-          <Pressable onPress={() => zoomTo(zoom - 0.5)} disabled={zoom <= ZOOM_MIN} style={({ pressed }) => [s.round, zoom <= ZOOM_MIN && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Uzaklaştır">
+          <Pressable onPress={() => zoomTo(zoom - 0.5)} disabled={zoom <= ZOOM_MIN} style={({ pressed }) => [s.round, zoom <= ZOOM_MIN && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Uzaklaştır')}>
             <Text style={s.sign}>−</Text>
           </Pressable>
-          <Pressable onPress={() => setSpin((v) => !v)} style={({ pressed }) => [s.pill, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={spin ? 'Dönmeyi durdur' : 'Kendi kendine döndür'}>
-            <Text style={s.pillText}>{spin ? 'Durdur' : 'Döndür'}</Text>
+          <Pressable onPress={() => setSpin((v) => !v)} style={({ pressed }) => [s.pill, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={spin ? tx('Dönmeyi durdur') : tx('Kendi kendine döndür')}>
+            <Text style={s.pillText}>{spin ? tx('Durdur') : tx('Döndür')}</Text>
           </Pressable>
-          <Pressable onPress={() => zoomTo(zoom + 0.5)} disabled={zoom >= ZOOM_MAX} style={({ pressed }) => [s.round, zoom >= ZOOM_MAX && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Yakınlaştır">
+          <Pressable onPress={() => zoomTo(zoom + 0.5)} disabled={zoom >= ZOOM_MAX} style={({ pressed }) => [s.round, zoom >= ZOOM_MAX && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Yakınlaştır')}>
             <Text style={s.sign}>+</Text>
           </Pressable>
           {many ? (
-            <Pressable onPress={() => go(cur + 1)} disabled={cur >= urls.length - 1} style={({ pressed }) => [s.round, cur >= urls.length - 1 && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Sonraki 360° fotoğraf">
+            <Pressable onPress={() => go(cur + 1)} disabled={cur >= urls.length - 1} style={({ pressed }) => [s.round, cur >= urls.length - 1 && s.off, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={tx('Sonraki 360° fotoğraf')}>
               <Icon name="chevron" size={22} color="#fff" />
             </Pressable>
           ) : null}

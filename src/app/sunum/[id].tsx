@@ -12,6 +12,7 @@ import { presentationData, presentationHtml, presentationParts } from '../../lib
 import { listingShareText } from '../../lib/share';
 import { SHOW_PAID } from '../../lib/storeRules';
 import { useStore } from '../../state/Store';
+import { tx } from '../../lib/i18n';
 
 const close = (id?: string) => (router.canGoBack() ? router.back() : router.replace(id ? `/portfoy/${id}` : '/'));
 
@@ -67,38 +68,38 @@ export default function Presentation() {
     };
   }, [web, ok, l, state.office, logoUrl]);
 
-  if (!l) return <Screen title="İlan bulunamadı" back><Empty text="Bu ilan silinmiş olabilir." /></Screen>;
-  if (!ok) return <Screen title="Logolu sunum" back><Empty text={SHOW_PAID ? "Logolu sunum Premium'da." : 'Logolu sunum bu ofiste açık değil.'} /></Screen>;
+  if (!l) return <Screen title={tx('İlan bulunamadı')} back><Empty text={tx('Bu ilan silinmiş olabilir.')} /></Screen>;
+  if (!ok) return <Screen title={tx('Logolu sunum')} back><Empty text={SHOW_PAID ? tx('Logolu sunum Premium\'da.') : tx('Logolu sunum bu ofiste açık değil.')} /></Screen>;
 
   const shareFile = async (f: File) => {
     try {
       await navigator.share({ files: [f], title: presentationData(l, state.office, logoUrl).title });
       return true;
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setMsg('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.');
+      if ((e as Error)?.name !== 'AbortError') setMsg(tx('Paylaş menüsü açılamadı. "PDF olarak kaydet" ile dosyayı indirip WhatsApp\'tan ekleyebilirsiniz.'));
       return false;
     }
   };
   const save = async () => {
     setMsg('');
-    if (!pdf) return setMsg('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.');
+    if (!pdf) return setMsg(tx('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.'));
     if (isIOS() && canShareFile(pdf)) {
-      setMsg('Açılan menüde "Dosyalara Kaydet"i seçin.');
+      setMsg(tx('Açılan menüde "Dosyalara Kaydet"i seçin.'));
       await shareFile(pdf);
       return;
     }
     downloadFile(pdf);
-    setMsg(`PDF indirildi: ${pdf.name}`);
+    setMsg(tx('PDF indirildi: {0}', { 0: pdf.name }));
   };
   const send = async () => {
     setMsg('');
-    if (!pdf) return setMsg('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.');
+    if (!pdf) return setMsg(tx('PDF hazırlanıyor, birkaç saniye sonra tekrar deneyin.'));
     if (canShareFile(pdf)) {
       if (await shareFile(pdf)) router.replace('/');
       return;
     }
     downloadFile(pdf);
-    setMsg('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.');
+    setMsg(tx('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.'));
   };
   const print = () => {
     setMsg('');
@@ -106,7 +107,7 @@ export default function Presentation() {
       const p = presentationParts(l, state.office, logoUrl);
       printScoped(p.css, p.html);
     } catch {
-      setMsg('Yazdırma açılamadı. Tarayıcının Paylaş menüsünden "Yazdır"ı seçip PDF olarak kaydedebilirsiniz.');
+      setMsg(tx('Yazdırma açılamadı. Tarayıcının Paylaş menüsünden "Yazdır"ı seçip PDF olarak kaydedebilirsiniz.'));
     }
   };
 
@@ -117,30 +118,30 @@ export default function Presentation() {
       {web ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {failed ? (
-            <Button label="Yazdır" kind="primary" icon="share" style={{ flex: 1 }} onPress={print} />
+            <Button label={tx('Yazdır')} kind="primary" icon="share" style={{ flex: 1 }} onPress={print} />
           ) : (
             <>
-              <Button label="PDF olarak kaydet" style={{ flex: 1 }} onPress={save} />
-              <Button label="PDF olarak gönder" kind="primary" icon="share" style={{ flex: 1 }} onPress={send} />
+              <Button label={tx('PDF olarak kaydet')} style={{ flex: 1 }} onPress={save} />
+              <Button label={tx('PDF olarak gönder')} kind="primary" icon="share" style={{ flex: 1 }} onPress={send} />
             </>
           )}
         </View>
       ) : (
-        <Button label="Metni paylaş" kind="primary" icon="share" onPress={() => shareText(listingShareText(l, state.office))} />
+        <Button label={tx('Metni paylaş')} kind="primary" icon="share" onPress={() => shareText(listingShareText(l, state.office))} />
       )}
-      <Button label="Kapat" icon="close" onPress={() => close(l.id)} />
+      <Button label={tx('Kapat')} icon="close" onPress={() => close(l.id)} />
     </View>
   );
   return (
-    <Screen title="Logolu sunum" back scroll={false} footer={footer}>
+    <Screen title={tx('Logolu sunum')} back scroll={false} footer={footer}>
       {web ? (
         <iframe
-          title="Logolu sunum"
+          title={tx('Logolu sunum')}
           srcDoc={presentationHtml(l, state.office, logoUrl)}
           style={{ flex: 1, width: '100%', minHeight: 420, border: 0, borderRadius: 8, background: '#fff' }}
         />
       ) : (
-        <Empty text="Telefon uygulamasında PDF sunum bir sonraki sürümde gelecek. Şimdilik ilan metnini paylaşabilirsiniz." />
+        <Empty text={tx('Telefon uygulamasında PDF sunum bir sonraki sürümde gelecek. Şimdilik ilan metnini paylaşabilirsiniz.')} />
       )}
     </Screen>
   );
