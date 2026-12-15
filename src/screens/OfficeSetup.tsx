@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { Button, Card, Field, confirmDelete, st as ui } from '../components/ui';
 import { PREMIUM_ONLY } from '../lib/plan';
+import { clearPendingInvite, readPendingInvite } from '../lib/pendingInvite';
 import { supabase } from '../lib/supabase';
 import { SHOW_NETWORK } from '../lib/storeRules';
 import { useStore } from '../state/Store';
@@ -24,13 +25,39 @@ export function OfficeSetup() {
   const [network, setNetworkOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [meta, setMeta] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
-    supabase?.auth.getUser().then(({ data }) => {
-      const n = data.user?.user_metadata?.name;
-      if (typeof n === 'string') setName((cur) => cur || n);
+    let live = true;
+    supabase?.auth.getUser().then(async ({ data }) => {
+      const meta = data.user?.user_metadata ?? null;
+      setMeta(meta);
+      const n = typeof meta?.name === 'string' ? meta.name.trim() : '';
+      if (!live) return;
+      if (n) setName((cur) => cur || n);
       setEmail(data.user?.email ?? '');
+      // Girişte "Davet kodu" sekmesinden gelindiyse kod hazır: doğrudan ofise katılmayı dener.
+      const pending = await readPendingInvite(meta);
+      if (!live || !pending) return;
+      setMode('join');
+      setCode(pending);
+      if (!n) return;
+      setBusy(true);
+      try {
+        await joinOffice(pending, n);
+        await clearPendingInvite(meta);
+      } catch (e) {
+        await clearPendingInvite(meta);
+        if (live) {
+          setError(e instanceof Error ? e.message : String(e));
+          setBusy(false);
+        }
+      }
     });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const go = async () => {
@@ -41,7 +68,10 @@ export function OfficeSetup() {
     setBusy(true);
     try {
       if (mode === 'create') await createOffice(office.trim(), name.trim(), importLocal && !!localData, SHOW_NETWORK && network);
-      else await joinOffice(code.trim(), name.trim());
+      else {
+        await joinOffice(code.trim(), name.trim());
+        await clearPendingInvite(meta);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

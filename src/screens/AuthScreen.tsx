@@ -8,19 +8,23 @@ import { Button, Field, st as ui } from '../components/ui';
 import { KVKK_URL, PRIVACY_URL, WHATSAPP_WELCOME } from '../config';
 import { consentMeta, signUpProblem } from '../lib/account';
 import { loadRemember, setRemember } from '../lib/authStorage';
+import { cleanInviteCode, savePendingInvite } from '../lib/pendingInvite';
 import { clearAuthLinkFromUrl, resetRedirectUrl, supabase, trError } from '../lib/supabase';
 import { recovery, useRecovery } from '../state/recovery';
 import { colors, fonts } from '../theme';
 
-/** Giriş, yeni hesap ve şifre yenileme isteği. Oturum açılınca Store kendiliğinden ofis ekranına geçer. */
+type Mode = 'in' | 'up' | 'code' | 'forgot';
+
+/** Giriş, yeni hesap, davet koduyla katılma ve şifre yenileme isteği. Oturum açılınca Store kendiliğinden ofis ekranına geçer. */
 export function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { linkError } = useRecovery();
-  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
+  const [mode, setMode] = useState<Mode>('in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
   const [remember, setRememberOn] = useState(true);
   const [kvkk, setKvkk] = useState(false);
   const [privacy, setPrivacy] = useState(false);
@@ -46,7 +50,7 @@ export function AuthScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const switchMode = (m: 'in' | 'up' | 'forgot') => {
+  const switchMode = (m: Mode) => {
     setMode(m);
     setError('');
     setInfo('');
@@ -72,7 +76,9 @@ export function AuthScreen() {
       return;
     }
     if (password.length < 6) return setError('Şifre en az 6 karakter olmalı.');
-    if (mode === 'up') {
+    const invite = cleanInviteCode(code);
+    if (mode === 'code' && !invite) return setError('Ofis sahibinden aldığınız 6 karakterlik davet kodunu yazın.');
+    if (mode === 'up' || mode === 'code') {
       const problem = signUpProblem({ name, kvkk, privacy, phone: WHATSAPP_WELCOME ? phone : '' });
       if (problem) return setError(problem);
     }
@@ -84,11 +90,20 @@ export function AuthScreen() {
         if (err) throw err;
       } else {
         await setRemember(remember, e);
-        const data0 = { name: name.trim(), ...consentMeta(new Date(), { phone: WHATSAPP_WELCOME ? phone : '' }) };
+        if (invite) await savePendingInvite(invite);
+        const data0 = { name: name.trim(), ...consentMeta(new Date(), { phone: WHATSAPP_WELCOME ? phone : '' }), ...(invite ? { invite_code: invite } : {}) };
         const { data, error: err } = await supabase.auth.signUp({ email: e, password, options: { data: data0, emailRedirectTo: resetRedirectUrl() } });
-        if (err) throw err;
+        if (err) {
+          // Hesabı zaten varsa: aynı şifreyle giriş yapılır, kod ofis ekranında kullanılır.
+          if (invite && /already registered|already been registered/i.test(err.message)) {
+            const { error: e2 } = await supabase.auth.signInWithPassword({ email: e, password });
+            if (e2) throw e2;
+            return;
+          }
+          throw err;
+        }
         if (!data.session) {
-          setInfo(`${e} adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıkladıktan sonra buradan giriş yapın.`);
+          setInfo(`${e} adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıkladıktan sonra buradan giriş yapın${invite ? '; davet kodunuz ofise katılırken kendiliğinden kullanılır' : ''}.`);
           setMode('in');
           setPassword('');
         }
@@ -116,15 +131,21 @@ export function AuthScreen() {
           </View>
         ) : (
           <View style={s.tabs}>
-            {(['in', 'up'] as const).map((m) => (
+            {(['in', 'up', 'code'] as const).map((m) => (
               <Pressable key={m} onPress={() => switchMode(m)} style={[s.tab, mode === m && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-                <Text style={[s.tabText, mode === m && { color: colors.ink }]}>{m === 'in' ? 'Giriş yap' : 'Hesap aç'}</Text>
+                <Text style={[s.tabText, mode === m && { color: colors.ink }]}>{m === 'in' ? 'Giriş yap' : m === 'up' ? 'Hesap aç' : 'Davet kodu'}</Text>
               </Pressable>
             ))}
           </View>
         )}
 
-        {mode === 'up' && <Field label="Adınız soyadınız" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />}
+        {mode === 'code' && (
+          <>
+            <Text style={[ui.meta, { marginBottom: 12 }]}>Ofis sahibinin verdiği kodla hesap açıp ofise katılın. Hesabınız varsa aynı e-posta ve şifreyi yazın.</Text>
+            <Field label="Davet kodu" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} placeholder="Örn. 4F9A2C" style={{ fontFamily: fonts.bold, letterSpacing: 4, fontSize: 20 }} />
+          </>
+        )}
+        {(mode === 'up' || mode === 'code') && <Field label="Adınız soyadınız" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />}
         <Field label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" onSubmitEditing={mode === 'forgot' ? submit : undefined} />
         {mode !== 'forgot' && (
           <Field
@@ -132,14 +153,14 @@ export function AuthScreen() {
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            textContentType={mode === 'up' ? 'newPassword' : 'password'}
-            autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
-            placeholder={mode === 'up' ? 'En az 6 karakter' : undefined}
+            textContentType={mode === 'in' ? 'password' : 'newPassword'}
+            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+            placeholder={mode === 'in' ? undefined : 'En az 6 karakter'}
             onSubmitEditing={submit}
             returnKeyType="go"
           />
         )}
-        {mode === 'up' && WHATSAPP_WELCOME && (
+        {(mode === 'up' || mode === 'code') && WHATSAPP_WELCOME && (
           <Field
             label="Cep telefonu (isteğe bağlı)"
             value={phone}
@@ -159,7 +180,7 @@ export function AuthScreen() {
             </Pressable>
           </View>
         )}
-        {mode === 'up' && (
+        {(mode === 'up' || mode === 'code') && (
           <View style={{ marginBottom: 14 }}>
             <Check
               on={kvkk}
@@ -179,7 +200,7 @@ export function AuthScreen() {
         {error ? <Text style={[s.msg, { color: colors.brick }]}>{error}</Text> : null}
         {info ? <Text style={[s.msg, { color: colors.ok }]}>{info}</Text> : null}
         <Button
-          label={busy ? 'Bekleyin…' : mode === 'in' ? 'Giriş yap' : mode === 'up' ? 'Hesap aç' : 'Bağlantıyı gönder'}
+          label={busy ? 'Bekleyin…' : mode === 'in' ? 'Giriş yap' : mode === 'up' ? 'Hesap aç' : mode === 'code' ? 'Ofise katıl' : 'Bağlantıyı gönder'}
           kind="primary"
           onPress={submit}
           disabled={busy}
@@ -190,7 +211,7 @@ export function AuthScreen() {
           </Pressable>
         ) : (
           <Text style={[ui.meta, { marginTop: 18 }]}>
-            {mode === 'in' ? 'Ofisinize ilk kez mi katılıyorsunuz? "Hesap aç" sekmesinden kaydolun, sonra davet kodunu girin.' : 'Hesap açtıktan sonra yeni bir ofis kurabilir ya da ofis sahibinden aldığınız davet koduyla katılabilirsiniz.'}
+            {mode === 'in' ? 'Ofisinize ilk kez mi katılıyorsunuz? "Davet kodu" sekmesinden kodu yazıp katılın.' : mode === 'up' ? 'Hesap açtıktan sonra yeni bir ofis kurabilir ya da ofis sahibinden aldığınız davet koduyla katılabilirsiniz.' : 'Kodu ofis sahibi Ayarlar > Ofis ve ekip bölümünden paylaşır.'}
           </Text>
         )}
       </ScrollView>
