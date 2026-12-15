@@ -13,7 +13,8 @@ export const NATIVE_APP = Platform.OS !== 'web';
 export const APPLE_IAP = Platform.OS === 'ios' && IOS_PREMIUM;
 /** Fiyat, "Premium'a geç" düğmesi, kilit kartları ve Premium etiketi gösterilsin mi? */
 export const SHOW_PAID = !NATIVE_APP || APPLE_IAP;
-/** Ofisler arası portföy ağı gösterilsin mi? Ağ Premium'a bağlı; iPhone'da Premium App Store aboneliğiyle alınır. */
-export const SHOW_NETWORK = !NATIVE_APP || (APPLE_IAP && !!REPORT_EMAIL.trim());
+/** Ofisler arası portföy ağı gösterilsin mi? Telefonda şikayet adresi yazılıysa açık (Apple 1.2). Ağ yine Premium ofiste çalışır
+ *  (yeni ofisin ilk 30 günü ya da abonelik). */
+export const SHOW_NETWORK = !NATIVE_APP || !!REPORT_EMAIL.trim();
 /** Ağda "Şikayet et" düğmesi (adres yazılıysa her yerde). */
 export const CAN_REPORT = !!REPORT_EMAIL.trim();

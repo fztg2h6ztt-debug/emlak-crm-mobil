@@ -85,7 +85,7 @@ export function OfficeSetup() {
         <Text style={[ui.meta, { fontSize: 15, marginBottom: 20 }]}>{email ? `${email} ile giriş yaptınız. ` : ''}Ofisteki herkes aynı portföyü, müşterileri ve takvimi görür.</Text>
 
         <View style={{ gap: 10, marginBottom: 20 }}>
-          <Choice on={mode === 'create'} title="Yeni ofis kur" text="Ofis sahibiyseniz. Kurduktan sonra danışmanlarınıza davet kodu verirsiniz." onPress={() => setMode('create')} />
+          <Choice on={mode === 'create'} title="Yeni ofis kur" text="Ofis sahibiyseniz. Kurduktan sonra danışmanlarınıza davet kodu verirsiniz. İlk 30 gün tüm özellikler ücretsiz açık." onPress={() => setMode('create')} />
           <Choice on={mode === 'join'} title="Davet koduyla katıl" text="Ofis sahibinden aldığınız 6 karakterlik kodla." onPress={() => setMode('join')} />
         </View>
 
