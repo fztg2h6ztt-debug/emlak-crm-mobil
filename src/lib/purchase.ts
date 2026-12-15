@@ -11,7 +11,7 @@ export async function startPurchase(period: Period, userId?: string): Promise<{ 
     const r = await buyPremium(period, userId);
     return r.ok ? { ok: true, message: 'Ofisiniz Premium oldu.' } : { ok: false, message: r.error };
   }
-  return { ok: false, message: 'Web\'de ödeme henüz açık değil. Premium\'u iPhone uygulamasından, Apple hesabınızla alabilirsiniz.' };
+  return { ok: false, message: 'Web\'de ödeme henüz açık değil. Premium yakında iPhone uygulamasından, Apple hesabınızla alınabilecek.' };
 }
 
 export async function restorePurchases(): Promise<{ ok: boolean; message: string }> {
