@@ -72,7 +72,7 @@ export function NetworkSettingsCard() {
           <View style={{ flex: 1 }}>
             <Text style={[ui.bold, { fontSize: 15 }]}>Ofisler arası portföy paylaşımını kabul ediyorum</Text>
             <Text style={ui.meta}>
-              Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez.
+              Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez. Uygunsuz, yanıltıcı ya da yasa dışı ilan paylaşmamayı kabul edersiniz; şikayet edilen içerik kaldırılır ve kuralı çiğneyen ofis ağdan çıkarılır.
             </Text>
           </View>
           <Switch value={!!optin} disabled={!owner || busy || optin === null} onValueChange={toggle} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel="Ofisler arası paylaşım" />

@@ -3,16 +3,18 @@
 // Başka ofisten yalnızca ilan bilgisi ve ofisin paylaşmayı seçtiği iletişim numarası görünür.
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, Linking, Text, View } from 'react-native';
 
 import { call, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
-import { Button, Card, Chips, Empty, Field, Pill, Screen, SearchSelect, Section, st as ui } from '../../components/ui';
+import { Button, Card, Chips, Empty, Field, Pill, Screen, SearchSelect, Section, confirmDelete, st as ui } from '../../components/ui';
 import { BRAND } from '../../brand';
-import { SHOW_NETWORK } from '../../lib/storeRules';
+import { CAN_REPORT, SHOW_NETWORK } from '../../lib/storeRules';
+import { REPORT_EMAIL } from '../../config';
+import { reportMailto } from '../../lib/networkBlock';
 import { fdate, money } from '../../lib/format';
 import { clientsForNetworkListing, messageLeaks, parseShare, type NetworkListing, type NetworkRequest } from '../../lib/network';
-import { answerRequest, sendRequest, useNetwork } from '../../state/network';
+import { answerRequest, sendRequest, useBlockedOffices, useNetwork } from '../../state/network';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 
@@ -56,6 +58,36 @@ function RequestForm({ n, onDone }: { n: NetworkListing; onDone: (msg: string) =
   );
 }
 
+/** Şikayet (e-posta) ve engelleme: Apple 1.2. Engellenen ofis bu cihazda bir daha görünmez. */
+function ModerationRow({ officeId, officeName, listing }: { officeId: string; officeName: string; listing?: { id: string; title: string } }) {
+  const { block } = useBlockedOffices();
+  const report = () =>
+    Linking.openURL(reportMailto(REPORT_EMAIL, listing ? { kind: 'ilan', officeName, title: listing.title, id: listing.id } : { kind: 'ofis', officeName, id: officeId })).catch(() => {});
+  const doBlock = () =>
+    confirmDelete(`${officeName} engellenecek; ilanları ve talepleri bu cihazda bir daha görünmez. Ayarlardan geri alabilirsiniz.`, () => void block({ id: officeId, name: officeName }), 'Engelle');
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 10 }}>
+      {CAN_REPORT ? <Text style={[ui.meta, { textDecorationLine: 'underline' }]} onPress={report} accessibilityRole="button">Şikayet et</Text> : null}
+      <Text style={[ui.meta, { textDecorationLine: 'underline' }]} onPress={doBlock} accessibilityRole="button">Ofisi engelle</Text>
+    </View>
+  );
+}
+
+function BlockedList() {
+  const { blocked, unblock } = useBlockedOffices();
+  if (!blocked.length) return null;
+  return (
+    <Section title="Engellediğiniz ofisler">
+      {blocked.map((b) => (
+        <Card key={b.id || b.name} style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[ui.bold, { flex: 1 }]}>{b.name || 'Ofis'}</Text>
+          <Button small label="Engeli kaldır" onPress={() => void unblock(b.id)} />
+        </Card>
+      ))}
+    </Section>
+  );
+}
+
 function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListing; mine: number; open: boolean; onOpen: () => void; onDone: (m: string) => void }) {
   const photo = n.photos[0];
   return (
@@ -75,6 +107,7 @@ function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListing; min
         </View>
       ) : null}
       {open ? <RequestForm n={n} onDone={onDone} /> : <Button small label="Ortak satış talebi" icon="link" kind="primary" style={{ marginTop: 8 }} onPress={onOpen} />}
+      <ModerationRow officeId={n.officeId} officeName={n.officeName} listing={{ id: n.id, title: n.title }} />
     </Card>
   );
 }
@@ -128,7 +161,7 @@ function RequestCard({ r, onChange }: { r: NetworkRequest; onChange: (m: string)
   );
 }
 
-// Telefon uygulamasında ofis ağı gizli (Apple 1.2: şikayet ve engelleme gelene kadar).
+// Telefon uygulamasında ofis ağı, şikayet adresi yazılınca açılır (Apple 1.2; storeRules SHOW_NETWORK).
 export default function NetworkRoute() {
   return SHOW_NETWORK ? <NetworkTab /> : <Redirect href="/" />;
 }
@@ -219,11 +252,13 @@ function NetworkTab() {
                     <Button small label="WhatsApp" icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(o.tel, 'Merhaba, ofisler arası portföy ağından yazıyorum.')} />
                   </View>
                 ) : null}
+                <ModerationRow officeId={o.id} officeName={o.name} />
               </Card>
             ))
           ) : (
             <Empty text="Sizden başka onay veren işletme henüz yok." />
           )}
+          <BlockedList />
         </Section>
       ) : null}
 

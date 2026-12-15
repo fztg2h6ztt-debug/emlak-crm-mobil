@@ -1,8 +1,10 @@
 // Ofisler arası portföy ağı için sunucu çağrıları. Hepsi veritabanındaki kontrollü fonksiyonlardan geçer;
 // başka ofisin ilan tablosu doğrudan okunamaz, yalnızca paylaşılan ilan bilgisi gelir.
-import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { canUse } from '../lib/plan';
+import { addBlocked, BLOCK_KEY, removeBlocked, withoutBlocked, type BlockedOffice } from '../lib/networkBlock';
 import {
   rowToNetworkListing, rowToNetworkOffice, rowToNetworkRequest,
   type NetworkListing, type NetworkOffice, type NetworkRequest, type RequestStatus,
@@ -56,7 +58,35 @@ export async function answerRequest(id: string, status: Exclude<RequestStatus, '
   if (error) throw new Error(trError(error));
 }
 
-/** Ağ ekranları için: ayar, ağdaki ilanlar, onay veren ofisler ve talepler. */
+// Bu cihazda engellenen ofisler; bütün ağ ekranları aynı listeyi paylaşır.
+let blockedCache: BlockedOffice[] | null = null;
+const blockSubs = new Set<(b: BlockedOffice[]) => void>();
+async function readBlocked(): Promise<BlockedOffice[]> {
+  if (blockedCache) return blockedCache;
+  try { blockedCache = JSON.parse((await AsyncStorage.getItem(BLOCK_KEY)) || '[]') as BlockedOffice[]; } catch { blockedCache = []; }
+  return blockedCache;
+}
+function writeBlocked(next: BlockedOffice[]) {
+  blockedCache = next;
+  AsyncStorage.setItem(BLOCK_KEY, JSON.stringify(next)).catch(() => {});
+  blockSubs.forEach((f) => f(next));
+}
+
+/** Engellenen ofisler ve engelleme / engeli kaldırma. */
+export function useBlockedOffices() {
+  const [blocked, setBlocked] = useState<BlockedOffice[]>(blockedCache ?? []);
+  useEffect(() => {
+    let live = true;
+    readBlocked().then((b) => live && setBlocked(b));
+    blockSubs.add(setBlocked);
+    return () => { live = false; blockSubs.delete(setBlocked); };
+  }, []);
+  const block = useCallback(async (b: BlockedOffice) => writeBlocked(addBlocked(await readBlocked(), b)), []);
+  const unblock = useCallback(async (id: string) => writeBlocked(removeBlocked(await readBlocked(), id)), []);
+  return { blocked, block, unblock };
+}
+
+/** Ağ ekranları için: ayar, ağdaki ilanlar, onay veren ofisler ve talepler. Engellenen ofisler çıkarılır. */
 export function useNetwork() {
   const { me, plan } = useStore();
   const allowed = !!supabase && !!me && canUse('network', plan);
@@ -95,5 +125,7 @@ export function useNetwork() {
     refresh();
   }, [refresh]);
 
-  return { allowed, settings, listings, offices, requests, loading, error, refresh };
+  const { blocked } = useBlockedOffices();
+  const shown = useMemo(() => withoutBlocked({ listings, offices, requests }, blocked), [listings, offices, requests, blocked]);
+  return { allowed, settings, ...shown, loading, error, refresh };
 }
