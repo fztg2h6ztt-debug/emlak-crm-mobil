@@ -155,7 +155,8 @@ export default function Settings() {
       {cloud && me && (
         <Section title={tx('Ofis ve ekip')}>
           <Card>
-            {canInvite(plan) ? (
+            {/* iPhone'da satış yok (IOS_PREMIUM kapalı); davet kodu her ofiste görünür ki ekip eklenebilsin. */}
+            {canInvite(plan) || !SHOW_PAID ? (
               <>
             <Text style={ui.meta}>{tx('Davet kodu')}</Text>
             <Text style={s.code} selectable>{me.joinCode}</Text>

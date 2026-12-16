@@ -195,7 +195,7 @@ function NetworkTab() {
   if (!net.allowed)
     return (
       <Screen back title={tx('Ofis ağı')}>
-        <PremiumLock title={tx('Ofisler arası portföy ağı')} text={tx('Onay veren ofislerin portföylerini görün, ortak satış talebi gönderin.')} />
+        <PremiumLock title={tx('Ofisler arası portföy ağı')} text={tx('Onay veren ofislerin portföylerini görün, ortak satış talebi gönderin.')} nativeText={tx('Ofisler arası portföy ağı bu ofiste açık değil. Yeni kurulan ofislerde ilk 30 gün açıktır.')} />
       </Screen>
     );
   if (net.settings && !net.settings.optin)

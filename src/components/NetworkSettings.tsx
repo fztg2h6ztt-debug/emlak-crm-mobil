@@ -1,6 +1,7 @@
 // Ayarlar'daki "Ofisler arası paylaşım" bölümü. Onayı yalnızca ofis sahibi verir ya da geri alır.
 // Onay verilince ofis "Onay veren işletmeler" listesinde adı ve seçtiği iletişim numarasıyla görünür.
 // Geri alınınca ofisin ağdaki bütün ilanları ağdan çıkar.
+import { SHOW_PAID } from '../lib/storeRules';
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
@@ -39,6 +40,8 @@ export function NetworkSettingsCard() {
   }, [officeId]);
 
   if (!me) return null;
+  // iPhone'da fiyat/satın alma gösterilmez; Premium olmayan ofiste boş başlık kalmasın diye bölüm gizlenir.
+  if (!canUse('network', plan) && !SHOW_PAID) return null;
   if (!canUse('network', plan))
     return (
       <Section title={tx('Ofisler arası paylaşım')}>

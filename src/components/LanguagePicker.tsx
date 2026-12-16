@@ -10,7 +10,7 @@ export function LanguagePicker({ compact }: { compact?: boolean }) {
   return (
     <View style={compact ? s.compact : ui.field}>
       {compact ? null : <Text style={ui.label}>{tx('Dil')}</Text>}
-      <View style={ui.chips}>
+      <View style={compact ? s.row : ui.chips}>
         {LANGS.map((l) => {
           const on = l === lang;
           return (
@@ -20,9 +20,10 @@ export function LanguagePicker({ compact }: { compact?: boolean }) {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               accessibilityLabel={LANG_NAMES[l]}
-              style={({ pressed }) => [ui.chip, on && ui.chipOn, pressed && { opacity: 0.7 }]}
+              hitSlop={compact ? 6 : undefined}
+              style={({ pressed }) => [ui.chip, compact && s.small, on && ui.chipOn, pressed && { opacity: 0.7 }]}
             >
-              <Text style={[ui.chipText, on && { color: '#fff', fontFamily: fonts.medium }]}>{LANG_NAMES[l]}</Text>
+              <Text numberOfLines={1} style={[ui.chipText, compact && s.smallText, on && { color: '#fff', fontFamily: fonts.medium }]}>{LANG_NAMES[l]}</Text>
             </Pressable>
           );
         })}
@@ -32,6 +33,10 @@ export function LanguagePicker({ compact }: { compact?: boolean }) {
 }
 
 const s = StyleSheet.create({
-  compact: { alignItems: 'center', marginBottom: 12 },
+  // Giriş ekranının en altında: tek satır, yan yana, ortalı küçük düğmeler; yazılar kırılmaz.
+  compact: { alignSelf: 'stretch', marginTop: 28 },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  small: { minHeight: 32, paddingHorizontal: 12, flexShrink: 0 },
+  smallText: { fontSize: 13 },
 });
 void colors;

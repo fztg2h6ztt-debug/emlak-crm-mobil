@@ -1044,4 +1044,5 @@ export const EN: Record<string, string> = {
   "{0} ilanı ekle": "Add {0} listings",
   "Portföye git": "Go to portfolio",
   "İşlem Satılık ya da Kiralık olmalı.": "Deal must be For sale or For rent.",
+  "Ofisler arası portföy ağı bu ofiste açık değil. Yeni kurulan ofislerde ilk 30 gün açıktır.": "The office network is not open for this office. New offices have it for the first 30 days.",
 };

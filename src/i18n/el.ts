@@ -1044,4 +1044,5 @@ export const EL: Record<string, string> = {
   "{0} ilanı ekle": "Προσθήκη {0} αγγελιών",
   "Portföye git": "Μετάβαση στο χαρτοφυλάκιο",
   "İşlem Satılık ya da Kiralık olmalı.": "Η συναλλαγή πρέπει να είναι Πώληση ή Ενοικίαση.",
+  "Ofisler arası portföy ağı bu ofiste açık değil. Yeni kurulan ofislerde ilk 30 gün açıktır.": "Το δίκτυο γραφείων δεν είναι ανοιχτό για αυτό το γραφείο. Τα νέα γραφεία το έχουν τις πρώτες 30 ημέρες.",
 };

@@ -121,7 +121,6 @@ export function AuthScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <View style={s.logo}>
-          <LanguagePicker compact />
           <BrandMark size={64} />
         </View>
         <Text style={s.title}>{BRAND.appName}</Text>
@@ -217,6 +216,7 @@ export function AuthScreen() {
             {mode === 'in' ? tx('Ofisinize ilk kez mi katılıyorsunuz? "Davet kodu" sekmesinden kodu yazıp katılın.') : mode === 'up' ? tx('Hesap açtıktan sonra yeni bir ofis kurabilir ya da ofis sahibinden aldığınız davet koduyla katılabilirsiniz.') : tx('Kodu ofis sahibi Ayarlar > Ofis ve ekip bölümünden paylaşır.')}
           </Text>
         )}
+        <LanguagePicker compact />
       </ScrollView>
     </KeyboardAvoidingView>
   );
