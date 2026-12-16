@@ -10,6 +10,7 @@ import { NetworkSettingsCard } from '../components/NetworkSettings';
 import { PremiumLock, PremiumTag } from '../components/Premium';
 import { Button, Card, Field, IconButton, Pill, Screen, SearchSelect, Section, confirmDelete, st as ui } from '../components/ui';
 import { LanguagePicker } from '../components/LanguagePicker';
+import { showIntro } from '../lib/intro';
 import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
 import { PRIVACY_URL } from '../config';
@@ -103,6 +104,7 @@ export default function Settings() {
           <LanguagePicker />
           <SearchSelect label={tx('Çalıştığınız il')} options={ilList(market)} value={homeIl} onChange={(v) => v && setIl(v)} />
           <Text style={ui.meta}>{tx('Yeni ilanlar bu ille açılır; müşteri formunda bu ilin ilçeleri listelenir.')}</Text>
+          <Button small label={tx('Tanıtımı yeniden izle')} onPress={showIntro} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
         </Card>
       </Section>
 

@@ -21,6 +21,8 @@ import { recovery, useRecovery } from '../state/recovery';
 import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
 import { loadLang, tx, useLang } from '../lib/i18n';
+import { loadIntro, useIntroVisible } from '../lib/intro';
+import { Intro } from '../components/Intro';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
 const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
@@ -30,7 +32,9 @@ export default function RootLayout() {
   // Kayıtlı dil okunmadan çizilmez; dil değişince ekranlar baştan çizilir (key).
   const lang = useLang();
   const [langReady, setLangReady] = useState(false);
-  useEffect(() => { loadLang().finally(() => setLangReady(true)); }, []);
+  useEffect(() => { loadLang().finally(() => setLangReady(true)); loadIntro(); }, []);
+  // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
+  const intro = useIntroVisible();
   if ((!loaded && !error) || !langReady) return null;
 
   return (
@@ -66,6 +70,7 @@ export default function RootLayout() {
                 <Stack.Screen name="randevu" options={{ presentation: 'modal' }} />
               </Stack>
             </WhenReady>
+            {intro ? <Intro /> : null}
           </View>
         </View>
       </StoreProvider>
