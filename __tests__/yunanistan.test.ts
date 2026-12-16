@@ -202,5 +202,8 @@ describe('Premium fiyatı', () => {
     expect(priceLabel(1490, 'TRY')).toBe('1.490 TL');
     expect(priceLabel(14.9, 'EUR')).toBe('14,90 €');
     expect(priceLabel(149, 'EUR')).toBe('149 €');
+    expect(pricesFor('GR')).toMatchObject({ monthly: 6.99, yearly: 69.9 });
+    expect(priceLabel(6.99, 'EUR')).toBe('6,99 €');
+    expect(priceLabel(69.9, 'EUR')).toBe('69,90 €');
   });
 });

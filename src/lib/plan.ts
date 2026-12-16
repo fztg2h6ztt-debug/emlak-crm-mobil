@@ -10,10 +10,10 @@ export const FREE_LIMITS = { listings: 20, clients: 50, members: 1 } as const;
 export const PRICES = { monthly: 149, yearly: 1490 } as const;
 
 /**
- * Yunanca seçiliyken gösterilen euro fiyatı. ÖNERİDİR, Salih onaylamadı (2026-12-16): aylık 14,90 €, yıllık 149 € (yıllık = 10 ay).
+ * Yunanca seçiliyken gösterilen euro fiyatı. Salih belirledi (2026-12-17): aylık 6,99 €; yıllık 69,90 € (yıllık = 10 ay, Türkiye'deki gibi).
  * App Store'da fiyat ülkeye göre Apple'ın tablosundan gelir; bu değerler yalnızca web ve App Store fiyatı alınamadığında görünür.
  */
-export const PRICES_EUR = { monthly: 14.9, yearly: 149 } as const;
+export const PRICES_EUR = { monthly: 6.99, yearly: 69.9 } as const;
 
 /** Pazara göre fiyat ve para birimi. */
 export const pricesFor = (m: 'TR' | 'GR') => (m === 'GR' ? { ...PRICES_EUR, cur: 'EUR' as const } : { ...PRICES, cur: 'TRY' as const });
