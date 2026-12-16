@@ -10,7 +10,10 @@ import { loan, parseAmount, parseRate, payback, yearsText } from '../../lib/calc
 import { money } from '../../lib/format';
 import { convert } from '../../lib/fx';
 import { GR_DEFAULTS, GR_SOURCES, goldenVisa, greekCosts } from '../../lib/greece';
-import { tx } from '../../lib/i18n';
+import { getLang, tx } from '../../lib/i18n';
+
+/** Yüzde işareti: Türkçede başta (%3), Yunanca ve İngilizcede sonda (3%). */
+const pc = (v: string) => (getLang() === 'tr' ? `%${v}` : `${v}%`);
 import { useRates } from '../../state/fx';
 import { usePref } from '../../state/prefs';
 import { colors, fonts } from '../../theme';
@@ -64,7 +67,7 @@ export function GreekCalculatorsPanel() {
       p.title || '',
       `${tx('Fiyat')}: ${eur(P)}`,
       ...c.lines.map((l) => `${tx(l.label)}: ${eur(l.amount)}`),
-      `${tx('Toplam')}: ${eur(c.total)} (%${pct(c.totalPct)})`,
+      `${tx('Toplam')}: ${eur(c.total)} (${pc(pct(c.totalPct))})`,
       tx('Tahminidir; noter, avukat ve emlakçı ücretleri pazarlıkla belirlenir.'),
     ].filter(Boolean).join('\n');
 
@@ -94,7 +97,7 @@ export function GreekCalculatorsPanel() {
             <Text style={s.big}>{P ? eur(c.total) : '—'}</Text>
             {P ? <Text style={[ui.meta, { marginTop: -6, marginBottom: 6 }]}>{tx('Fiyatın %{0}\'ı', { 0: pct(c.totalPct) })}</Text> : null}
             {c.lines.map((l) => (
-              <Row key={l.key} k={l.key === 'tax' ? `${tx(l.label)} (%${pct(c.taxRate)})` : tx(l.label)} v={P ? eur(l.amount) : '—'} />
+              <Row key={l.key} k={l.key === 'tax' ? `${tx(l.label)} (${pc(pct(c.taxRate))})` : tx(l.label)} v={P ? eur(l.amount) : '—'} />
             ))}
           </Card>
           {nonEu && !c.nonEuApplied ? (

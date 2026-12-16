@@ -74,8 +74,8 @@ function PremiumScreen() {
                 <Icon name={premium ? 'check' : 'star'} size={14} color="#fff" strokeWidth={2.6} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[ui.bold, { fontSize: 16 }]}>{f.title}</Text>
-                <Text style={[ui.meta, { marginTop: 2, lineHeight: 20 }]}>{f.text}</Text>
+                <Text style={[ui.bold, { fontSize: 16 }]}>{tx(f.title)}</Text>
+                <Text style={[ui.meta, { marginTop: 2, lineHeight: 20 }]}>{tx(f.text)}</Text>
               </View>
             </View>
           ))}

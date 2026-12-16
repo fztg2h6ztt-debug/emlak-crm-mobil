@@ -250,10 +250,10 @@ export default function ListingForm() {
         keyboardType="url"
       />
 
-      <Field label={tx('İlan başlığı')} value={f.title} onChangeText={(v) => set('title', v)} placeholder={tx('Örn. Moda\'da deniz manzaralı 3+1')} />
+      <Field label={tx('İlan başlığı')} value={f.title} onChangeText={(v) => set('title', v)} placeholder={gr ? tx('Örn. Glyfada\'da deniz manzaralı daire') : tx('Örn. Moda\'da deniz manzaralı 3+1')} />
       <Chips label={tx('İşlem')} options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
       <Chips label={tx('Emlak tipi')} options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
-      <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
+      <Field label={`${f.deal === 'Kiralık' ? tx('Aylık kira') : tx('Fiyat')} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
       {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}{'  '}<FxLine amount={num(price)} cur={f.currency} /></Text> : null}
       <Chips label={tx('Para birimi')} options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
       {gr && f.deal === 'Satılık' ? <GoldenVisaBox f={f} price={num(price)} set={set} /> : null}
@@ -315,8 +315,8 @@ export default function ListingForm() {
       <Field label={tx('Yetki belgesi bitişi')} value={auth} onChangeText={setAuth} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} />
       <View style={[s.chipsRow, { marginTop: -6 }]}>
         {([['3 ay', 3], ['6 ay', 6], ['1 yıl', 12]] as const).map(([label, n]) => (
-          <Pressable key={label} onPress={() => setAuth(toDmy(addMonths(n, today())))} style={ui.chip} accessibilityRole="button" accessibilityLabel={tx('Yetkiyi bugünden {0} sonraya ayarla', { 0: label })}>
-            <Text style={ui.chipText}>{label}</Text>
+          <Pressable key={label} onPress={() => setAuth(toDmy(addMonths(n, today())))} style={ui.chip} accessibilityRole="button" accessibilityLabel={tx('Yetkiyi bugünden {0} sonraya ayarla', { 0: tx(label) })}>
+            <Text style={ui.chipText}>{tx(label)}</Text>
           </Pressable>
         ))}
       </View>

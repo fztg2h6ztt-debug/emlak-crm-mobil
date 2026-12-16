@@ -147,7 +147,7 @@ export default function DocumentScreen() {
           label={tx(f.label)}
           value={values[f.key] ?? ''}
           onChangeText={(v) => setValues((o) => ({ ...o, [f.key]: v }))}
-          placeholder={f.hint}
+          placeholder={f.hint ? tx(f.hint) : undefined}
           multiline={f.multiline}
           maxLength={f.multiline ? 1500 : 200}
         />

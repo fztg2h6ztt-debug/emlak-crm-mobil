@@ -135,7 +135,7 @@ export function goldenVisa(i: GvInput): GvResult {
   const threshold = i.conversion ? GV_CONVERSION : gvThreshold(i.city, i.smallIsland);
   const checks: GvCheck[] = [];
   checks.push({ key: 'sale', ok: i.status === 'Satılık', text: 'Satılık olmalı' });
-  checks.push({ key: 'region', ok: threshold != null, text: 'Bölge birimi bilinmeli' });
+  checks.push({ key: 'region', ok: threshold != null ? true : null, text: 'Bölge birimi bilinmeli' });
   checks.push({
     key: 'price',
     ok: threshold == null || i.priceEur == null ? null : i.priceEur >= threshold,

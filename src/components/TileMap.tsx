@@ -109,7 +109,7 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
         <Pressable onPress={() => zoomBy(-1)} style={s.zBtn} accessibilityRole="button" accessibilityLabel={tx('Uzaklaştır')}><Text style={s.zText}>−</Text></Pressable>
       </View>
       <Pressable onPress={() => Linking.openURL(ATTRIBUTION_URL)} style={s.attr} accessibilityRole="link">
-        <Text style={s.attrText}>{ATTRIBUTION}</Text>
+        <Text style={s.attrText}>{tx(ATTRIBUTION)}</Text>
       </Pressable>
     </View>
   );
