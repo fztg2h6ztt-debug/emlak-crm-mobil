@@ -1,4 +1,5 @@
 import { locale, tx } from './i18n';
+import { getMarket, type Market } from './market';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -62,11 +63,25 @@ export const ago = (t: number, now = Date.now()) => {
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /** "0532 555 01 12" → "905325550112" (WhatsApp ve arama bağlantıları için). */
-export const intlPhone = (tel: string) => {
+export const intlPhone = (tel: string, m: Market = getMarket()) => {
+  if (m === 'GR') return intlPhoneGr(tel);
   const d = tel.replace(/\D/g, '');
   if (d.startsWith('90')) return d;
   if (d.startsWith('0')) return '9' + d;
   return d.length === 10 ? '90' + d : d;
+};
+
+/**
+ * Yunanistan: "694 123 4567" ya da "210 123 4567" → "306941234567". Türk numarası (0532…) ve
+ * +30 / +90 / 00 ile başlayan numaralar da tanınır.
+ */
+export const intlPhoneGr = (tel: string) => {
+  let d = tel.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if ((d.startsWith('30') || d.startsWith('90')) && d.length === 12) return d;
+  if (d.length === 10 && /^[26]/.test(d)) return '30' + d;
+  if (d.startsWith('0') && d.length === 11) return '9' + d;
+  return d;
 };
 
 export const lower = (s: string) => s.toLocaleLowerCase('tr');

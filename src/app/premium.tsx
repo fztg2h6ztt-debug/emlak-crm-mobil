@@ -5,7 +5,8 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Button, Card, Chips, Screen, Section, st as ui } from '../components/ui';
 import { fdate } from '../lib/format';
-import { FEATURES, FREE_LIMITS, PRICES, usage } from '../lib/plan';
+import { FEATURES, FREE_LIMITS, priceLabel, pricesFor, usage } from '../lib/plan';
+import { useMarket } from '../lib/market';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 import type { Period } from '../lib/iap';
 import { restorePurchases, startPurchase } from '../lib/purchase';
@@ -40,7 +41,8 @@ function PremiumScreen() {
   const u = usage(state.listings, state.clients);
   const owner = !cloud || me?.role === 'owner';
   const premium = plan === 'premium';
-  const perMonth = period === 'yearly' ? Math.round(PRICES.yearly / 12) : PRICES.monthly;
+  const PRICES = pricesFor(useMarket());
+  const perMonth = period === 'yearly' ? Math.round((PRICES.yearly / 12) * 100) / 100 : PRICES.monthly;
 
   const buy = async () => {
     setMsg(''); setBusy(true);
@@ -90,10 +92,10 @@ function PremiumScreen() {
               onChange={(v) => setPeriod(v || 'yearly')}
             />
             <Text style={s.price}>
-              {storePrice ?? tx('{0} TL', { 0: nf.format(period === 'yearly' ? PRICES.yearly : PRICES.monthly) })}
+              {storePrice ?? priceLabel(period === 'yearly' ? PRICES.yearly : PRICES.monthly, PRICES.cur)}
               <Text style={s.per}>{period === 'yearly' ? tx(' /yıl') : tx(' /ay')}</Text>
             </Text>
-            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? tx('Aylık {0} TL\'ye gelir. ', { 0: nf.format(perMonth) }) : ''}{tx('Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.')}</Text>
+            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? (PRICES.cur === 'EUR' ? tx('Ayda {0} €\'ya gelir. ', { 0: perMonth.toLocaleString('el-GR', { maximumFractionDigits: 2 }) }) : tx('Aylık {0} TL\'ye gelir. ', { 0: nf.format(perMonth) })) : ''}{tx('Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.')}</Text>
             {owner ? (
               <Button label={busy ? tx('Bekleyin…') : tx('Premium\'a geç')} kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} disabled={busy || !canBuy} />
             ) : (

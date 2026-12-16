@@ -5,7 +5,9 @@
 import type { Client, Listing, Office } from '../data/types';
 import { fdate, money, today } from './format';
 
-export type DocKind = 'gosterme' | 'yetki-satis' | 'yetki-kira' | 'kira' | 'kapora';
+export type DocKind = 'gosterme' | 'yetki-satis' | 'yetki-kira' | 'kira' | 'kapora' | 'gosterme-el' | 'gosterme-en';
+/** Belgenin dili: Türkiye şablonları Türkçe, Yunanistan yer gösterme belgesi Yunanca ya da İngilizce. */
+export type DocLang = 'tr' | 'el' | 'en';
 
 /** Ofisin belge bilgileri; telefonda saklanır, veritabanına yazılmaz. */
 export interface DocSettings {
@@ -57,6 +59,7 @@ export interface DocData {
   logo: string;
   date: string;
   fileTitle: string;
+  lang?: DocLang;
 }
 
 export interface DocTemplate {
@@ -70,6 +73,7 @@ export interface DocTemplate {
   clientLabel: string;
   fields: DocField[];
   build: (c: DocCtx, v: Record<string, string>) => Omit<DocData, 'officeName' | 'agent' | 'tel' | 'logo' | 'date' | 'notice'>;
+  lang?: DocLang;
 }
 
 export const NOTICE =
@@ -352,7 +356,7 @@ export const TEMPLATES: DocTemplate[] = [
   },
 ];
 
-export const templateOf = (k: string | undefined) => TEMPLATES.find((t) => t.kind === k);
+export const templateOf = (k: string | undefined) => [...TEMPLATES, ...GR_TEMPLATES].find((t) => t.kind === k);
 
 /** Alanların kayıtlardan gelen ilk değerleri. */
 export function initValues(t: DocTemplate, c: DocCtx): Record<string, string> {
@@ -364,7 +368,11 @@ export function initValues(t: DocTemplate, c: DocCtx): Record<string, string> {
 /** Belgenin tamamı; ofis bilgileri, logo ve uyarı eklenir. */
 export function buildDoc(t: DocTemplate, c: DocCtx, v: Record<string, string>, logo = ''): DocData {
   const b = t.build(c, v);
-  return { ...b, officeName: c.office.name || '', agent: c.settings.consultant || c.office.agent || '', tel: c.office.tel || '', logo: safeLogo(logo), date: longDate(today()), notice: NOTICE };
+  const lang = t.lang ?? 'tr';
+  return {
+    ...b, lang, officeName: c.office.name || '', agent: c.settings.consultant || c.office.agent || '', tel: c.office.tel || '', logo: safeLogo(logo),
+    date: lang === 'tr' ? longDate(today()) : dotDate(today()), notice: lang === 'tr' ? NOTICE : DOC_WORDS[lang].notice,
+  };
 }
 
 /** Logo yalnızca https ya da gömülü resim olabilir; başka adresler belgeye konmaz. */
@@ -385,8 +393,9 @@ export function docHtml(d: DocData): string {
       return `${s.heading ? `<h3>${esc(s.heading)}</h3>` : ''}${rows ? `<table>${rows}</table>` : ''}${paras}`;
     })
     .join('');
-  const signs = d.signs.map((x) => `<div class="sg"><b>${esc(x.role)}</b><div>${esc(x.name || 'Adı soyadı:')}</div><small>Tarih ve imza</small></div>`).join('');
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title>
+  const w = DOC_WORDS[d.lang ?? 'tr'];
+  const signs = d.signs.map((x) => `<div class="sg"><b>${esc(x.role)}</b><div>${esc(x.name || w.name)}</div><small>${esc(w.dateSign)}</small></div>`).join('');
+  return `<!doctype html><html lang="${d.lang ?? 'tr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title>
 <style>body{margin:0;font:15px/1.45 -apple-system,Helvetica,Arial,sans-serif;color:#1b1a18;background:#fff}.p{max-width:760px;margin:0 auto;padding:20px}
 .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1b1a18;padding-bottom:10px;margin-bottom:16px}.hd div{text-align:right;font-size:13px}
 h1{font-size:21px;text-align:center;margin:6px 0 2px}.sub{text-align:center;color:#666;margin:0 0 14px}h3{font-size:16px;margin:16px 0 6px}
@@ -406,7 +415,97 @@ export function docText(d: DocData): string {
     for (const p of s.paras ?? []) out.push(p);
     out.push('');
   }
-  out.push(...d.signs.map((x) => `${x.role}: ${x.name || BLANK}  İmza: ${BLANK}`));
+  const w = DOC_WORDS[d.lang ?? 'tr'];
+  out.push(...d.signs.map((x) => `${x.role}: ${x.name || BLANK}  ${w.sign} ${BLANK}`));
   out.push('', `${d.officeName} · ${d.date}`, d.notice);
   return out.join('\n');
 }
+
+/** İmza kutusu ve uyarı metinleri, belgenin diline göre. */
+export const DOC_WORDS: Record<DocLang, { name: string; dateSign: string; sign: string; notice: string }> = {
+  tr: { name: 'Adı soyadı:', dateSign: 'Tarih ve imza', sign: 'İmza:', notice: NOTICE },
+  el: {
+    name: 'Ονοματεπώνυμο:', dateSign: 'Ημερομηνία και υπογραφή', sign: 'Υπογραφή:',
+    notice: 'Το έγγραφο συντάχθηκε από υπόδειγμα του Emlak CRM και δεν αποτελεί νομική συμβουλή. Ελέγξτε το πριν από την υπογραφή και, αν χρειάζεται, συμβουλευτείτε δικηγόρο.',
+  },
+  en: {
+    name: 'Full name:', dateSign: 'Date and signature', sign: 'Signature:',
+    notice: 'This document was prepared from an Emlak CRM template and is not legal advice. Check it before signing and consult a lawyer if needed.',
+  },
+};
+
+/** GG.AA.YYYY */
+const dotDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');
+
+// ---- Yunanistan: yer gösterme belgesi (Δελτίο υπόδειξης ακινήτου), Yunanca ve İngilizce ----
+// Yunanistan'da emlakçı, alıcıya gösterdiği mülkü yazılı belgeyle kaydeder; komisyon, sözleşme bu aracılıkla
+// yapılırsa doğar. Şablon örnektir; oranlar ve süre ofisin yazılı sözleşmesine göre düzeltilmelidir.
+
+const grWords = {
+  el: {
+    title: 'ΔΕΛΤΙΟ ΥΠΟΔΕΙΞΗΣ ΑΚΙΝΗΤΟΥ',
+    sale: 'Ακίνητο προς πώληση', rent: 'Ακίνητο προς μίσθωση',
+    office: 'Μεσιτικό γραφείο', company: 'Επωνυμία', gemi: 'Αρ. ΓΕΜΗ / μητρώου μεσιτών', address: 'Διεύθυνση', phone: 'Τηλέφωνο', agent: 'Υπεύθυνος μεσίτης',
+    buyer: 'Ενδιαφερόμενος αγοραστής', tenant: 'Ενδιαφερόμενος μισθωτής', fullName: 'Ονοματεπώνυμο', id: 'Αρ. ταυτότητας ή διαβατηρίου', afm: 'ΑΦΜ',
+    shown: 'Ακίνητο που υποδείχθηκε', property: 'Ακίνητο', kaek: 'ΚΑΕΚ (κωδικός κτηματολογίου)', area: 'Εμβαδόν', price: 'Ζητούμενη τιμή', when: 'Ημερομηνία και ώρα υπόδειξης',
+    gross: 'μικτά', net: 'καθαρά', perMonth: ' /μήνα',
+    p1: (day: string, office: string, rent: boolean) => `Βεβαιώνω ότι στις ${day} το ανωτέρω ακίνητο μού υποδείχθηκε από το μεσιτικό γραφείο ${office} με σκοπό την ${rent ? 'μίσθωσή' : 'αγορά'} του. Για την υπόδειξη δεν κατέβαλα καμία αμοιβή.`,
+    p2: (months: string, fee: string, office: string, rent: boolean) => `Σε περίπτωση που ${rent ? 'μισθώσω' : 'αγοράσω'} το ακίνητο, απευθείας από τον ιδιοκτήτη ή μέσω τρίτου, εντός ${months} μηνών από σήμερα, αναλαμβάνω να καταβάλω στο γραφείο ${office} αμοιβή ${fee}.`,
+    feeSale: '2% επί του τιμήματος πλέον ΦΠΑ 24%', feeRent: 'ενός μηνιαίου μισθώματος πλέον ΦΠΑ 24%',
+    signBuyer: 'Ο ενδιαφερόμενος', signAgent: 'Ο μεσίτης', file: 'Deltio ypodeixis',
+  },
+  en: {
+    title: 'PROPERTY VIEWING RECORD',
+    sale: 'Property for sale', rent: 'Property for rent',
+    office: 'Estate agency', company: 'Company name', gemi: 'GEMI / agent register no.', address: 'Address', phone: 'Phone', agent: 'Responsible agent',
+    buyer: 'Prospective buyer', tenant: 'Prospective tenant', fullName: 'Full name', id: 'ID card or passport no.', afm: 'Greek tax no. (AFM)',
+    shown: 'Property shown', property: 'Property', kaek: 'KAEK (cadastral code)', area: 'Floor area', price: 'Asking price', when: 'Viewing date and time',
+    gross: 'gross', net: 'net', perMonth: ' /month',
+    p1: (day: string, office: string, rent: boolean) => `I confirm that on ${day} the property described above was shown to me by the estate agency ${office} for the purpose of ${rent ? 'renting' : 'buying'} it. I paid no fee for the viewing.`,
+    p2: (months: string, fee: string, office: string, rent: boolean) => `If I ${rent ? 'rent' : 'buy'} this property within ${months} months from today, directly from the owner or through a third party, I agree to pay ${office} a fee of ${fee}.`,
+    feeSale: '2% of the purchase price plus 24% VAT', feeRent: 'one month\'s rent plus 24% VAT',
+    signBuyer: 'Prospective client', signAgent: 'Estate agent', file: 'Viewing record',
+  },
+} as const;
+
+function greekShowing(lang: 'el' | 'en'): DocTemplate {
+  const w = grWords[lang];
+  return {
+    kind: lang === 'el' ? 'gosterme-el' : 'gosterme-en',
+    lang,
+    title: lang === 'el' ? 'Yer gösterme belgesi (Yunanca)' : 'Yer gösterme belgesi (İngilizce)',
+    desc: lang === 'el' ? 'Δελτίο υπόδειξης ακινήτου: mülkü gösterdikten sonra müşteriye Yunanca imzalatılır.' : 'Property viewing record: yabancı alıcıya İngilizce imzalatılır.',
+    listing: true,
+    clientLabel: 'Mülk gösterilen müşteri',
+    fields: [
+      { key: 'adres', label: 'Taşınmazın açık adresi', init: (c) => (c.listing ? [c.listing.hood, c.listing.district, c.listing.city].filter(Boolean).join(', ') : '') },
+      { key: 'kaek', label: 'KAEK (Kadastro kodu)', init: (c) => c.listing?.ada || '' },
+      { key: 'gun', label: 'Gösterim tarihi', hint: 'GG.AA.YYYY', init: (c) => dotDate(c.day || today()) },
+      { key: 'saat', label: 'Saat', init: (c) => c.time || '' },
+      { key: 'fiyat', label: 'İlan fiyatı', init: (c) => (c.listing && c.listing.price ? `${money(c.listing.price, c.listing.currency)}${isRent(c.listing) ? w.perMonth : ''}` : '') },
+      { key: 'sure', label: 'Komisyon geçerlilik süresi (ay)', init: () => '12' },
+      { key: 'bedel', label: 'Hizmet bedeli', init: (c) => (isRent(c.listing) ? w.feeRent : w.feeSale) },
+      { key: 'not', label: 'Not', multiline: true, init: () => '' },
+    ],
+    build: (c, v) => {
+      const rent = isRent(c.listing);
+      const l = c.listing;
+      const area = l ? [l.gross ? `${l.gross} m² ${w.gross}` : '', l.net ? `${l.net} m² ${w.net}` : ''].filter(Boolean).join(', ') : '';
+      return {
+        title: w.title,
+        subtitle: rent ? w.rent : w.sale,
+        fileTitle: `${w.file} ${c.client?.name || ''}`,
+        sections: [
+          { heading: w.office, rows: [[w.company, blank(c.office.name)], [w.gemi, blank(c.settings.yetkiNo)], [w.address, blank(c.settings.address)], [w.phone, blank(c.office.tel)], [w.agent, blank(c.settings.consultant || c.office.agent)]] },
+          { heading: rent ? w.tenant : w.buyer, rows: [[w.fullName, blank(c.client?.name)], [w.id, BLANK], [w.afm, BLANK], [w.phone, blank(c.client?.tel)], [w.address, BLANK]] },
+          { heading: w.shown, rows: [[w.property, blank(l ? [l.title, l.rooms].filter(Boolean).join(' · ') : '')], [w.address, blank(v.adres)], [w.kaek, blank(v.kaek)], [w.area, blank(area)], [w.price, blank(v.fiyat)], [w.when, blank([v.gun, v.saat].filter(Boolean).join(' '))]] },
+          { paras: [w.p1(blank(v.gun), blank(c.office.name), rent), w.p2(blank(v.sure), blank(v.bedel), blank(c.office.name), rent), ...(v.not?.trim() ? [v.not.trim()] : [])] },
+        ],
+        signs: [{ role: w.signBuyer, name: c.client?.name || '' }, { role: w.signAgent, name: c.settings.consultant || c.office.agent || '' }],
+      };
+    },
+  };
+}
+
+/** Yunanca seçiliyken Sözleşmeler sekmesindeki şablonlar. */
+export const GR_TEMPLATES: DocTemplate[] = [greekShowing('el'), greekShowing('en')];

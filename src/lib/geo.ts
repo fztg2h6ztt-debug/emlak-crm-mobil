@@ -1,6 +1,7 @@
 // Harita hesapları: OpenStreetMap kareleri (ücretsiz, anahtarsız) Web Mercator düzleminde çizilir.
 // Ek harita paketi kullanılmaz; aynı kod web'de ve telefonda çalışır.
 import type { Listing } from '../data/types';
+import { getMarket, MAP_CENTER, type Market } from './market';
 
 export const TILE = 256;
 /** Kare adresi tek yerde; OSM erişimi kısıtlarsa başka bir sağlayıcıya buradan geçilir. */
@@ -12,7 +13,12 @@ export const MAX_ZOOM = 19;
 /** Türkiye'nin kabaca kutusu; bunun dışındaki koordinatlar büyük olasılıkla yanlış girilmiştir. */
 export const TR_BOX = { minLat: 35.5, maxLat: 42.5, minLng: 25.5, maxLng: 45 };
 /** Konumu olmayan ofisler için başlangıç: İstanbul. */
-export const DEFAULT_CENTER = { lat: 41.015, lng: 28.98 };
+export const DEFAULT_CENTER = MAP_CENTER.TR;
+/** Seçili pazara göre başlangıç: Türkiye'de İstanbul, Yunanistan'da Atina. */
+export const defaultCenter = (m: Market = getMarket()) => MAP_CENTER[m];
+/** Yunanistan'ın kabaca kutusu (Girit ve Rodos dahil). */
+export const GR_BOX = { minLat: 34.7, maxLat: 41.8, minLng: 19.3, maxLng: 29.7 };
+export const inGreece = (p: LatLng) => p.lat >= GR_BOX.minLat && p.lat <= GR_BOX.maxLat && p.lng >= GR_BOX.minLng && p.lng <= GR_BOX.maxLng;
 
 export type LatLng = { lat: number; lng: number };
 
@@ -73,7 +79,7 @@ export function parseLatLng(input: string): LatLng | null {
 
 /** Noktaların hepsi görünecek biçimde merkez ve yakınlaştırma. */
 export function fitBounds(points: LatLng[], width: number, height: number, pad = 40): { center: LatLng; zoom: number } {
-  if (!points.length) return { center: DEFAULT_CENTER, zoom: 10 };
+  if (!points.length) return { center: defaultCenter(), zoom: 10 };
   if (points.length === 1) return { center: points[0], zoom: 15 };
   let zoom = 16;
   for (; zoom > MIN_ZOOM; zoom--) {
@@ -140,8 +146,10 @@ export const PARSEL_SORGU_URL = 'https://parselsorgu.tkgm.gov.tr/';
  */
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
-export function geocodeQuery(l: Pick<Listing, 'hood' | 'district' | 'city'>): string {
-  return [l.hood, l.district, l.city || 'İstanbul', 'Türkiye'].map((s) => (s || '').trim()).filter(Boolean).join(', ');
+/** Konum arama metni. Yunanistan'da şehir boşsa Atina, ülke Ελλάδα yazılır. */
+export function geocodeQuery(l: Pick<Listing, 'hood' | 'district' | 'city'>, m: Market = getMarket()): string {
+  const parts = m === 'GR' ? [l.hood, l.district, l.city || 'Αθήνα', 'Ελλάδα'] : [l.hood, l.district, l.city || 'İstanbul', 'Türkiye'];
+  return parts.map((s) => (s || '').trim()).filter(Boolean).join(', ');
 }
 
 export function parseGeocode(json: unknown): LatLng | null {
@@ -152,8 +160,12 @@ export function parseGeocode(json: unknown): LatLng | null {
   return validLatLng(lat, lng) ? { lat, lng } : null;
 }
 
+/** Nominatim adresi: arama yalnızca seçili pazarın ülkesinde yapılır. */
+export const geocodeUrl = (q: string, m: Market = getMarket()) =>
+  `${NOMINATIM_URL}?format=jsonv2&limit=1&countrycodes=${m === 'GR' ? 'gr' : 'tr'}&accept-language=${m === 'GR' ? 'el' : 'tr'}&q=${encodeURIComponent(q)}`;
+
 export async function geocode(q: string): Promise<LatLng | null> {
-  const url = `${NOMINATIM_URL}?format=jsonv2&limit=1&countrycodes=tr&accept-language=tr&q=${encodeURIComponent(q)}`;
+  const url = geocodeUrl(q);
   const res = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!res.ok) return null;
   return parseGeocode(await res.json());

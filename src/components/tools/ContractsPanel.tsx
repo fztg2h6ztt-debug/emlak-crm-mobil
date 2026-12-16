@@ -6,7 +6,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../Icon';
 import { Button, Card, Field, Section, st as ui } from '../ui';
-import { EMPTY_SETTINGS, TEMPLATES, type DocSettings } from '../../lib/contracts';
+import { EMPTY_SETTINGS, GR_TEMPLATES, TEMPLATES, type DocSettings } from '../../lib/contracts';
+import { useMarket } from '../../lib/market';
 import { SHOW_PAID } from '../../lib/storeRules';
 import { usePref } from '../../state/prefs';
 import { useStore } from '../../state/Store';
@@ -20,20 +21,24 @@ export function ContractsPanel() {
   const [edit, setEdit] = useState(false);
   const listing = listingId ? state.listings.find((l) => l.id === listingId) : undefined;
   const missing = !settings.yetkiNo.trim() || !settings.address.trim();
+  const gr = useMarket() === 'GR';
+  const list = gr ? GR_TEMPLATES : TEMPLATES;
 
   return (
     <>
         {listing ? <Text style={[ui.bold, { marginBottom: 6 }]}>{listing.title} {tx('için doldurulacak')}</Text> : null}
         <Text style={[ui.meta, { marginBottom: 14 }]}>
-          {tx('Şablonlar Taşınmaz Ticareti Hakkında Yönetmelik ve Türk Borçlar Kanunu\'na göre hazırlandı; hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin, gerekirse bir avukata danışın.')}
+          {gr
+            ? tx('Yunanistan için yer gösterme belgesi Yunanca ve İngilizce hazırlanır. Türkiye\'ye özgü sözleşmeler (yetki, kira, kapora) Yunanca seçiliyken gösterilmez. Şablon örnektir, hukuki danışmanlık değildir; komisyon oranını ve süreyi ofisinizin yazılı sözleşmesine göre düzeltin.')
+            : tx('Şablonlar Taşınmaz Ticareti Hakkında Yönetmelik ve Türk Borçlar Kanunu\'na göre hazırlandı; hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin, gerekirse bir avukata danışın.')}
         </Text>
-        {TEMPLATES.map((t) => (
+        {list.map((t) => (
           <Card key={t.kind} style={{ marginBottom: 10 }} onPress={() => router.push({ pathname: '/belge', params: { kind: t.kind, ...(listingId ? { listingId } : {}) } })}>
             <View style={s.row}>
               <Icon name="doc" size={22} color={colors.brick} />
               <View style={{ flex: 1 }}>
-                <Text style={[ui.bold, { fontSize: 16 }]}>{t.title}</Text>
-                <Text style={ui.meta}>{t.desc}</Text>
+                <Text style={[ui.bold, { fontSize: 16 }]}>{tx(t.title)}</Text>
+                <Text style={ui.meta}>{tx(t.desc)}</Text>
               </View>
               <Icon name="chevron" size={18} color={colors.muted} />
             </View>
@@ -46,7 +51,7 @@ export function ContractsPanel() {
         <Section title={tx('Belge bilgileri')} right={edit ? undefined : <Button small label={tx('Düzenle')} icon="edit" onPress={() => setEdit(true)} />}>
           {edit ? (
             <Card>
-              <Field label={tx('Taşınmaz ticareti yetki belgesi no')} value={settings.yetkiNo} onChangeText={(v) => setSettings((o) => ({ ...o, yetkiNo: v }))} maxLength={60} />
+              <Field label={gr ? tx('ΓΕΜΗ / emlakçı sicil no') : tx('Taşınmaz ticareti yetki belgesi no')} value={settings.yetkiNo} onChangeText={(v) => setSettings((o) => ({ ...o, yetkiNo: v }))} maxLength={60} />
               <Field label={tx('Ofis adresi')} value={settings.address} onChangeText={(v) => setSettings((o) => ({ ...o, address: v }))} maxLength={200} multiline />
               <Field label={tx('Sorumlu emlak danışmanı')} value={settings.consultant} onChangeText={(v) => setSettings((o) => ({ ...o, consultant: v }))} placeholder={state.office.agent || tx('Adı soyadı')} maxLength={80} />
               <Button label={tx('Tamam')} kind="primary" onPress={() => setEdit(false)} />
@@ -54,7 +59,7 @@ export function ContractsPanel() {
             </Card>
           ) : (
             <Card>
-              <Text style={ui.meta}>{tx('Yetki belgesi no')}</Text>
+              <Text style={ui.meta}>{gr ? tx('ΓΕΜΗ / emlakçı sicil no') : tx('Yetki belgesi no')}</Text>
               <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.yetkiNo || tx('Girilmemiş')}</Text>
               <Text style={ui.meta}>{tx('Ofis adresi')}</Text>
               <Text style={[ui.bold, { marginBottom: 6 }]}>{settings.address || tx('Girilmemiş')}</Text>

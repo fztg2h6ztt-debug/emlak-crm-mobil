@@ -29,6 +29,7 @@ import { FxLine, FxNote } from '../../components/Fx';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 import { tx } from '../../lib/i18n';
+import { useMarket } from '../../lib/market';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +38,7 @@ export default function ListingDetail() {
   const { deals } = useAlerts();
   const [viewing, setViewing] = useState<number | null>(null);
   const [touring, setTouring] = useState<number | null>(null);
+  const gr = useMarket() === 'GR';
   const l = state.listings.find((x) => x.id === id);
   if (!l) return <Screen title={tx('İlan bulunamadı')} back><Empty text={tx('Bu ilan silinmiş olabilir.')} /></Screen>;
 
@@ -45,6 +47,7 @@ export default function ListingDetail() {
   const facts: [string, string | number | undefined][] = [
     ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', l.floor], ['Bina yaşı', l.age],
     ['Isıtma', l.heat], ['Konum', [l.hood, l.district, l.city].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
+    ...(gr && l.ada ? [['KAEK', l.ada] as [string, string]] : []),
   ];
   const text = listingShareText(l, state.office);
   const pics = listingPhotos(l);
@@ -123,7 +126,7 @@ export default function ListingDetail() {
             <Text style={ui.meta}>{featureGroup(l.type)?.title ?? tx('Özellikler')}</Text>
             <View style={s.feats}>
               {l.features.map((x) => (
-                <Text key={x} style={s.feat}>✓ {x}</Text>
+                <Text key={x} style={s.feat}>✓ {tx(x)}</Text>
               ))}
             </View>
           </View>
@@ -294,7 +297,7 @@ export default function ListingDetail() {
         </Card>
       </Section>
 
-      <Section title={tx('sahibinden.com için')}>
+      {gr ? null : <Section title={tx('sahibinden.com için')}>
         <Card>
           {sb.url || sb.no ? (
             <View style={{ marginBottom: 12 }}>
@@ -315,7 +318,7 @@ export default function ListingDetail() {
             <Button small label={tx('Kopyala ya da paylaş')} icon="share" style={{ flex: 1 }} onPress={() => shareText(sahibindenText(l))} />
           </View>
         </Card>
-      </Section>
+      </Section>}
     </Screen>
   );
 }

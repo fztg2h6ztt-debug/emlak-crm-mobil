@@ -12,6 +12,7 @@ import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
 import { districtOptions, useHomeIl } from '../lib/region';
+import { homeCurrency } from '../lib/market';
 
 const num = (s: string) => {
   const d = s.replace(/\D/g, '');
@@ -23,7 +24,7 @@ export default function ClientForm() {
   const { state, dispatch, plan } = useStore();
   const existing = id ? state.clients.find((c) => c.id === id) : undefined;
   const [f, setF] = useState<Client>(
-    existing ?? { id: uid(), name: '', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', currency: 'TRY', note: '', created: today(), last: today() },
+    existing ?? { id: uid(), name: '', tel: '', kind: 'Alıcı', heat: 'Ilık', type: '', rooms: '', district: '', currency: homeCurrency(), note: '', created: today(), last: today() },
   );
   const [error, setError] = useState('');
   const set = <K extends keyof Client>(k: K, v: Client[K]) => setF((o) => ({ ...o, [k]: v }));

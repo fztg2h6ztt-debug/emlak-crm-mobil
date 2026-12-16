@@ -8,7 +8,8 @@ import { shareText } from '../components/contact';
 import { docPdf } from '../components/docPdf';
 import { Picker } from '../components/Picker';
 import { canShareFile, downloadFile, isIOS } from '../components/presentationPdf';
-import { Button, Empty, Field, Screen, Section, st as ui } from '../components/ui';
+import { Button, Chips, Empty, Field, Screen, Section, st as ui } from '../components/ui';
+import { getMarket } from '../lib/market';
 import { buildDoc, docHtml, docText, EMPTY_SETTINGS, initValues, templateOf, type DocCtx, type DocSettings } from '../lib/contracts';
 import { usePref } from '../state/prefs';
 import { useStore } from '../state/Store';
@@ -19,7 +20,9 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/sozle
 export default function DocumentScreen() {
   const p = useLocalSearchParams<{ kind?: string; listingId?: string; clientId?: string; day?: string; time?: string }>();
   const { state, plan, logoUrl } = useStore();
-  const t = templateOf(p.kind);
+  // Yunanca seçiliyken ilan ve randevudaki "Yer gösterme belgesi" Yunanca şablonu açar; İngilizceye geçilebilir.
+  const [kind, setKind] = useState(() => (getMarket() === 'GR' && (p.kind ?? 'gosterme') === 'gosterme' ? 'gosterme-el' : p.kind));
+  const t = templateOf(kind);
   const [settings] = usePref<DocSettings>('doc-settings', EMPTY_SETTINGS);
   const [listingId, setListingId] = useState(p.listingId ?? '');
   const [clientId, setClientId] = useState(p.clientId ?? '');
@@ -116,11 +119,14 @@ export default function DocumentScreen() {
   );
 
   return (
-    <Screen title={t.title} back footer={footer}>
+    <Screen title={tx(t.title)} back footer={footer}>
+      {t.lang === 'el' || t.lang === 'en' ? (
+        <Chips label={tx('Belgenin dili')} options={['gosterme-el', 'gosterme-en'] as const} value={t.kind as 'gosterme-el'} onChange={(v) => v && setKind(v)} labels={{ 'gosterme-el': 'Ελληνικά', 'gosterme-en': 'English' }} />
+      ) : null}
       <Text style={[ui.meta, { marginBottom: 12 }]}>{tx('Bu bir şablondur, hukuki danışmanlık değildir. İmzalatmadan önce metni kontrol edin.')}</Text>
       {missing ? (
         <Text style={[ui.meta, { marginBottom: 12 }]}>
-          {tx('Yetki belgesi numaranızı ve ofis adresinizi Sözleşmeler sekmesindeki "Belge bilgileri"nden ekleyin; eklenmezse belgede boş satır çıkar.')}
+          {t.lang === 'el' || t.lang === 'en' ? tx('ΓΕΜΗ numaranızı ve ofis adresinizi Sözleşmeler sekmesindeki "Belge bilgileri"nden ekleyin; eklenmezse belgede boş satır çıkar.') : tx('Yetki belgesi numaranızı ve ofis adresinizi Sözleşmeler sekmesindeki "Belge bilgileri"nden ekleyin; eklenmezse belgede boş satır çıkar.')}
         </Text>
       ) : null}
       {t.listing ? (
@@ -131,14 +137,14 @@ export default function DocumentScreen() {
       ) : null}
       {t.clientLabel ? (
         <>
-          <Text style={ui.label}>{t.clientLabel}</Text>
+          <Text style={ui.label}>{tx(t.clientLabel)}</Text>
           <Picker items={clients.map((c) => ({ id: c.id, title: c.name, sub: [c.kind, c.tel].filter(Boolean).join(' · ') }))} value={clientId} onChange={setClientId} empty={tx('Müşteri yok')} />
         </>
       ) : null}
       {t.fields.map((f) => (
         <Field
           key={f.key}
-          label={f.label}
+          label={tx(f.label)}
           value={values[f.key] ?? ''}
           onChangeText={(v) => setValues((o) => ({ ...o, [f.key]: v }))}
           placeholder={f.hint}

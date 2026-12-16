@@ -9,6 +9,21 @@ export const FREE_LIMITS = { listings: 20, clients: 50, members: 1 } as const;
 /** Fiyatlar (ofis başına; aylık 149 TL ve yıllık 1.490 TL Salih belirledi 2026-12-12; yıllık = 10 ay). Ödeme açılınca App Store'daki ürünle aynı olmalı. */
 export const PRICES = { monthly: 149, yearly: 1490 } as const;
 
+/**
+ * Yunanca seçiliyken gösterilen euro fiyatı. ÖNERİDİR, Salih onaylamadı (2026-12-16): aylık 14,90 €, yıllık 149 € (yıllık = 10 ay).
+ * App Store'da fiyat ülkeye göre Apple'ın tablosundan gelir; bu değerler yalnızca web ve App Store fiyatı alınamadığında görünür.
+ */
+export const PRICES_EUR = { monthly: 14.9, yearly: 149 } as const;
+
+/** Pazara göre fiyat ve para birimi. */
+export const pricesFor = (m: 'TR' | 'GR') => (m === 'GR' ? { ...PRICES_EUR, cur: 'EUR' as const } : { ...PRICES, cur: 'TRY' as const });
+
+/** Fiyat metni: "149 TL", "14,90 €". */
+export function priceLabel(n: number, cur: 'TRY' | 'EUR'): string {
+  if (cur === 'EUR') return `${n.toLocaleString('el-GR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+  return `${n.toLocaleString('tr-TR')} TL`;
+}
+
 export interface Feature {
   key: 'deals' | 'alerts' | 'team' | 'unlimited' | 'present' | 'reports' | 'owner' | 'network' | 'emsal';
   title: string;

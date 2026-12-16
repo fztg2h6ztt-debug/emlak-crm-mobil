@@ -10,8 +10,8 @@ import { NetworkSettingsCard } from '../components/NetworkSettings';
 import { PremiumLock, PremiumTag } from '../components/Premium';
 import { Button, Card, Field, IconButton, Pill, Screen, SearchSelect, Section, confirmDelete, st as ui } from '../components/ui';
 import { LanguagePicker } from '../components/LanguagePicker';
-import { ILLER } from '../data/iller';
-import { useHomeIl } from '../lib/region';
+import { ilList, useHomeIl } from '../lib/region';
+import { useMarket } from '../lib/market';
 import { PRIVACY_URL } from '../config';
 import { today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
@@ -24,6 +24,7 @@ import { tx } from '../lib/i18n';
 
 export default function Settings() {
   const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount, plan, logoUrl, setLogo, clearLogo } = useStore();
+  const market = useMarket();
   const { il: homeIl, setIl } = useHomeIl(state.listings.map((l) => l.city));
   const [logoMsg, setLogoMsg] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
@@ -100,7 +101,7 @@ export default function Settings() {
       <Section title={tx('Dil ve bölge')}>
         <Card>
           <LanguagePicker />
-          <SearchSelect label={tx('Çalıştığınız il')} options={ILLER} value={homeIl} onChange={(v) => v && setIl(v)} />
+          <SearchSelect label={tx('Çalıştığınız il')} options={ilList(market)} value={homeIl} onChange={(v) => v && setIl(v)} />
           <Text style={ui.meta}>{tx('Yeni ilanlar bu ille açılır; müşteri formunda bu ilin ilçeleri listelenir.')}</Text>
         </Card>
       </Section>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Linking, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ATTRIBUTION, ATTRIBUTION_URL, DEFAULT_CENTER, fitBounds, fromScreen, LatLng, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles } from '../lib/geo';
+import { ATTRIBUTION, ATTRIBUTION_URL, defaultCenter, fitBounds, fromScreen, LatLng, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles } from '../lib/geo';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
 
@@ -31,7 +31,7 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
   initialZoom?: number;
 }) {
   const [size, setSize] = useState({ w: 0, h: height });
-  const [center, setCenter] = useState<LatLng>(pins[0]?.pos ?? DEFAULT_CENTER);
+  const [center, setCenter] = useState<LatLng>(pins[0]?.pos ?? defaultCenter());
   const [zoom, setZoom] = useState(initialZoom ?? 12);
   const fitted = useRef<string | undefined>(undefined);
 

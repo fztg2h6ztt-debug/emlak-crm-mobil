@@ -43,5 +43,11 @@ export function cleanFeatures(v: unknown, type?: string): string[] {
   if (!Array.isArray(v)) return [];
   const set = new Set(v.map((x) => String(x ?? '').trim()));
   const pool: readonly string[] = type != null ? featureGroup(type)?.options ?? [] : [...SITE_FEATURES, ...WORK_FEATURES.filter((w) => !(SITE_FEATURES as readonly string[]).includes(w))];
-  return pool.filter((o) => set.has(o));
+  const out = pool.filter((o) => set.has(o));
+  // Yunanistan: Golden Visa'ya uygun ilan işareti (her emlak tipinde tutulur).
+  if (set.has(GOLDEN_VISA)) out.push(GOLDEN_VISA);
+  return out;
 }
+
+/** Yunanistan'da oturum iznine (Golden Visa) uygun ilan işareti; features listesinde saklanır. */
+export const GOLDEN_VISA = 'Golden Visa';

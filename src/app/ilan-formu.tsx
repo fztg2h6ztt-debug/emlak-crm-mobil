@@ -9,10 +9,11 @@ import { Button, Chips, Field, MultiChips, Screen, SearchSelect, confirmDelete, 
 import { CURRENCIES, CURRENCY_LABELS, DEALS, HEATING, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy } from '../lib/office';
-import { ILLER } from '../data/iller';
-import { canonIl, districtOptions, ilceler, useHomeIl } from '../lib/region';
+import { canonIl, districtOptions, ilList, ilceler, useHomeIl } from '../lib/region';
+import { homeCurrency, useMarket } from '../lib/market';
+import { GoldenVisaBox } from '../components/GoldenVisa';
 import { listingPhotos } from '../lib/rows';
-import { cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
+import { GOLDEN_VISA, cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
 import { sahibindenLink } from '../lib/share';
 import { cleanPanoramas, tourLink } from '../lib/tour';
 import { FxLine } from '../components/Fx';
@@ -36,10 +37,12 @@ export default function ListingForm() {
   const { state, dispatch, cloud, uploadPhoto, plan } = useStore();
   const existing = id ? state.listings.find((l) => l.id === id) : undefined;
   const { il: homeIl } = useHomeIl(state.listings.map((l) => l.city));
+  const market = useMarket();
+  const gr = market === 'GR';
   const [f, setF] = useState<Listing>(
     existing ?? {
       id: uid(), title: '', deal: 'Satılık', type: 'Daire', price: 0, rooms: '', floor: '', heat: '', city: homeIl, district: '', hood: '',
-      owner: '', ownerTel: '', status: 'Aktif', currency: 'TRY', desc: '', photo: '', created: today(),
+      owner: '', ownerTel: '', status: 'Aktif', currency: homeCurrency(market), desc: '', photo: '', created: today(),
     },
   );
   const [price, setPrice] = useState(existing ? String(existing.price) : '');
@@ -253,6 +256,7 @@ export default function ListingForm() {
       <Field label={`${f.deal === 'Kiralık' ? 'Aylık kira' : 'Fiyat'} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
       {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}{'  '}<FxLine amount={num(price)} cur={f.currency} /></Text> : null}
       <Chips label={tx('Para birimi')} options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
+      {gr && f.deal === 'Satılık' ? <GoldenVisaBox f={f} price={num(price)} set={set} /> : null}
       <Chips label={tx('Durum')} options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
       {closed && (
         <View style={s.box}>
@@ -290,20 +294,24 @@ export default function ListingForm() {
         <MultiChips
           label={tx(group.title)}
           options={group.options}
-          value={cleanFeatures(f.features, f.type)}
-          onChange={(v) => set('features', v)}
+          value={cleanFeatures(f.features, f.type).filter((x) => x !== GOLDEN_VISA)}
+          onChange={(v) => set('features', (f.features ?? []).includes(GOLDEN_VISA) ? [...v, GOLDEN_VISA] : v)}
         />
       )}
-      <SearchSelect label={tx('İl')} options={ILLER} value={f.city} onChange={setCity} placeholder={tx('İl seçin')} allowCustom />
-      <SearchSelect label={tx('İlçe')} options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder={tx('İlçe seçin ya da yazın')} allowCustom />
+      <SearchSelect label={gr ? tx('Bölge birimi') : tx('İl')} options={ilList(market)} value={f.city} onChange={setCity} placeholder={tx('İl seçin')} allowCustom />
+      <SearchSelect label={gr ? tx('Belediye') : tx('İlçe')} options={districts} value={f.district} onChange={(v) => set('district', v)} placeholder={tx('İlçe seçin ya da yazın')} allowCustom />
       <Field label={tx('Mahalle')} value={f.hood} onChangeText={(v) => set('hood', v)} />
+      {gr ? (
+        <Field label={tx('KAEK (Kadastro kodu)')} value={f.ada ?? ''} onChangeText={(v) => set('ada', v.replace(/\D/g, ''))} placeholder="050680313001" keyboardType="number-pad" maxLength={20} />
+      ) : (
       <View style={s.two}>
         <View style={{ flex: 1 }}><Field label={tx('Ada')} value={f.ada ?? ''} onChangeText={(v) => set('ada', v)} placeholder={tx('Tapudaki ada no')} maxLength={20} /></View>
         <View style={{ flex: 1 }}><Field label={tx('Parsel')} value={f.parsel ?? ''} onChangeText={(v) => set('parsel', v)} placeholder={tx('Parsel no')} maxLength={20} /></View>
       </View>
-      <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} query={geocodeQuery(f)} />
+      )}
+      <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} query={geocodeQuery(f, market)} />
       <Field label={tx('Mal sahibi')} value={f.owner} onChangeText={(v) => set('owner', v)} />
-      <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder={tx('05xx xxx xx xx')} />
+      <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder={gr ? '69x xxx xxxx' : tx('05xx xxx xx xx')} />
       <Field label={tx('Yetki belgesi bitişi')} value={auth} onChangeText={setAuth} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} />
       <View style={[s.chipsRow, { marginTop: -6 }]}>
         {([['3 ay', 3], ['6 ay', 6], ['1 yıl', 12]] as const).map(([label, n]) => (
@@ -312,7 +320,7 @@ export default function ListingForm() {
           </Pressable>
         ))}
       </View>
-      <Field
+      {gr ? null : <Field
         label={tx('sahibinden bağlantısı ya da ilan no')}
         value={f.sahibinden ?? ''}
         onChangeText={(v) => set('sahibinden', v)}
@@ -320,7 +328,7 @@ export default function ListingForm() {
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={300}
-      />
+      />}
       <Field label={tx('Açıklama')} value={f.desc} onChangeText={(v) => set('desc', v)} multiline />
       {error ? <Text style={[ui.bold, { color: colors.brick }]}>{error}</Text> : null}
     </Screen>

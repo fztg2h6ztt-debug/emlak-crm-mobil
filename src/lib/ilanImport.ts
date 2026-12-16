@@ -2,6 +2,7 @@ import { CURRENCIES, DEALS, LISTING_STATUS, LISTING_TYPES, type Currency, type L
 import { lower, today, uid } from './format';
 import { toCsv } from './office';
 import { canonIl, ilceler } from './region';
+import { homeCurrency } from './market';
 
 /**
  * Excel'den toplu ilan yükleme. Kullanıcı Excel'deki satırları kopyalayıp yapıştırır (sekmeyle ayrılır)
@@ -132,7 +133,7 @@ export function parseListings(text: string, existing: Listing[], homeIl: string)
       deal: d,
       type,
       price,
-      currency: currency(get('Para birimi')) ?? 'TRY',
+      currency: currency(get('Para birimi')) ?? homeCurrency(),
       gross: parseNumber(get('Brüt m²')),
       net: parseNumber(get('Net m²')),
       rooms,

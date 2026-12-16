@@ -8,6 +8,7 @@ import { colors } from '../theme';
 import { TileMap } from './TileMap';
 import { Button, Field, st as ui } from './ui';
 import { tx } from '../lib/i18n';
+import { getMarket } from '../lib/market';
 
 export function LocationPicker({ value, onChange, query }: { value: LatLng | null; onChange: (p: LatLng | null) => void; query: string }) {
   const [paste, setPaste] = useState('');
@@ -66,7 +67,7 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
         label={tx('Ya da harita bağlantısı / koordinat yapıştırın')}
         value={paste}
         onChangeText={usePaste}
-        placeholder={tx('Örn. 41.0151, 28.9795 ya da Google Haritalar bağlantısı')}
+        placeholder={getMarket() === 'GR' ? tx('Örn. 37.9838, 23.7275 ya da Google Haritalar bağlantısı') : tx('Örn. 41.0151, 28.9795 ya da Google Haritalar bağlantısı')}
         autoCapitalize="none"
         autoCorrect={false}
       />
