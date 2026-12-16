@@ -1159,4 +1159,11 @@ export const EN: Record<string, string> = {
   "Tek yetkili ya da tek yetkili değil": "Exclusive or non-exclusive",
   "Yoksa \"Yok\" yazın": "Write \"None\" if there is none",
   "İl / ilçe / mahalle, ada, parsel, bağımsız bölüm no": "Province / district / neighbourhood, block, parcel, unit no.",
+  "Merhaba, ofisler arası ağda paylaştığınız \"{0}\" ilanı hakkında yazıyorum.": "Hello, I am writing about your listing \"{0}\" shared on the office network.",
+  "Golden Visa'ya uygun görünüyor": "Looks eligible for Golden Visa",
+  "Ülke": "Country",
+  "Türkiye ({0})": "Türkiye ({0})",
+  "Yunanistan ({0})": "Greece ({0})",
+  "Yunanistan'daki ofislerin paylaştığı ilanlar. Golden Visa isteyen müşterinize önerebilir, ortak satış talebi gönderebilirsiniz.": "Listings shared by offices in Greece. You can offer them to clients who want a Golden Visa and send a joint-sale request.",
+  "Yalnız Golden Visa'ya uygun olanlar": "Only Golden Visa eligible",
 };

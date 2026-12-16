@@ -207,3 +207,19 @@ describe('Premium fiyatı', () => {
     expect(priceLabel(69.9, 'EUR')).toBe('69,90 €');
   });
 });
+
+describe('ofis ağı: ülke ayrımı', () => {
+  const { networkMarket, networkGoldenVisa } = require('../src/lib/network');
+  const base = { deal: 'Satılık', price: 450000, currency: 'EUR', gross: 130, net: 110 };
+  test('şehirden ülke', () => {
+    expect(networkMarket({ city: 'Χαλκιδική' })).toBe('GR');
+    expect(networkMarket({ city: 'İstanbul' })).toBe('TR');
+    expect(networkMarket({ city: '' })).toBe('TR');
+  });
+  test('Golden Visa işareti yalnız Yunanistan ilanında', () => {
+    expect(networkGoldenVisa({ ...base, city: 'Χαλκιδική' })).toBe(true);
+    expect(networkGoldenVisa({ ...base, city: 'Χαλκιδική', price: 300000 })).toBe(false);
+    expect(networkGoldenVisa({ ...base, city: 'Χαλκιδική', currency: 'TRY' })).toBe(null);
+    expect(networkGoldenVisa({ ...base, city: 'İstanbul' })).toBe(null);
+  });
+});

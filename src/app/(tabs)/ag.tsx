@@ -13,11 +13,12 @@ import { CAN_REPORT, SHOW_NETWORK } from '../../lib/storeRules';
 import { REPORT_EMAIL } from '../../config';
 import { reportMailto } from '../../lib/networkBlock';
 import { fdate, money } from '../../lib/format';
-import { clientsForNetworkListing, messageLeaks, parseShare, type NetworkListing, type NetworkRequest } from '../../lib/network';
+import { clientsForNetworkListing, messageLeaks, networkGoldenVisa, networkMarket, parseShare, type NetworkListing, type NetworkRequest } from '../../lib/network';
 import { answerRequest, sendRequest, useBlockedOffices, useNetwork } from '../../state/network';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
-import { tx } from '../../lib/i18n';
+import { getLang, tx } from '../../lib/i18n';
+import { useMarket, type Market } from '../../lib/market';
 
 const TABS = ['portfoy', 'isletme', 'talep'] as const;
 const TAB_LABELS = { portfoy: 'Ağdaki portföyler', isletme: 'Onay veren işletmeler', talep: 'Talepler' };
@@ -91,20 +92,28 @@ function BlockedList() {
 
 function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListing; mine: number; open: boolean; onOpen: () => void; onDone: (m: string) => void }) {
   const photo = n.photos[0];
+  const market = useMarket();
+  const abroad = networkMarket(n) !== market;
+  const gv = networkGoldenVisa(n);
+  // Başka ülkedeki ofise yazarken ortak dil İngilizce; aynı ülkede kendi dilimiz.
+  const waText = abroad
+    ? `Hello, I am writing about your listing "${n.title}" shared on the Emlak CRM office network.`
+    : tx('Merhaba, ofisler arası ağda paylaştığınız "{0}" ilanı hakkında yazıyorum.', { 0: n.title });
   return (
     <Card style={{ marginBottom: 10 }}>
       {photo ? <Image source={{ uri: photo }} style={{ height: 150, borderRadius: 8, marginBottom: 8 }} accessibilityIgnoresInvertColors /> : null}
       <Text style={[ui.bold, { fontSize: 16 }]}>{n.title}</Text>
-      <Text style={ui.meta}>{[n.deal, n.type, n.rooms, n.gross ? `${n.gross} m²` : '', [n.district, n.hood].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}</Text>
+      <Text style={ui.meta}>{[tx(n.deal), tx(n.type), n.rooms, n.gross ? `${n.gross} m²` : '', [n.district, n.hood].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}</Text>
       <Text style={[ui.bold, { fontSize: 16, marginTop: 4 }]}>{money(n.price, n.currency)}{n.deal === 'Kiralık' ? tx(' /ay') : ''}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
         <Text style={[ui.meta, { flex: 1 }]}>{tx('Paylaşan:')} <Text style={ui.bold}>{n.officeName}</Text></Text>
         {mine ? <Pill label={tx('{0} müşterinize uygun', { 0: mine })} /> : null}
       </View>
+      {gv ? <Pill label={tx('Golden Visa\'ya uygun görünüyor')} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
       {n.officeTel ? (
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           <Button small label={tx('Ara')} icon="phone" style={{ flex: 1 }} onPress={() => call(n.officeTel)} />
-          <Button small label={tx('WhatsApp')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(n.officeTel, `Merhaba, ofisler arası ağda paylaştığınız "${n.title}" ilanı hakkında yazıyorum.`)} />
+          <Button small label={tx('WhatsApp')} icon="chat" style={{ flex: 1 }} onPress={() => whatsapp(n.officeTel, waText)} />
         </View>
       ) : null}
       {open ? <RequestForm n={n} onDone={onDone} /> : <Button small label={tx('Ortak satış talebi')} icon="link" kind="primary" style={{ marginTop: 8 }} onPress={onOpen} />}
@@ -173,17 +182,33 @@ function NetworkTab() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('portfoy');
   const [q, setQ] = useState('');
   const [district, setDistrict] = useState('');
+  const market = useMarket();
+  const [country, setCountry] = useState<Market | ''>('');
+  const [gvOnly, setGvOnly] = useState(false);
   const [openId, setOpenId] = useState('');
   const [msg, setMsg] = useState('');
 
-  const districts = useMemo(() => [...new Set(net.listings.map((n) => n.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')), [net.listings]);
+  // Önce kendi ülkesinin ilanları; diğer ülke düğmeyle açılır (Türk ofis Golden Visa için Yunanistan evlerini görür).
+  const counts = useMemo(() => {
+    const c: Record<Market, number> = { TR: 0, GR: 0 };
+    for (const n of net.listings) c[networkMarket(n)] += 1;
+    return c;
+  }, [net.listings]);
+  const other: Market = market === 'GR' ? 'TR' : 'GR';
+  const ctry: Market = country || market;
+  const inCountry = useMemo(() => net.listings.filter((n) => networkMarket(n) === ctry), [net.listings, ctry]);
+  const districts = useMemo(() => {
+    const loc = getLang() === 'el' ? 'el' : 'tr';
+    return [...new Set(inCountry.map((n) => n.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, loc));
+  }, [inCountry]);
   const shown = useMemo(() => {
     const t = q.trim().toLocaleLowerCase('tr');
-    return net.listings
+    return inCountry
       .filter((n) => (!district || n.district === district) && (!t || `${n.title} ${n.hood} ${n.officeName}`.toLocaleLowerCase('tr').includes(t)))
+      .filter((n) => !(ctry === 'GR' && gvOnly) || networkGoldenVisa(n) !== false)
       .map((n) => ({ n, mine: clientsForNetworkListing(n, state.clients).length }))
       .sort((a, b) => b.mine - a.mine || b.n.created.localeCompare(a.n.created));
-  }, [net.listings, q, district, state.clients]);
+  }, [inCountry, q, district, ctry, gvOnly, state.clients]);
   const pending = net.requests.filter((r) => r.incoming && r.status === 'Bekliyor').length;
 
   if (BRAND.demo || !me)
@@ -221,6 +246,21 @@ function NetworkTab() {
 
       {tab === 'portfoy' ? (
         <>
+          {counts[other] > 0 ? (
+            <Chips
+              label={tx('Ülke')}
+              options={[market, other] as const}
+              value={ctry}
+              onChange={(v) => { setCountry(v || market); setDistrict(''); }}
+              labels={{ TR: tx('Türkiye ({0})', { 0: counts.TR }), GR: tx('Yunanistan ({0})', { 0: counts.GR }) }}
+            />
+          ) : null}
+          {ctry === 'GR' && market === 'TR' ? (
+            <Text style={[ui.meta, { marginBottom: 8 }]}>{tx('Yunanistan\'daki ofislerin paylaştığı ilanlar. Golden Visa isteyen müşterinize önerebilir, ortak satış talebi gönderebilirsiniz.')}</Text>
+          ) : null}
+          {ctry === 'GR' ? (
+            <Chips options={['gv'] as const} value={gvOnly ? 'gv' : ''} onChange={(v) => setGvOnly(v === 'gv')} allowEmpty labels={{ gv: tx('Yalnız Golden Visa\'ya uygun olanlar') }} />
+          ) : null}
           <Field label={tx('Ara')} value={q} onChangeText={setQ} placeholder={tx('Başlık, mahalle ya da ofis adı')} />
           {districts.length > 1 ? <SearchSelect label={tx('İlçe')} options={districts} value={district} onChange={setDistrict} allowEmpty placeholder={tx('Tümü')} /> : null}
           {shown.length ? (

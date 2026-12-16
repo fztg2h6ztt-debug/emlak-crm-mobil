@@ -3,6 +3,9 @@
 // Eşleştirme telefonda yapılır, kendi müşterilerinizin bilgisi başka ofise gönderilmez.
 import type { Client, Currency, Deal, Listing, ListingStatus } from '../data/types';
 import { matchScore, MATCH_MIN } from './match';
+import { grUnit } from '../data/gr-bolgeler';
+import { goldenVisa } from './greece';
+import type { Market } from './market';
 
 export interface NetworkListing {
   id: string;
@@ -152,4 +155,20 @@ export function parseShare(s: string): number | null {
   const n = Number(s.replace(',', '.').replace(/[^\d.]/g, ''));
   if (!Number.isFinite(n) || n <= 0 || n > 100) return null;
   return Math.round(n * 100) / 100;
+}
+
+/** İlanın hangi ülkede olduğu: şehir Yunanistan'ın bölge birimlerinden biriyse GR, yoksa TR. */
+export function networkMarket(n: Pick<NetworkListing, 'city'>): Market {
+  return grUnit(n.city ?? '') ? 'GR' : 'TR';
+}
+
+/** Ağdaki Yunanistan ilanı Golden Visa'ya uygun görünüyor mu? Türkiye ilanı için null. */
+export function networkGoldenVisa(n: Pick<NetworkListing, 'city' | 'deal' | 'price' | 'currency' | 'gross' | 'net'>): boolean | null {
+  if (networkMarket(n) !== 'GR') return null;
+  return goldenVisa({
+    status: n.deal,
+    city: n.city,
+    priceEur: n.currency === 'EUR' ? n.price : null,
+    area: Math.max(n.gross ?? 0, n.net ?? 0),
+  }).eligible;
 }
