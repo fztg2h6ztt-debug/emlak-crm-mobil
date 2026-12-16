@@ -22,6 +22,7 @@ import { StoreProvider, useStore } from '../state/Store';
 import { colors } from '../theme';
 import { loadLang, tx, useLang } from '../lib/i18n';
 import { loadIntro, useIntroVisible } from '../lib/intro';
+import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
@@ -33,6 +34,7 @@ export default function RootLayout() {
   const lang = useLang();
   const [langReady, setLangReady] = useState(false);
   useEffect(() => { loadLang().finally(() => setLangReady(true)); loadIntro(); }, []);
+  useEffect(() => { if (loaded) installGreekFont(); }, [loaded]);
   // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
   const intro = useIntroVisible();
   if ((!loaded && !error) || !langReady) return null;

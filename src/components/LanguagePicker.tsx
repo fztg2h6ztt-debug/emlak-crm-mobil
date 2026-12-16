@@ -5,7 +5,7 @@ import { colors, fonts } from '../theme';
 import { st as ui } from './ui';
 
 /** Türkçe / English / Ελληνικά seçimi. Dil adları her zaman kendi dilinde yazılır. */
-export function LanguagePicker({ compact }: { compact?: boolean }) {
+export function LanguagePicker({ compact, dark }: { compact?: boolean; dark?: boolean }) {
   const lang = useLang();
   return (
     <View style={compact ? s.compact : ui.field}>
@@ -21,7 +21,7 @@ export function LanguagePicker({ compact }: { compact?: boolean }) {
               accessibilityState={{ selected: on }}
               accessibilityLabel={LANG_NAMES[l]}
               hitSlop={compact ? 6 : undefined}
-              style={({ pressed }) => [ui.chip, compact && s.small, on && ui.chipOn, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [ui.chip, compact && s.small, on && ui.chipOn, on && dark && { backgroundColor: colors.brick, borderColor: colors.brick }, pressed && { opacity: 0.7 }]}
             >
               <Text numberOfLines={1} style={[ui.chipText, compact && s.smallText, on && { color: '#fff', fontFamily: fonts.medium }]}>{LANG_NAMES[l]}</Text>
             </Pressable>

@@ -65,7 +65,7 @@ export function Intro() {
         ))}
       </View>
       <View style={st.top}>
-        <LanguagePicker compact />
+        <LanguagePicker compact dark />
         <Pressable onPress={finishIntro} hitSlop={10} accessibilityRole="button">
           <Text style={st.skip}>{tx('Geç')}</Text>
         </Pressable>

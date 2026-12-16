@@ -41,3 +41,15 @@ describe('bir kez gösterilir', () => {
     expect(introVisible()).toBe(true);
   });
 });
+
+describe('web: Yunan harfleri için yazı tipi', () => {
+  test('dört ağırlık, yalnız Yunan harfleri, ağırlıksız kural', () => {
+    const { greekFontCss } = require('../src/lib/greekFont');
+    const css: string = greekFontCss({ regular: 'r.otf', medium: 'm.otf', bold: 'b.otf', heavy: 'h.otf' });
+    expect(css.match(/@font-face/g)).toHaveLength(4);
+    expect(css).toContain('font-family:"SchibstedGrotesk_400Regular";src:url("r.otf")');
+    expect(css).toContain('font-family:"SchibstedGrotesk_800ExtraBold";src:url("h.otf")');
+    expect(css).toContain('unicode-range:U+0370-03FF');
+    expect(css).not.toContain('font-weight');
+  });
+});
