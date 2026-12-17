@@ -17,7 +17,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "tr",
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSMicrophoneUsageDescription": "Sesli asistana görüşmeyi anlatabilmeniz için mikrofon gerekiyor. Ses yalnız siz mikrofona dokunduğunuzda dinlenir.",
+        "NSSpeechRecognitionUsageDescription": "Anlattığınız görüşmeyi yazıya dökmek için konuşma tanıma kullanılır. Yazıya dökülen metin müşteri kartına siz onaylayınca kaydedilir."
       }
     },
     "android": {
@@ -56,7 +58,7 @@
         {
           "photosPermission": "İlanlara fotoğraf eklemek için galerinize erişim gerekiyor.",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "Sesli asistana görüşmeyi anlatabilmeniz için mikrofon gerekiyor. Ses yalnız siz mikrofona dokunduğunuzda dinlenir."
         }
       ],
       [
