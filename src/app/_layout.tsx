@@ -51,6 +51,7 @@ export default function RootLayout() {
                 <Stack.Screen name="portfoy/[id]" />
                 <Stack.Screen name="musteri/[id]" />
                 <Stack.Screen name="eslesme" />
+                <Stack.Screen name="asistan" />
                 <Stack.Screen name="ayarlar" />
                 <Stack.Screen name="premium" />
                 <Stack.Screen name="firsatlar" />

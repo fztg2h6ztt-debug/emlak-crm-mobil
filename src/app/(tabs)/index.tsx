@@ -20,11 +20,13 @@ import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
-import { tx } from '../../lib/i18n';
+import { tx, useLang } from '../../lib/i18n';
 
 export default function Panel() {
   const { state, syncError, retrySync, me, plan, dispatch } = useStore();
   const premium = plan === 'premium';
+  // Sesli asistan şimdilik yalnız Türkçe konuşmayı anlıyor.
+  const lang = useLang();
   const { alerts, fresh } = useAlerts();
   const t = today();
   const active = state.listings.filter((l) => l.status === 'Aktif');
@@ -61,6 +63,7 @@ export default function Panel() {
 
       {/* Üst sekmeler: alt çubuğa eklenmeyen araçlar burada. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.topTabs} style={{ marginBottom: 12 }}>
+        {lang === 'tr' ? <TopTab icon="mic" label="Asistan" onPress={() => router.push('/asistan')} /> : null}
         <TopTab icon="star" label={tx('Eşleşme')} onPress={() => router.push('/eslesme')} />
         <TopTab icon="map" label={tx('Harita')} onPress={() => router.push('/harita')} />
         <TopTab icon="doc" label={tx('Sözleşmeler')} onPress={() => router.push('/sozlesmeler')} />
