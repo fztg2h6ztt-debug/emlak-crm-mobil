@@ -108,10 +108,20 @@ describe('bağlantı gelince alan bazında birleştirme', () => {
   it('bu telefonda silinen kayıt sunucudan da silinir', () => {
     const s0 = base();
     const l = s0.listings[2];
-    const r = rebase(snapshot(s0), reducer(s0, { type: 'deleteListing', id: l.id }), fromServer(edit(s0, l.id, { title: 'Yeni başlık' })));
+    const r = rebase(snapshot(s0), reducer(s0, { type: 'deleteListing', id: l.id }), fromServer(s0));
     expect(r.state.listings.some((x) => x.id === l.id)).toBe(false);
-    expect(r.conflicts).toEqual([expect.objectContaining({ kind: 'deleted', fields: ['title'] })]);
+    expect(r.conflicts).toEqual([]);
     expect(diff(r.synced, r.state).deletes).toEqual([{ table: 'listings', ids: [l.id] }]);
+  });
+
+  it('silinen kaydı bu arada başkası değiştirdiyse silinmez, kullanıcıya söylenir', () => {
+    const s0 = base();
+    const l = s0.listings[2];
+    const r = rebase(snapshot(s0), reducer(s0, { type: 'deleteListing', id: l.id }), fromServer(edit(s0, l.id, { title: 'Yeni başlık' })));
+    expect(r.state.listings.find((x) => x.id === l.id)?.title).toBe('Yeni başlık');
+    expect(r.conflicts).toEqual([expect.objectContaining({ kind: 'kept', fields: ['title'] })]);
+    expect(diff(r.synced, r.state).deletes).toEqual([]);
+    expect(describeRebase(r)).toContain('silinmedi');
   });
 
   it('çevrimdışı eklenenler ve hareket kayıtları gönderilir; sunucudaki yenilikler de gelir', () => {
@@ -131,7 +141,7 @@ describe('bağlantı gelince alan bazında birleştirme', () => {
   it('değişen alanlar veritabanı adlarıyla bulunur', () => {
     const s0 = base();
     const l = s0.listings[0];
-    expect(changedFields('listings', l, { ...l, ownerTel: 'x', price: l.price + 1 })).toEqual(['price', 'owner_tel']);
+    expect(changedFields('listings', l, { ...l, ownerTel: 'x', price: l.price + 1 } as typeof l)).toEqual(['price', 'owner_tel']);
   });
 });
 

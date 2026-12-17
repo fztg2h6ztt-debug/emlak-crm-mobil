@@ -5,10 +5,11 @@
 //
 // Bağlantı gelince sunucudaki güncel hal çekilir ve yerel değişiklikler onun üzerine ALAN BAZINDA uygulanır:
 // - Farklı alanları değiştirdiyseniz ikisi de korunur (ör. sen fiyatı, ofisten biri telefonu değiştirdi).
-// - Aynı alanı ikiniz de değiştirdiyseniz bu telefondaki değer yazılır; diğer değer değişiklik geçmişinde kalır
-//   ve kullanıcıya "çakışma" olarak bildirilir.
+// - Aynı alanı ikiniz de değiştirdiyseniz bu telefondaki değer yazılır (son yazan kazanır) ve kullanıcıya
+//   adıyla bildirilir; değişiklik geçmişi açıksa önceki değer orada da görünür.
 // - Çevrimdışıyken düzenlenen kayıt bu arada başkası tarafından silindiyse kayıt geri eklenir (veri kaybolmaz).
-// - Çevrimdışıyken silinen kayıt silinir; sunucudaki son hali değişiklik geçmişinde kalır.
+// - Çevrimdışıyken silinen kayıt sunucudan da silinir. Ama bu arada ofisten biri onu değiştirdiyse silinmez,
+//   onun yazdığı kaybolmasın diye kayıt kalır ve kullanıcıya bildirilir (gerekirse yeniden silebilir).
 import type { CrmState, LogEntry } from '../data/types';
 import { tx } from '../lib/i18n';
 import { fromRow, toRow, type Row, type Table } from '../lib/rows';
@@ -92,7 +93,7 @@ export interface Conflict {
   id: string;
   /** Kullanıcıya gösterilecek kısa ad (ilan başlığı ya da müşteri adı). */
   label: string;
-  kind: 'field' | 'restored' | 'deleted';
+  kind: 'field' | 'restored' | 'kept';
   fields: string[];
 }
 
@@ -162,9 +163,13 @@ export function rebase(sy: Synced, local: CrmState, server: CrmState): Rebased {
     for (const [id, base] of known) {
       if (localIds.has(id) || !merged.has(id)) continue;
       const cur = merged.get(id)!;
-      merged.delete(id);
       applied++;
-      if (!sameRow(t, base, cur)) conflicts.push({ table: t, id, label: labelOf(cur), kind: 'deleted', fields: changedFields(t, base, cur) });
+      if (!sameRow(t, base, cur)) {
+        // Başkası bu arada değiştirmiş: onun yazdığı kaybolmasın diye silinmez.
+        conflicts.push({ table: t, id, label: labelOf(cur), kind: 'kept', fields: changedFields(t, base, cur) });
+        continue;
+      }
+      merged.delete(id);
     }
 
     // Sıra: yeni eklenenler başta, sonra sunucunun sırası.
@@ -189,10 +194,10 @@ export function describeRebase(r: Pick<Rebased, 'conflicts' | 'applied'>): strin
   if (!r.applied) return '';
   const names = (k: Conflict['kind']) => r.conflicts.filter((c) => c.kind === k).map((c) => c.label || tx('Bir kayıt')).join(', ');
   const parts = [r.applied === 1 ? tx('İnternetsizken yaptığın değişiklik kaydedildi.') : tx('İnternetsizken yaptığın {0} değişiklik kaydedildi.', { 0: r.applied })];
-  const clash = names('field'), restored = names('restored'), deleted = names('deleted');
-  if (clash) parts.push(tx('{0}: aynı bilgiyi ofisten biri de değiştirmişti; senin yazdığın kaldı, önceki değer değişiklik geçmişinde.', { 0: clash }));
+  const clash = names('field'), restored = names('restored'), kept = names('kept');
+  if (clash) parts.push(tx('{0}: aynı bilgiyi ofisten biri de değiştirmişti; senin yazdığın kaldı.', { 0: clash }));
   if (restored) parts.push(tx('{0}: bu arada silinmişti, düzenlemen kaybolmasın diye geri eklendi.', { 0: restored }));
-  if (deleted) parts.push(tx('{0}: sildiğin kayıt bu arada değiştirilmişti; silindi, son hali değişiklik geçmişinde.', { 0: deleted }));
+  if (kept) parts.push(tx('{0}: sildiğin kayıt bu arada ofisten biri tarafından değiştirilmişti, o yüzden silinmedi.', { 0: kept }));
   return parts.join(' ');
 }
 
