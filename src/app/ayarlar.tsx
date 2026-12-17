@@ -11,6 +11,7 @@ import { PremiumLock, PremiumTag } from '../components/Premium';
 import { Button, Card, Field, IconButton, Pill, Screen, SearchSelect, Section, confirmDelete, st as ui } from '../components/ui';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { showIntro } from '../lib/intro';
+import { amIAdmin } from '../lib/admin';
 import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
 import { PRIVACY_URL } from '../config';
@@ -75,6 +76,18 @@ export default function Settings() {
     if (cloud) refreshMembers().catch(() => {});
   }, [cloud, refreshMembers]);
 
+  // Yönetici bölümü yalnızca sunucu "evet" derse görünür; verinin kendisi de sunucuda korunur.
+  const [admin, setAdmin] = useState(false);
+  const meId = me?.userId;
+  useEffect(() => {
+    let live = true;
+    if (cloud && meId) amIAdmin().then((v) => live && setAdmin(v));
+    else setAdmin(false);
+    return () => {
+      live = false;
+    };
+  }, [cloud, meId]);
+
   const edit = (k: keyof typeof office) => (v: string) => {
     setOffice({ ...office, [k]: v });
     setSaved(false);
@@ -99,6 +112,14 @@ export default function Settings() {
 
   return (
     <Screen title={tx('Ayarlar')} back>
+      {admin ? (
+        <Section title="Yönetici">
+          <Card>
+            <Text style={[ui.body16, { marginBottom: 12 }]}>Kayıtlı ofisler, e-postalar, kayıt ve son giriş tarihleri, ilan ve müşteri sayıları. Bu bölümü yalnızca siz görürsünüz.</Text>
+            <Button small label="Yönetici ekranını aç" kind="primary" onPress={() => router.push('/yonetici')} style={{ alignSelf: 'flex-start' }} />
+          </Card>
+        </Section>
+      ) : null}
       <Section title={tx('Dil ve bölge')}>
         <Card>
           <LanguagePicker />

@@ -49,3 +49,14 @@ EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
 ```
 
 Sonra `npx expo start` ile uygulamayı açın. İlk ekranda **Hesap aç** ile kaydolun ve **Yeni ofis kur**'u seçin. Danışmanlarınıza **Ayarlar > Ofis ve ekip** bölümündeki davet kodunu verin.
+
+## 6. Yönetici ekranı (isteğe bağlı)
+
+`migrations/20261218_yonetici_ekrani.sql` dosyasını SQL Editor'da çalıştırın. Sonra yalnızca kendi hesabınızı yönetici yapın:
+
+```
+insert into public.app_admins (user_id) select id from auth.users where email = 'sizin@adresiniz';
+```
+
+Bu hesapla girince **Ayarlar**'ın başında **Yönetici** bölümü çıkar: kayıtlı ofisler, e-postalar, kayıt ve son giriş tarihleri, ilan ve müşteri sayıları. Başka hesaplar bölümü görmez; ekranın adresini açsalar da sunucu onlara hiçbir veri vermez. Apple'ın inceleme hesabını bu tabloya eklemeyin.
+Erişim testi: boş veritabanında sırayla `test/stub.sql`, `schema.sql`, `migrations/*.sql` (tarih sırasıyla) ve `test/admin.sql`.

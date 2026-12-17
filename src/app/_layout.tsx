@@ -65,6 +65,7 @@ export default function RootLayout() {
                 <Stack.Screen name="sozlesmeler" />
                 <Stack.Screen name="tapu" />
                 <Stack.Screen name="belge" />
+                <Stack.Screen name="yonetici" />
                 {/* Çizimde soldan kaydırma geri gitmesin. */}
                 <Stack.Screen name="cizim" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="harita" options={{ gestureEnabled: false }} />
