@@ -70,6 +70,7 @@ export default function RootLayout() {
                 <Stack.Screen name="belge" />
                 {/* Ofis ağı: Panel'in üst sekmesinden açılır. Alt çubuktaki gizli sekme iken router.push('/ag') hiçbir şey açmıyordu. */}
                 <Stack.Screen name="ag" />
+                <Stack.Screen name="yonetici" />
                 {/* Çizimde soldan kaydırma geri gitmesin. */}
                 <Stack.Screen name="cizim" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="harita" options={{ gestureEnabled: false }} />
