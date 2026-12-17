@@ -19,6 +19,7 @@ import {
 import { useStore } from '../state/Store';
 import { colors, fonts, radius } from '../theme';
 import { tx } from '../lib/i18n';
+import { shareBase64Image } from '../lib/nativePdf';
 
 const TOOLS = ['alan', 'kalem', 'ok', 'cizgi', 'yazi'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -225,7 +226,11 @@ function Editor({ uri, nat, listingTitle, canAttach, onBack, onAttach }: {
       downloadFile(out.file);
       return setMsg(tx('İndirildi: {0}', { 0: out.file.name }));
     }
-    Share.share({ url: out.dataUrl }).catch(() => setMsg(tx('Paylaş menüsü açılamadı.')));
+    try {
+      await shareBase64Image(out.dataUrl.replace(/^data:[^,]+,/, ''), `cizim-${Date.now()}.png`, out.mime);
+    } catch {
+      Share.share({ url: out.dataUrl }).catch(() => setMsg(tx('Paylaş menüsü açılamadı.')));
+    }
   };
   const attach = async () => {
     if (!out) return;

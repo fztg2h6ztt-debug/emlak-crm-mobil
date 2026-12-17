@@ -1190,4 +1190,6 @@ export const EL: Record<string, string> = {
   "PDF hazırlanamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "Το PDF δεν ετοιμάστηκε. Μπορείτε να το αποθηκεύσετε ως PDF με «Εκτύπωση».",
   "Yazdırma açılamadı.": "Η εκτύπωση δεν άνοιξε.",
   "{0} fotoğraf ve ilan bilgileriyle A4 PDF hazırlanır.": "Δημιουργείται PDF A4 με {0} φωτογραφίες και τα στοιχεία της αγγελίας.",
+  "Paylaş menüsü açılamadı. Metni paylaşabilirsiniz.": "Το μενού κοινοποίησης δεν άνοιξε. Μπορείτε να κοινοποιήσετε το κείμενο.",
+  "PDF hazırlanamadı. Metni paylaşabilirsiniz.": "Το PDF δεν ετοιμάστηκε. Μπορείτε να κοινοποιήσετε το κείμενο.",
 };

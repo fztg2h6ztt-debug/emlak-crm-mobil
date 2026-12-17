@@ -1190,4 +1190,6 @@ export const EN: Record<string, string> = {
   "PDF hazırlanamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "The PDF could not be prepared. You can save it as a PDF with \"Print\".",
   "Yazdırma açılamadı.": "Printing could not open.",
   "{0} fotoğraf ve ilan bilgileriyle A4 PDF hazırlanır.": "An A4 PDF is made with {0} photos and the listing details.",
+  "Paylaş menüsü açılamadı. Metni paylaşabilirsiniz.": "The share menu could not open. You can share the text.",
+  "PDF hazırlanamadı. Metni paylaşabilirsiniz.": "The PDF could not be prepared. You can share the text.",
 };

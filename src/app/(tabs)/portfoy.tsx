@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { TileMap } from '../../components/TileMap';
 import { ListingCard } from '../../components/rows';
-import { Button, Chips, Empty, Field, IconButton, SearchSelect, st as ui } from '../../components/ui';
+import { Button, Chips, Empty, Field, IconButton, ScrollLock, SearchSelect, st as ui } from '../../components/ui';
 import { DEALS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
 import { filterListings } from '../../lib/office';
 import { canonIl, districtOptions, useHomeIl } from '../../lib/region';
@@ -26,6 +26,7 @@ export default function Portfolio() {
   const { state, plan } = useStore();
   const { deals } = useAlerts();
   const insets = useSafeAreaInsets();
+  const [mapLock, setMapLock] = useState(false);
   const [q, setQ] = useState('');
   const [deal, setDeal] = useState<string>('');
   const [type, setType] = useState<string>('');
@@ -76,7 +77,7 @@ export default function Portfolio() {
       </View>
       <FlatList
         data={view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
-        scrollEnabled={view === 'liste' || !!pickedListing || showFilters}
+        scrollEnabled={(view === 'liste' || !!pickedListing || showFilters) && !mapLock}
         keyExtractor={(l) => l.id}
         renderItem={({ item }) => <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
@@ -127,7 +128,9 @@ export default function Portfolio() {
             )}
             {view === 'harita' && (
               <View style={{ marginTop: 12 }}>
-                <TileMap pins={pins} height={420} onPinPress={setPicked} fitKey={pins.map((p) => p.id).join(',')} />
+                <ScrollLock.Provider value={setMapLock}>
+                  <TileMap pins={pins} height={420} onPinPress={setPicked} fitKey={pins.map((p) => p.id).join(',')} />
+                </ScrollLock.Provider>
                 <Text style={[ui.meta, { marginTop: 8 }]}>
                   {pins.length ? tx('{0} ilan haritada.', { 0: pins.length }) : tx('Bu ilanların hiçbirinin konumu yok.')}
                   {noPos > 0 ? tx(' {0} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.', { 0: noPos }) : ''}

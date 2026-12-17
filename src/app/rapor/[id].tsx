@@ -13,6 +13,7 @@ import { canUse } from '../../lib/plan';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 import { tx } from '../../lib/i18n';
+import { makePdf, sharePdf } from '../../lib/nativePdf';
 
 const PERIODS = ['7', '30', '0'] as const;
 const LABELS: Record<string, string> = { 7: PERIOD_LABELS[7], 30: PERIOD_LABELS[30], 0: PERIOD_LABELS[0] };
@@ -99,6 +100,17 @@ export default function OwnerReportScreen() {
     setMsg(tx('PDF indirildi: {0}', { 0: pdf.name }));
   };
 
+  const nativePdf = async () => {
+    setMsg('');
+    try {
+      const uri = await makePdf(reportHtml(r));
+      if (await sharePdf(uri, tx('Mal sahibi raporu'))) sent();
+      else setMsg(tx('Paylaş menüsü açılamadı. Metni paylaşabilirsiniz.'));
+    } catch {
+      setMsg(tx('PDF hazırlanamadı. Metni paylaşabilirsiniz.'));
+    }
+  };
+
   const status = failed ? 'PDF hazırlanamadı; metni WhatsApp\'tan gönderebilirsiniz.' : web && !pdf ? 'PDF hazırlanıyor…' : '';
   const footer = (
     <View style={{ gap: 8 }}>
@@ -110,6 +122,7 @@ export default function OwnerReportScreen() {
           <Button label={tx('Metni paylaş')} kind="primary" icon="share" style={{ flex: 1 }} onPress={() => { sent(); shareText(reportText(r)); }} />
         )}
         {web && !failed ? <Button label={tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={sendPdf} /> : null}
+        {!web ? <Button label={tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={nativePdf} /> : null}
       </View>
       {web && !failed ? <Button label={tx('PDF olarak kaydet')} onPress={savePdf} /> : null}
       <Button label={tx('Kapat')} icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/portfoy/${l.id}`))} />

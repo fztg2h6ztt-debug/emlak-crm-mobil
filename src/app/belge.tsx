@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import { shareText } from '../components/contact';
+import { inlineImages, makePdf, sharePdf } from '../lib/nativePdf';
 import { docPdf } from '../components/docPdf';
 import { Picker } from '../components/Picker';
 import { canShareFile, downloadFile, isIOS } from '../components/presentationPdf';
@@ -45,6 +46,7 @@ export default function DocumentScreen() {
   const [msg, setMsg] = useState('');
   const [pdf, setPdf] = useState<File | null>(null);
   const [failed, setFailed] = useState(false);
+  const [nbusy, setNbusy] = useState(false);
   const html = doc ? docHtml(doc) : '';
   // PDF ekran açılınca ve her değişiklikten kısa süre sonra hazırlanır; böylece Gönder'e basınca paylaş menüsü hemen açılır.
   useEffect(() => {
@@ -98,6 +100,19 @@ export default function DocumentScreen() {
     setMsg(tx('Bu tarayıcı dosyayı doğrudan gönderemiyor. PDF indirildi; WhatsApp\'ta ataç simgesiyle ekleyip gönderebilirsiniz.'));
   };
 
+  // Telefon: belge düğmeye basınca PDF'e çevrilir ve paylaş menüsü açılır.
+  const nativeSend = async () => {
+    setMsg('');
+    setNbusy(true);
+    try {
+      const uri = await makePdf(await inlineImages(html, logo ? [logo] : []));
+      if (!(await sharePdf(uri, tx(t.title)))) setMsg(tx('Paylaş menüsü açılamadı. Metni paylaşabilirsiniz.'));
+    } catch {
+      setMsg(tx('PDF hazırlanamadı. Metni paylaşabilirsiniz.'));
+    }
+    setNbusy(false);
+  };
+
   const listings = [...state.listings].sort((a, b) => b.created.localeCompare(a.created));
   const clients = [...state.clients].sort((a, b) => b.last.localeCompare(a.last));
   const missing = !settings.yetkiNo.trim() || !settings.address.trim();
@@ -112,7 +127,10 @@ export default function DocumentScreen() {
           <Button label={tx('PDF olarak gönder')} kind="primary" icon="share" style={{ flex: 1 }} onPress={send} />
         </View>
       ) : (
-        <Button label={tx('Metni paylaş')} kind="primary" icon="share" onPress={() => shareText(docText(doc))} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button label={tx('Metni paylaş')} style={{ flex: 1 }} onPress={() => shareText(docText(doc))} />
+          <Button label={nbusy ? tx('PDF hazırlanıyor…') : tx('PDF olarak gönder')} kind="primary" icon="share" style={{ flex: 1 }} onPress={nativeSend} disabled={nbusy} />
+        </View>
       )}
       <Button label={tx('Kapat')} icon="close" onPress={close} />
     </View>

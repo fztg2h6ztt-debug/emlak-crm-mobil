@@ -13,7 +13,7 @@ describe('adresten konum arama', () => {
     expect(geocodeQuery({ hood: 'İOSB MAH.', district: 'Başakşehir', city: 'İstanbul' }, 'TR')).toBe(q[0]);
   });
   it('boş alanlar tekrar eden arama üretmez', () => {
-    expect(geocodeQueries({ city: 'Ankara' }, 'TR')).toEqual(['Ankara, Türkiye']);
-    expect(geocodeQueries({ district: 'Γλυφάδα' }, 'GR')).toEqual(['Γλυφάδα, Αθήνα, Ελλάδα', 'Αθήνα, Ελλάδα']);
+    expect(geocodeQueries({ hood: '', district: '', city: 'Ankara' }, 'TR')).toEqual(['Ankara, Türkiye']);
+    expect(geocodeQueries({ hood: '', district: 'Γλυφάδα', city: '' }, 'GR')).toEqual(['Γλυφάδα, Αθήνα, Ελλάδα', 'Αθήνα, Ελλάδα']);
   });
 });

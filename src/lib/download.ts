@@ -13,7 +13,21 @@ export function exportCsv(name: string, csv: string) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return;
   }
-  shareText(csv);
+  // Telefonda gerçek bir .csv dosyası yazılıp paylaş menüsüyle gönderilir (Excel, Dosyalar, Mail açar).
+  // Bir şey ters giderse eskisi gibi metin olarak paylaşılır.
+  (async () => {
+    try {
+      const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
+      const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+      const f = new File(Paths.cache, name);
+      if (f.exists) f.delete();
+      f.create();
+      await f.write('\uFEFF' + csv);
+      await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: name });
+    } catch {
+      shareText(csv);
+    }
+  })();
 }
 
 /** Yalnızca web: CSV/TXT dosyası seçtirir ve metnini döndürür. Excel'in Türkçe (Windows-1254) kaydını da okur. */

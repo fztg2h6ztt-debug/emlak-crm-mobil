@@ -42,3 +42,13 @@ export async function sharePdf(uri: string, title: string): Promise<boolean> {
 }
 
 export const printHtml = (html: string) => Print.printAsync({ html });
+
+/** Telefonda base64 resmi geçici dosyaya yazıp paylaş menüsünü açar (WhatsApp ve Fotoğraflar'a kaydet görünür). */
+export async function shareBase64Image(b64: string, name: string, mime: string): Promise<void> {
+  const { File, Paths } = await import('expo-file-system');
+  const f = new File(Paths.cache, name);
+  if (f.exists) f.delete();
+  f.create();
+  await f.write(b64, { encoding: 'base64' });
+  await Sharing.shareAsync(f.uri, { mimeType: mime, UTI: mime === 'image/png' ? 'public.png' : 'public.jpeg' });
+}
