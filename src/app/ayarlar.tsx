@@ -8,6 +8,7 @@ import { shareText } from '../components/contact';
 import { exportCsv } from '../lib/download';
 import { NetworkSettingsCard } from '../components/NetworkSettings';
 import { PremiumLock, PremiumTag } from '../components/Premium';
+import { signOutWarning } from '../lib/offline';
 import { Button, Card, Field, IconButton, Pill, Screen, SearchSelect, Section, confirmDelete, st as ui } from '../components/ui';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { showIntro } from '../lib/intro';
@@ -25,7 +26,13 @@ import { colors, fonts } from '../theme';
 import { tx } from '../lib/i18n';
 
 export default function Settings() {
-  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount, plan, logoUrl, setLogo, clearLogo } = useStore();
+  const { state, dispatch, cloud, me, members, refreshMembers, newJoinCode, removeMember, signOut, deleteAccount, plan, logoUrl, setLogo, clearLogo, pending } = useStore();
+  // Gönderilmemiş değişiklik varsa çıkıştan önce sorulur; çıkışta bu cihazdaki kopya silinir.
+  const askSignOut = () => {
+    const w = signOutWarning(pending);
+    if (w) confirmDelete(w, () => { signOut(); }, tx('Yine de çık'));
+    else signOut();
+  };
   const market = useMarket();
   const { il: homeIl, setIl } = useHomeIl(state.listings.map((l) => l.city));
   const [logoMsg, setLogoMsg] = useState('');
@@ -224,7 +231,7 @@ export default function Settings() {
             <View style={[ui.sep, { marginVertical: 14 }]} />
             <Text style={ui.meta}>{me.email} {tx('ile giriş yapıldı')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <Button small label={tx('Çıkış yap')} onPress={signOut} />
+              <Button small label={tx('Çıkış yap')} onPress={askSignOut} />
               <Button small label={deleting ? tx('Siliniyor…') : tx('Hesabımı sil')} kind="danger" icon="trash" onPress={askDelete} disabled={deleting} />
             </View>
           </Card>

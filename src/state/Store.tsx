@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { BRAND } from '../brand';
 import { CLOUD } from '../config';
@@ -12,6 +12,7 @@ import { cleanNotes, cleanOffers, fromRow, rowToLog, sameRecord, type Row, type 
 import { isNetworkError, supabase, trError } from '../lib/supabase';
 import { inFreePeriod, planOf, type Plan } from '../lib/plan';
 import { fetchAll, loadLogo, loadMembers, loadMembership, push, removeLogo, uploadLogo, uploadPhoto, type Me, type Member } from './cloud';
+import { cacheText, describeRebase, pendingCount, pendingOf, readCache, rebase, restoreSynced } from './outbox';
 import { diff, isEmpty, markSynced, snapshot, TABLES, type Synced } from './sync';
 
 export type Action =
@@ -49,6 +50,7 @@ export type Action =
 // Firmaya özel sürüm aynı alan adında yayınlanınca kayıtlar karışmasın diye ayrı anahtar.
 const LOCAL_KEY = BRAND.id ? `emlak-crm/${BRAND.id}/state/v1` : 'emlak-crm/state/v1';
 const officeKey = (id: string) => `emlak-crm/office/${id}/v1`;
+const meKeyOf = (userId: string) => `emlak-crm/me/${userId}/v1`;
 const LOG_MAX = 50;
 
 const withLog = (s: CrmState, text: string): CrmState => ({
@@ -239,6 +241,13 @@ interface Ctx {
   members: Member[];
   /** Kaydedilemeyen değişiklik varsa kullanıcıya gösterilecek açıklama. */
   syncError: string;
+  /** Sunucuya ulaşılamıyor; telefondaki kopya gösteriliyor. */
+  offline: boolean;
+  /** Henüz sunucuya gitmemiş değişiklik sayısı (bu telefonda bekliyor). */
+  pending: number;
+  /** İnternetsizken yapılanlar kaydedildikten sonra gösterilecek bilgi (çakışmalar dahil). */
+  syncNotice: string;
+  clearSyncNotice: () => void;
   /** Bu telefonda, ortak ofise aktarılabilecek kayıtlar (örnek veriler hariç). */
   localData: CrmState | null;
   createOffice: (name: string, memberName: string, importLocal: boolean, networkOptin?: boolean) => Promise<void>;
@@ -271,6 +280,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [localData, setLocalData] = useState<CrmState | null>(null);
   const [tick, setTick] = useState(0);
   const [logoUrl, setLogoUrl] = useState('');
+  const [offline, setOffline] = useState(false);
+  const [pending, setPending] = useState(0);
+  const [syncNotice, setSyncNotice] = useState('');
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -281,6 +293,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const running = useRef(false);
   const again = useRef(false);
   const channel = useRef<RealtimeChannel | null>(null);
+  /** Bağlantı koptuysa göndermeden önce sunucudaki güncel hal çekilip birleştirilir. */
+  const needsRebase = useRef(false);
   const sessionRef = useRef<Session | null>(null);
   const namesRef = useRef<Record<string, string>>({});
   namesRef.current = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -359,11 +373,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'hydrate', state: s });
   }, []);
 
+  /**
+   * Sunucudaki güncel hali çeker ve telefonda bekleyen değişiklikleri alan bazında onun üzerine uygular
+   * (kurallar: state/outbox.ts). Bekleyen bir şey yoksa sonuç sunucudaki halin aynısıdır.
+   */
+  const resync = useCallback(async (m: Me, officeName: string, officeTel: string) => {
+    if (!supabase) return;
+    const { state: srv, members: mem } = await fetchAll(supabase, m, officeName, officeTel);
+    setMembers(mem);
+    const base = synced.current;
+    if (!base) {
+      synced.current = snapshot(srv);
+      dispatch({ type: 'hydrate', state: srv });
+      return;
+    }
+    const r = rebase(base, stateRef.current, srv);
+    synced.current = r.synced;
+    stateRef.current = r.state;
+    dispatch({ type: 'hydrate', state: r.state });
+    const note = describeRebase(r);
+    if (note) setSyncNotice(note);
+  }, []);
+
   const enterOffice = useCallback(
     async (session: Session) => {
       if (!supabase) return;
       const u = session.user;
-      const meKey = `emlak-crm/me/${u.id}/v1`;
+      const meKey = meKeyOf(u.id);
       let got: Awaited<ReturnType<typeof loadMembership>>;
       try {
         got = await loadMembership(supabase, u.id, u.email ?? '');
@@ -384,20 +420,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       setMe(got.me);
       // Önce telefondaki son kopyayı göster, sonra sunucudan tazele.
+      // Kopyanın yanında, internetsizken yapılıp henüz gönderilmemiş değişiklikler de saklıdır.
       const raw = await AsyncStorage.getItem(officeKey(got.me.officeId)).catch(() => null);
-      const cached = raw ? parseBackup(raw) : null;
+      const cached = readCache(raw, parseBackup);
       if (cached) {
-        const s = { ...cached, office: { name: got.officeName, tel: got.officeTel, agent: got.me.name }, sample: false };
-        synced.current = snapshot(s);
+        // Sunucuyla birleştirilmeden gönderim yapılmasın.
+        needsRebase.current = true;
+        const s = { ...cached.state, office: { name: got.officeName, tel: got.officeTel, agent: got.me.name }, sample: false };
+        synced.current = restoreSynced(s, cached.pending);
+        stateRef.current = s;
         dispatch({ type: 'hydrate', state: s });
+        setPending(pendingCount(cached.pending));
         setStatus('ready');
+      } else {
+        synced.current = null;
       }
       try {
-        await reload(got.me, got.officeName, got.officeTel);
+        await resync(got.me, got.officeName, got.officeTel);
+        needsRebase.current = false;
+        setOffline(false);
         setSyncError('');
       } catch (e) {
-        if (!cached) throw e;
-        setSyncError('İnternet bağlantısı yok. Telefondaki son kopya gösteriliyor.');
+        if (!cached || !isNetworkError(e)) throw e;
+        // İnternet yok: telefondaki kopya gösterilir, bağlantı gelince birleştirilip gönderilir.
+        needsRebase.current = true;
+        setOffline(true);
       }
       startRealtime(got.me.officeId);
       setStatus('ready');
@@ -426,6 +473,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       current = key;
       if (!session) {
         stopRealtime();
+        needsRebase.current = false;
+        setOffline(false);
+        setPending(0);
+        setSyncNotice('');
         synced.current = null;
         setMe(null);
         setMembers([]);
@@ -447,6 +498,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [enterOffice]);
 
+  // Telefona kopya: yerel modda tek kayıt yeri, ortak modda hızlı açılış ve bağlantısız görüntüleme için.
+  // Ortak modda gönderilmemiş değişiklikler de aynı kayda yazılır; uygulama internetsiz kapansa da kaybolmaz.
+  const persist = useCallback(() => {
+    const m = meRef.current, sy = synced.current;
+    if (!m || !sy) return;
+    const p = pendingOf(sy, stateRef.current);
+    setPending(pendingCount(p));
+    AsyncStorage.setItem(officeKey(m.officeId), cacheText(stateRef.current, p)).catch(() => {});
+  }, []);
+
   // Değişiklikleri gönder: aynı anda tek gönderim; sırada değişiklik varsa ardından tekrar.
   const runSync = useCallback(async () => {
     const sb = supabase, m = meRef.current, sy = synced.current;
@@ -457,18 +518,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     running.current = true;
     try {
-      for (let i = 0; i < 5; i++) {
+      if (needsRebase.current) {
+        // Bağlantı kopukken başkalarının yaptıkları kaçırılmış olabilir: önce güncel hal çekilip birleştirilir,
+        // böylece bu telefondaki kayıt başkasının değiştirdiği alanların üzerine yazılmaz.
+        const o = stateRef.current.office;
+        await resync(m, o.name, o.tel);
+        needsRebase.current = false;
+        setOffline(false);
+      }
+      const cur = synced.current;
+      for (let i = 0; cur && i < 5; i++) {
         again.current = false;
-        const ops = diff(sy, stateRef.current);
+        const ops = diff(cur, stateRef.current);
         if (isEmpty(ops)) break;
         await push(sb, m, ops);
-        markSynced(sy, ops);
+        markSynced(cur, ops);
+        setOffline(false);
         setSyncError('');
         if (!again.current) break;
       }
+      persist();
     } catch (e) {
       if (isNetworkError(e)) {
-        setSyncError('İnternet bağlantısı yok. Değişiklikler bağlantı gelince kaydedilecek.');
+        needsRebase.current = true;
+        setOffline(true);
+        setSyncError('');
       } else {
         setSyncError(`Bir değişiklik kaydedilemedi (${trError(e)}). Ofisteki son hal yüklendi.`);
         const o = stateRef.current.office;
@@ -477,7 +551,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       running.current = false;
     }
-  }, [reload]);
+  }, [reload, resync, persist]);
 
   useEffect(() => {
     if (CLOUD && status === 'ready') runSync();
@@ -485,23 +559,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Bağlantı gelmediyse 20 saniyede bir ve uygulama öne geldiğinde yeniden dene.
   useEffect(() => {
-    if (!CLOUD || !syncError) return;
+    if (!CLOUD || (!syncError && !offline)) return;
     const t = setInterval(() => setTick((x) => x + 1), 20000);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && setTick((x) => x + 1));
+    // Web'de tarayıcı bağlantının geldiğini bildirir; beklemeden denenir.
+    const w = Platform.OS === 'web' && typeof window !== 'undefined' ? window : null;
+    const back = () => setTick((x) => x + 1);
+    w?.addEventListener?.('online', back);
     return () => {
       clearInterval(t);
       sub.remove();
+      w?.removeEventListener?.('online', back);
     };
-  }, [syncError]);
+  }, [syncError, offline]);
 
-  // Telefona kopya: yerel modda tek kayıt yeri, ortak modda hızlı açılış ve bağlantısız görüntüleme için.
   useEffect(() => {
     if (!CLOUD) {
       if (hydrated.current) AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(state)).catch(() => {});
       return;
     }
-    if (status === 'ready' && me) AsyncStorage.setItem(officeKey(me.officeId), JSON.stringify(state)).catch(() => {});
-  }, [state, status, me]);
+    if (status === 'ready' && me) persist();
+  }, [state, status, me, persist]);
 
   // ------------------------------------------------ ofis işlemleri
   const afterJoin = useCallback(
@@ -541,8 +619,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [afterJoin],
   );
 
+  /** Çıkışta ofisin bu cihazdaki kopyası da silinir (başkası aynı cihazı kullanırsa görmesin). */
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut();
+    const m = meRef.current;
+    if (m) await AsyncStorage.multiRemove([officeKey(m.officeId), meKeyOf(m.userId)]).catch(() => {});
+    if (!supabase) return;
+    // İnternetsizken sunucuya ulaşılamaz; oturum yine de bu cihazda kapatılır.
+    const r = await supabase.auth.signOut().catch((e) => ({ error: e }));
+    if (r.error) await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   }, []);
 
   const refreshMembers = useCallback(async () => {
@@ -579,7 +663,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.rpc('delete_account');
     if (error) throw new Error(trError(error));
     if (m) {
-      await AsyncStorage.multiRemove([officeKey(m.officeId), `emlak-crm/me/${m.userId}/v1`]).catch(() => {});
+      await AsyncStorage.multiRemove([officeKey(m.officeId), meKeyOf(m.userId)]).catch(() => {});
     }
     // Hesap silindikten sonra oturum her durumda kapanır. Çıkış çağrısı hata verirse (kullanıcı artık yok)
     // telefonda kayıtlı oturum elle silinir; ardından ekran giriş sayfasına döner.
@@ -626,6 +710,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const plan: Plan = BRAND.demo || inFreePeriod() ? 'premium' : (me?.plan ?? 'free');
 
   const retrySync = useCallback(() => setTick((x) => x + 1), []);
+  const clearSyncNotice = useCallback(() => setSyncNotice(''), []);
 
   const reconnect = useCallback(() => {
     const session = sessionRef.current;
@@ -641,11 +726,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
-      state, dispatch, ready: status === 'ready', cloud: CLOUD, status, me, members, syncError, localData,
+      state, dispatch, ready: status === 'ready', cloud: CLOUD, status, me, members, syncError, offline, pending, syncNotice, clearSyncNotice, localData,
       createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, uploadPhoto: upload, retrySync, reconnect,
       plan, logoUrl, setLogo, clearLogo,
     }),
-    [state, status, me, members, syncError, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, upload, retrySync, reconnect, plan, logoUrl, setLogo, clearLogo],
+    [state, status, me, members, syncError, offline, pending, syncNotice, clearSyncNotice, localData, createOffice, joinOffice, signOut, refreshMembers, newJoinCode, removeMember, deleteAccount, upload, retrySync, reconnect, plan, logoUrl, setLogo, clearLogo],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
