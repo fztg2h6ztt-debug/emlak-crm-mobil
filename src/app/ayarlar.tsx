@@ -13,11 +13,11 @@ import { LanguagePicker } from '../components/LanguagePicker';
 import { showIntro } from '../lib/intro';
 import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
-import { PRIVACY_URL } from '../config';
-import { today } from '../lib/format';
+import { FREE_UNTIL, PRIVACY_URL } from '../config';
+import { fdate, today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
 import { FREE_LIMITS, canInvite, usage } from '../lib/plan';
-import { SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
+import { FREE_PERIOD, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
 import { useRates } from '../state/fx';
 import { parseBackup, useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
@@ -118,7 +118,7 @@ export default function Settings() {
         <Button label={saved ? tx('Kaydedildi') : tx('Kaydet')} kind="primary" onPress={saveOffice} disabled={saved} />
       </Card>
 
-      {/* Telefon uygulamasında üyelik ve fiyat yok (Apple 3.1.1); Premium ofis yalnızca logosunu yönetir. */}
+      {/* Mağaza aboneliği kapalı telefonda üyelik ve fiyat yok (Apple 3.1.1, Play ödeme politikası); Premium ofis yalnızca logosunu yönetir. */}
       {!BRAND.demo && (SHOW_PAID || (cloud && owner && plan === 'premium')) && (
         <Section title={SHOW_PAID ? tx('Üyelik') : tx('Ofis logosu')}>
           <Card>
@@ -153,12 +153,18 @@ export default function Settings() {
         </Section>
       )}
 
+      {FREE_PERIOD && !BRAND.demo ? (
+        <Card style={{ marginTop: 14 }}>
+          <Text style={ui.meta}>{tx('Ofis ağı, logolu sunum, raporlar, ekip ve sınırsız kayıt dahil tüm özellikler {0} tarihine kadar herkese ücretsiz.', { 0: fdate(FREE_UNTIL.slice(0, 10)) })}</Text>
+        </Card>
+      ) : null}
+
       {cloud && me && !BRAND.demo && SHOW_NETWORK ? <NetworkSettingsCard /> : null}
 
       {cloud && me && (
         <Section title={tx('Ofis ve ekip')}>
           <Card>
-            {/* iPhone'da satış yok (IOS_PREMIUM kapalı); davet kodu her ofiste görünür ki ekip eklenebilsin. */}
+            {/* Mağaza aboneliği kapalı telefonda satış yok (STORE_PREMIUM); davet kodu her ofiste görünür ki ekip eklenebilsin. */}
             {canInvite(plan) || !SHOW_PAID ? (
               <>
             <Text style={ui.meta}>{tx('Davet kodu')}</Text>

@@ -7,17 +7,17 @@ import { Button, Card, Chips, Screen, Section, st as ui } from '../components/ui
 import { fdate } from '../lib/format';
 import { FEATURES, FREE_LIMITS, priceLabel, pricesFor, usage } from '../lib/plan';
 import { useMarket } from '../lib/market';
-import { PRIVACY_URL, TERMS_URL } from '../config';
+import { PREMIUM_PRODUCTS, PRIVACY_URL, TERMS_URL, playManageUrl } from '../config';
 import type { Period } from '../lib/iap';
 import { restorePurchases, startPurchase } from '../lib/purchase';
-import { APPLE_IAP, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
+import { GOOGLE_IAP, SHOW_NETWORK, SHOW_PAID, STORE_IAP, STORE_NAME } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors, fonts } from '../theme';
 import { tx } from '../lib/i18n';
 
 const nf = new Intl.NumberFormat('tr-TR');
 
-// Telefon uygulamasında üyelik ve fiyat ekranı yok (Apple 3.1.1); bağlantıyla gelinirse Panel'e döner.
+// Mağaza aboneliği kapalı telefonda üyelik ve fiyat ekranı yok (Apple 3.1.1, Play ödeme politikası); bağlantıyla gelinirse Panel'e döner.
 export default function PremiumRoute() {
   return SHOW_PAID ? <PremiumScreen /> : <Redirect href="/" />;
 }
@@ -27,17 +27,17 @@ function PremiumScreen() {
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('yearly');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  // iPhone'da fiyat App Store'dan gelir (vergiler dahil, Apple'ın gösterdiği haliyle).
-  const [store, setStore] = useState<Partial<Record<Period, { displayPrice?: string }>> | null>(APPLE_IAP ? null : {});
+  // Telefonda fiyat mağazadan gelir (vergiler dahil, App Store'un ya da Google Play'in gösterdiği haliyle).
+  const [store, setStore] = useState<Partial<Record<Period, { displayPrice?: string }>> | null>(STORE_IAP ? null : {});
   useEffect(() => {
-    if (!APPLE_IAP) return;
+    if (!STORE_IAP) return;
     let live = true;
     import('../lib/iap').then((m) => m.getPremiumProducts()).then((p) => { if (live) setStore(p); }).catch(() => { if (live) setStore({}); });
     return () => { live = false; };
   }, []);
   const features = FEATURES.filter((f) => SHOW_NETWORK || f.key !== 'network');
   const storePrice = store?.[period]?.displayPrice;
-  const canBuy = !APPLE_IAP || !!store?.[period];
+  const canBuy = !STORE_IAP || !!store?.[period];
   const u = usage(state.listings, state.clients);
   const owner = !cloud || me?.role === 'owner';
   const premium = plan === 'premium';
@@ -101,31 +101,41 @@ function PremiumScreen() {
             ) : (
               <Text style={[ui.bold, { marginTop: 14 }]}>{tx('Premium\'a ofis sahibi geçebilir.')}</Text>
             )}
-            {APPLE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Abonelik şu an App Store\'dan alınamıyor. Biraz sonra tekrar deneyin.')}</Text> : null}
+            {STORE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Abonelik şu an {0}\'dan alınamıyor. Biraz sonra tekrar deneyin.', { 0: STORE_NAME })}</Text> : null}
             {msg ? <Text style={[ui.body16, { marginTop: 10, color: colors.warn }]}>{msg}</Text> : null}
-            {APPLE_IAP ? <AppleTerms period={period} onRestore={owner ? restore : undefined} busy={busy} /> : null}
+            {STORE_IAP ? <StoreTerms period={period} onRestore={owner ? restore : undefined} busy={busy} /> : null}
           </Card>
         </Section>
       )}
-      {APPLE_IAP && premium && owner ? (
+      {STORE_IAP && premium && owner ? (
         <Card>
-          <Text style={ui.meta}>{tx('Aboneliğinizi iPhone\'da Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}</Text>
-          <Button small label={tx('Aboneliği yönet')} style={{ marginTop: 10 }} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
+          <Text style={ui.meta}>{GOOGLE_IAP ? tx('Aboneliğinizi Google Play uygulamasında Profil > Ödemeler ve abonelikler > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.') : tx('Aboneliğinizi iPhone\'da Ayarlar > Apple hesabınız > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}</Text>
+          <Button small label={tx('Aboneliği yönet')} style={{ marginTop: 10 }} onPress={() => Linking.openURL(GOOGLE_IAP ? playManageUrl() : 'https://apps.apple.com/account/subscriptions')} />
         </Card>
       ) : null}
     </Screen>
   );
 }
 
-/** Apple'ın abonelik ekranında istediği bilgiler: süre, otomatik yenileme, iptal, koşullar ve gizlilik bağlantıları. */
-function AppleTerms({ period, onRestore, busy }: { period: Period; onRestore?: () => void; busy: boolean }) {
+/**
+ * Mağazanın abonelik ekranında istediği bilgiler: süre, otomatik yenileme, iptal, koşullar ve gizlilik bağlantıları.
+ * iPhone'da Apple'ın kullanım sözleşmesi, Android'de Google Play'in abonelik yönetimi sayfası.
+ */
+function StoreTerms({ period, onRestore, busy }: { period: Period; onRestore?: () => void; busy: boolean }) {
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
       <Text style={[ui.meta, { lineHeight: 19 }]}>
-        {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')} {tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
+        {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')}{' '}
+        {GOOGLE_IAP
+          ? tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Google hesabınızdan alınır. İptal etmezseniz abonelik her dönem sonunda aynı süre ve fiyatla yenilenir. İptal ederseniz dönem sonuna kadar Premium açık kalır. Aboneliğinizi Google Play uygulamasında Profil > Ödemeler ve abonelikler > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')
+          : tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar > Apple hesabınız > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">{tx('Kullanım Koşulları')}</Text>
+        {GOOGLE_IAP ? (
+          <Text style={s.link} onPress={() => Linking.openURL(playManageUrl(PREMIUM_PRODUCTS[period]))} accessibilityRole="link">{tx('Aboneliği yönet')}</Text>
+        ) : (
+          <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">{tx('Kullanım Koşulları')}</Text>
+        )}
         <Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">{tx('Gizlilik Politikası')}</Text>
       </View>
       {onRestore ? <Button small label={tx('Satın alımları geri yükle')} onPress={onRestore} disabled={busy} /> : null}

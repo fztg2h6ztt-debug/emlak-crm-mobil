@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { createContext, useState, type ReactNode } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DAYS_SHORT, addDays, lower, parseDay } from '../lib/format';
@@ -31,8 +31,10 @@ export function Screen({ title, subtitle, back, right, children, footer, scroll 
       {right ? <View style={st.right}>{right}</View> : null}
     </View>
   );
+  // Android uygulamaları kenardan kenara açılır; klavye pencereyi küçültmez, alttaki alanlar klavyenin altında kalmasın diye.
+  const Root = Platform.OS === 'android' ? KeyboardAvoidingView : View;
   return (
-    <View style={st.screen}>
+    <Root style={st.screen} {...(Platform.OS === 'android' ? { behavior: 'padding' as const } : {})}>
       {head}
       {scroll ? (
         <ScrollView contentContainerStyle={[st.body, { paddingBottom: footer ? 24 : 32 }]} keyboardShouldPersistTaps="handled" scrollEnabled={!locked}>
@@ -42,7 +44,7 @@ export function Screen({ title, subtitle, back, right, children, footer, scroll 
         <View style={[st.body, { flex: 1 }]}>{children}</View>
       )}
       {footer ? <View style={[st.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View> : null}
-    </View>
+    </Root>
   );
 }
 

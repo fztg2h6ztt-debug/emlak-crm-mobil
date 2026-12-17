@@ -1,4 +1,5 @@
 // Ücretsiz ve Premium sürüm. Sınırlar ve fiyatlar tek yerde; Salih onaylayınca buradan değiştirilir.
+import { FREE_UNTIL } from '../config';
 import type { Client, Listing } from '../data/types';
 
 export type Plan = 'free' | 'premium';
@@ -50,7 +51,16 @@ export const PREMIUM_ONLY = { owner: true, network: true, emsal: true, docs: fal
 export const canUse = (f: keyof typeof PREMIUM_ONLY, plan: Plan) => plan === 'premium' || !PREMIUM_ONLY[f];
 
 /** Ofis kaydındaki plan; bitiş tarihi geçmişse ücretsiz sayılır. Sütun yoksa (eski şema) ücretsiz. */
+/** Herkese ücretsiz dönem sürüyor mu (config FREE_UNTIL)? */
+export const inFreePeriod = (now = Date.now()) => now <= Date.parse(FREE_UNTIL);
+
 export function planOf(office: { plan?: unknown; plan_until?: unknown } | null | undefined, now = Date.now()): { plan: Plan; until?: string } {
+  if (inFreePeriod(now)) {
+    // Ofisin kendi Premium'u daha uzunsa (ücretli abonelik) o tarih görünür.
+    const own = office?.plan === 'premium' ? (office.plan_until ? String(office.plan_until) : null) : undefined;
+    if (own === null) return { plan: 'premium' };
+    return { plan: 'premium', until: own && Date.parse(own) > Date.parse(FREE_UNTIL) ? own : FREE_UNTIL };
+  }
   if (!office || office.plan !== 'premium') return { plan: 'free' };
   const until = office.plan_until ? String(office.plan_until) : undefined;
   if (until && Date.parse(until) < now) return { plan: 'free', until };

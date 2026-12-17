@@ -10,7 +10,7 @@ import type { Appointment, Client, ClientNote, CrmState, Listing, LogEntry, Offe
 import { fdate, money, today, uid } from '../lib/format';
 import { cleanNotes, cleanOffers, fromRow, rowToLog, sameRecord, type Row, type Table } from '../lib/rows';
 import { isNetworkError, supabase, trError } from '../lib/supabase';
-import { planOf, type Plan } from '../lib/plan';
+import { inFreePeriod, planOf, type Plan } from '../lib/plan';
 import { fetchAll, loadLogo, loadMembers, loadMembership, push, removeLogo, uploadLogo, uploadPhoto, type Me, type Member } from './cloud';
 import { diff, isEmpty, markSynced, snapshot, TABLES, type Synced } from './sync';
 
@@ -623,7 +623,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLogoUrl('');
   }, []);
 
-  const plan: Plan = BRAND.demo ? 'premium' : (me?.plan ?? 'free');
+  const plan: Plan = BRAND.demo || inFreePeriod() ? 'premium' : (me?.plan ?? 'free');
 
   const retrySync = useCallback(() => setTick((x) => x + 1), []);
 

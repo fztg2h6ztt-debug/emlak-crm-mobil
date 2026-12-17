@@ -2,7 +2,8 @@
 import type { Appointment, Client, Listing } from '../src/data/types';
 import { alertWhy, buildAlerts, offerText } from '../src/lib/alerts';
 import { dealText, findDeals } from '../src/lib/deals';
-import { FREE_LIMITS, canAdd, canInvite, listingNeedsSlot, planOf, usage } from '../src/lib/plan';
+import { FREE_UNTIL } from '../src/config';
+import { FREE_LIMITS, canAdd, canInvite, inFreePeriod, listingNeedsSlot, planOf, usage } from '../src/lib/plan';
 import { buildPdf, pdfFileName } from '../src/lib/pdf';
 import { presentationData, presentationHtml, presentationParts } from '../src/lib/presentation';
 import { agentReport, monthlyReport } from '../src/lib/reports';
@@ -19,11 +20,25 @@ const office = { name: 'Kuzu Emlak', agent: 'Salih', tel: '0216 000 00 00' };
 const TODAY = '2026-12-11';
 
 describe('plan ve sınırlar', () => {
-  it('plan sütunu yoksa ya da süresi geçmişse ücretsiz', () => {
-    expect(planOf({}).plan).toBe('free');
-    expect(planOf({ plan: 'premium' }).plan).toBe('premium');
-    expect(planOf({ plan: 'premium', plan_until: '2026-01-01' }, Date.parse('2026-12-11')).plan).toBe('free');
-    expect(planOf({ plan: 'premium', plan_until: '2027-01-01' }, Date.parse('2026-12-11')).plan).toBe('premium');
+  it('herkese ücretsiz dönemden sonra: plan sütunu yoksa ya da süresi geçmişse ücretsiz', () => {
+    const after = Date.parse(FREE_UNTIL) + 1000;
+    expect(planOf({}, after).plan).toBe('free');
+    expect(planOf(null, after).plan).toBe('free');
+    expect(planOf({ plan: 'premium' }, after).plan).toBe('premium');
+    expect(planOf({ plan: 'premium', plan_until: '2027-06-01' }, after).plan).toBe('free');
+    expect(planOf({ plan: 'premium', plan_until: '2028-01-01' }, after).plan).toBe('premium');
+  });
+  it('herkese ücretsiz dönemde her ofis Premium, bitiş FREE_UNTIL (kendi aboneliği daha uzunsa o)', () => {
+    const now = Date.parse('2026-12-17');
+    expect(FREE_UNTIL.slice(0, 10)).toBe('2027-06-17');
+    expect(inFreePeriod(now)).toBe(true);
+    expect(inFreePeriod(Date.parse(FREE_UNTIL) + 1000)).toBe(false);
+    expect(planOf({}, now)).toEqual({ plan: 'premium', until: FREE_UNTIL });
+    expect(planOf(null, now)).toEqual({ plan: 'premium', until: FREE_UNTIL });
+    expect(planOf({ plan: 'free' }, now)).toEqual({ plan: 'premium', until: FREE_UNTIL });
+    expect(planOf({ plan: 'premium', plan_until: '2026-12-01' }, now)).toEqual({ plan: 'premium', until: FREE_UNTIL });
+    expect(planOf({ plan: 'premium', plan_until: '2028-01-01' }, now)).toEqual({ plan: 'premium', until: '2028-01-01' });
+    expect(planOf({ plan: 'premium' }, now)).toEqual({ plan: 'premium' });
   });
   it('ücretsizde 20 aktif portföy, 50 müşteri; satılan ve pasif sayılmaz', () => {
     const ls = [...Array.from({ length: 20 }, (_, i) => listing({ id: `a${i}` })), listing({ id: 's', status: 'Satıldı' }), listing({ id: 'p', status: 'Pasif' })];

@@ -1,5 +1,5 @@
 // /paylas: karşıdaki kişiye gösterilip uygulamayı yükletecek kare kod.
-// Emlak CRM'de App Store sayfasını, markalı sürümlerde (Mostar) kendi web sürümünü açar (config.ts installUrl).
+// Emlak CRM'de mağaza sayfasını (iPhone'da App Store, Android'de Google Play), markalı sürümlerde (Mostar) kendi web sürümünü açar (config.ts installUrl).
 // Alt sekme çubuğuna eklenmez; Panel'in üstündeki "Uygulamayı paylaş" sekmesinden açılır.
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -8,18 +8,19 @@ import { BRAND } from '../brand';
 import { QrCode } from '../components/QrCode';
 import { shareText, whatsapp } from '../components/contact';
 import { Button, Card, Screen, st as ui } from '../components/ui';
-import { APP_STORE_URL, installUrl } from '../config';
+import { APP_STORE_URL, PLAY_STORE_URL, installUrl } from '../config';
 import { colors, fonts } from '../theme';
 import { tx } from '../lib/i18n';
 
 export default function Paylas() {
   const { width } = useWindowDimensions();
   const url = installUrl();
-  const store = !!APP_STORE_URL.trim() && url === APP_STORE_URL.trim();
+  const storeName = url === APP_STORE_URL.trim() ? 'App Store' : url === PLAY_STORE_URL.trim() ? 'Google Play' : '';
+  const store = !!url && !!storeName;
   const size = Math.min(width - 88, 320);
   const [copied, setCopied] = useState(false);
   const message = store
-    ? `${BRAND.appName} uygulamasını App Store'dan indirebilirsin: ${url}`
+    ? `${BRAND.appName} uygulamasını ${storeName} üzerinden indirebilirsin: ${url}`
     : `${BRAND.appName} uygulamasını buradan açabilirsin: ${url}\niPhone'da Safari'de açıp Paylaş > Ana Ekrana Ekle ile uygulama gibi kullanabilirsin.`;
   return (
     <Screen title={tx('Uygulamayı paylaş')} back>
@@ -38,7 +39,7 @@ export default function Paylas() {
           <Text style={[ui.bold, { fontSize: 16, marginBottom: 6 }]}>{tx('Telefona uygulama gibi eklemek için')}</Text>
           <Text style={ui.body16}>{tx('iPhone: Safari\'de açılan sayfada Paylaş düğmesi, sonra "Ana Ekrana Ekle".')}</Text>
           <Text style={[ui.body16, { marginTop: 6 }]}>{tx('Android: Chrome menüsünden "Ana ekrana ekle" ya da "Uygulamayı yükle".')}</Text>
-          <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Uygulama App Store\'a çıkınca bu kare kod mağaza sayfasını açacak.')}</Text>
+          <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Uygulama mağazaya çıkınca bu kare kod mağaza sayfasını açacak.')}</Text>
         </Card>
       )}
 

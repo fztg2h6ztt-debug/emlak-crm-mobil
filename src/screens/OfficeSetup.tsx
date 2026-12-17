@@ -80,7 +80,7 @@ export function OfficeSetup() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: insets.top + 30, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <Text style={s.title}>{tx('Ofisinizi bağlayın')}</Text>
         <Text style={[ui.meta, { fontSize: 15, marginBottom: 20 }]}>{email ? tx('{0} ile giriş yaptınız. ', { 0: email }) : ''}{tx('Ofisteki herkes aynı portföyü, müşterileri ve takvimi görür.')}</Text>
