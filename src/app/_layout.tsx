@@ -24,6 +24,8 @@ import { loadLang, tx, useLang } from '../lib/i18n';
 import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
+import { OfflineBar } from '../components/OfflineBar';
+import { registerServiceWorker } from '../lib/sw';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
 const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
@@ -34,6 +36,8 @@ export default function RootLayout() {
   const lang = useLang();
   const [langReady, setLangReady] = useState(false);
   useEffect(() => { loadLang().finally(() => setLangReady(true)); loadIntro(); }, []);
+  // Web: uygulama dosyaları tarayıcıda saklansın, internet yokken de açılsın.
+  useEffect(() => { if (Platform.OS === 'web') registerServiceWorker(); }, []);
   useEffect(() => { if (loaded) installGreekFont(); }, [loaded]);
   // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
   const intro = useIntroVisible();
@@ -97,7 +101,13 @@ function WhenReady({ children }: { children: ReactNode }) {
   }, [pending, status]);
   // Şifre yenileme bağlantısıyla gelindiyse önce yeni şifre istenir.
   if (pending && status !== 'signedOut') return <ResetPasswordScreen />;
-  if (status === 'ready') return <>{children}</>;
+  if (status === 'ready')
+    return (
+      <View style={{ flex: 1 }}>
+        <OfflineBar />
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+    );
   if (status === 'signedOut') return <AuthScreen />;
   if (status === 'noOffice') return <OfficeSetup />;
   if (status === 'error')
