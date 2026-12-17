@@ -70,6 +70,7 @@ export default function RootLayout() {
                 <Stack.Screen name="tapu" />
                 <Stack.Screen name="belge" />
                 <Stack.Screen name="yonetici" />
+                <Stack.Screen name="gecmis" />
                 {/* Çizimde soldan kaydırma geri gitmesin. */}
                 <Stack.Screen name="cizim" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="harita" options={{ gestureEnabled: false }} />

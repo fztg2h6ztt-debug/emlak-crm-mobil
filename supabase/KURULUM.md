@@ -60,3 +60,4 @@ insert into public.app_admins (user_id) select id from auth.users where email = 
 
 Bu hesapla girince **Ayarlar**'ın başında **Yönetici** bölümü çıkar: kayıtlı ofisler, e-postalar, kayıt ve son giriş tarihleri, ilan ve müşteri sayıları. Başka hesaplar bölümü görmez; ekranın adresini açsalar da sunucu onlara hiçbir veri vermez. Apple'ın inceleme hesabını bu tabloya eklemeyin.
 Erişim testi: boş veritabanında sırayla `test/stub.sql`, `schema.sql`, `migrations/*.sql` (tarih sırasıyla) ve `test/admin.sql`.
+Değişiklik geçmişi testi: aynı sırayla kurup `test/history.sql` (değişiklik geçmişi `migrations/20261219_degisiklik_gecmisi.sql` ile gelir; canlıya uygulanmadan önce sorulur).

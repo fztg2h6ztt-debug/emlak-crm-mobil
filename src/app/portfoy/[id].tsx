@@ -33,7 +33,7 @@ import { useMarket } from '../../lib/market';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, dispatch, plan, logoUrl } = useStore();
+  const { state, dispatch, plan, logoUrl, cloud, me } = useStore();
   const premium = plan === 'premium';
   const { deals } = useAlerts();
   const [viewing, setViewing] = useState<number | null>(null);
@@ -319,6 +319,15 @@ export default function ListingDetail() {
           </View>
         </Card>
       </Section>}
+
+      {cloud && me ? (
+        <Section title={tx('Değişiklik geçmişi')}>
+          <Card>
+            <Text style={[ui.meta, { marginBottom: 8 }]}>{tx('Bu kayıtta kimin, ne zaman, hangi bilgiyi değiştirdiğini gösterir.')}</Text>
+            <Button small label={tx('Geçmişi aç')} icon="doc" onPress={() => router.push({ pathname: '/gecmis', params: { tbl: 'listings', id: l.id } })} />
+          </Card>
+        </Section>
+      ) : null}
     </Screen>
   );
 }
