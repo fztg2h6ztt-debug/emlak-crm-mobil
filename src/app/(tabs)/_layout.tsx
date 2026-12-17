@@ -52,8 +52,6 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="takvim" options={tab(tx('Takvim'), 'cal', todayAppts)} />
       <Tabs.Screen name="gorevler" options={tab(tx('Görevler'), 'check', lateTasks)} />
-      {/* Ofis ağı alt çubukta değil: Panel'in üstündeki Ağ düğmesinden açılır (demo sürümde gizli). */}
-      <Tabs.Screen name="ag" options={{ href: null }} />
     </Tabs>
   );
 }
