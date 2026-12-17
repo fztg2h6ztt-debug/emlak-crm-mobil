@@ -7,11 +7,12 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, st as ui } from '../components/ui';
 import { homeScreenTopGap } from '../lib/homeScreen';
+import { frameMaxWidth } from '../lib/layout';
 import { AuthScreen } from '../screens/AuthScreen';
 import { OfficeSetup } from '../screens/OfficeSetup';
 import { ResetPasswordScreen } from '../screens/ResetPassword';
@@ -37,6 +38,8 @@ export default function RootLayout() {
   useEffect(() => { if (loaded) installGreekFont(); }, [loaded]);
   // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
   const intro = useIntroVisible();
+  // iPad ve tablette uygulama ortada okunur genişlikte bir sütun olur; döndürünce ve bölünmüş ekranda yeniden hesaplanır.
+  const { width } = useWindowDimensions();
   if ((!loaded && !error) || !langReady) return null;
 
   return (
@@ -44,7 +47,7 @@ export default function RootLayout() {
       <StoreProvider>
         <StatusBar style="dark" />
         <View style={st.outer}>
-          <View key={lang} style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
+          <View key={lang} style={[st.frame, { maxWidth: frameMaxWidth(Platform.OS, width) }, topGap > 0 && { paddingTop: topGap }]}>
             <WhenReady>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                 <Stack.Screen name="(tabs)" />
@@ -118,7 +121,7 @@ function WhenReady({ children }: { children: ReactNode }) {
 
 const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: colors.background },
-  // Web'de geniş ekranlarda uygulamayı telefon genişliğinde ortala.
+  // Web'de geniş ekranlarda uygulamayı telefon genişliğinde, iPad ve tablette okunur genişlikte ortala (lib/layout).
   outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#D4CFC7' : colors.background, alignItems: 'center' },
-  frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, backgroundColor: colors.background, overflow: 'hidden' },
+  frame: { flex: 1, width: '100%', backgroundColor: colors.background, overflow: 'hidden' },
 });

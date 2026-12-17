@@ -32,6 +32,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brick,
         tabBarInactiveTintColor: colors.muted,
+        // Geniş ekranda (iPad) yazı simgenin yanına geçiyordu; ortadaki Panel düğmesiyle aynı dursun diye her yerde altta.
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
         tabBarBadgeStyle: { backgroundColor: colors.brick, fontFamily: fonts.bold, fontSize: 11 },
         tabBarStyle: {
