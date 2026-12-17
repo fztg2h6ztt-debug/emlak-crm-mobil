@@ -18,7 +18,7 @@ import { sahibindenLink } from '../lib/share';
 import { cleanPanoramas, tourLink } from '../lib/tour';
 import { FxLine } from '../components/Fx';
 import { LocationPicker } from '../components/LocationPicker';
-import { geocodeQuery, listingPos } from '../lib/geo';
+import { geocodeQueries, listingPos } from '../lib/geo';
 import { PremiumLock } from '../components/Premium';
 import { FREE_LIMITS, canAdd, listingNeedsSlot, usage } from '../lib/plan';
 import { SHOW_PAID } from '../lib/storeRules';
@@ -309,7 +309,7 @@ export default function ListingForm() {
         <View style={{ flex: 1 }}><Field label={tx('Parsel')} value={f.parsel ?? ''} onChangeText={(v) => set('parsel', v)} placeholder={tx('Parsel no')} maxLength={20} /></View>
       </View>
       )}
-      <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} query={geocodeQuery(f, market)} />
+      <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} queries={geocodeQueries(f, market)} />
       <Field label={tx('Mal sahibi')} value={f.owner} onChangeText={(v) => set('owner', v)} />
       <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder={gr ? '69x xxx xxxx' : tx('05xx xxx xx xx')} />
       <Field label={tx('Yetki belgesi bitişi')} value={auth} onChangeText={setAuth} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} />

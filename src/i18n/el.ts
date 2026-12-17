@@ -1184,4 +1184,10 @@ export const EL: Record<string, string> = {
   "Tapu harcı, kredi taksiti ve alım masrafları birkaç saniyede hesaplanır.": "Τέλη τίτλου, δόσεις δανείου και έξοδα αγοράς σε λίγα δευτερόλεπτα.",
   "Harita ve sunum": "Χάρτης και παρουσίαση",
   "İlanlarınızı haritada görün, ofis logonuzla sunum hazırlayıp müşteriye gönderin.": "Δείτε τις αγγελίες σας στον χάρτη, φτιάξτε παρουσίαση με το λογότυπο του γραφείου και στείλτε τη στον πελάτη.",
+  "Mahalle haritada yok, ilçenin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "Η γειτονιά δεν υπάρχει στον χάρτη, εμφανίζεται το κέντρο του δήμου. Μετακινήστε τον χάρτη και πατήστε την ακριβή θέση.",
+  "İlçe haritada yok, şehrin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "Ο δήμος δεν υπάρχει στον χάρτη, εμφανίζεται το κέντρο της πόλης. Μετακινήστε τον χάρτη και πατήστε την ακριβή θέση.",
+  "Paylaş menüsü açılamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "Το μενού κοινοποίησης δεν άνοιξε. Μπορείτε να το αποθηκεύσετε ως PDF με «Εκτύπωση».",
+  "PDF hazırlanamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "Το PDF δεν ετοιμάστηκε. Μπορείτε να το αποθηκεύσετε ως PDF με «Εκτύπωση».",
+  "Yazdırma açılamadı.": "Η εκτύπωση δεν άνοιξε.",
+  "{0} fotoğraf ve ilan bilgileriyle A4 PDF hazırlanır.": "Δημιουργείται PDF A4 με {0} φωτογραφίες και τα στοιχεία της αγγελίας.",
 };

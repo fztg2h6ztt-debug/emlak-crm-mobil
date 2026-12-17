@@ -1184,4 +1184,10 @@ export const EN: Record<string, string> = {
   "Tapu harcı, kredi taksiti ve alım masrafları birkaç saniyede hesaplanır.": "Title deed fees, loan payments and purchase costs in a few seconds.",
   "Harita ve sunum": "Map and presentation",
   "İlanlarınızı haritada görün, ofis logonuzla sunum hazırlayıp müşteriye gönderin.": "See your listings on the map, make a presentation with your office logo and send it to the client.",
+  "Mahalle haritada yok, ilçenin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "The neighbourhood is not on the map, so the district centre is shown. Drag the map and tap the exact spot.",
+  "İlçe haritada yok, şehrin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "The district is not on the map, so the city centre is shown. Drag the map and tap the exact spot.",
+  "Paylaş menüsü açılamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "The share menu could not open. You can save it as a PDF with \"Print\".",
+  "PDF hazırlanamadı. \"Yazdır\" ile PDF olarak kaydedebilirsiniz.": "The PDF could not be prepared. You can save it as a PDF with \"Print\".",
+  "Yazdırma açılamadı.": "Printing could not open.",
+  "{0} fotoğraf ve ilan bilgileriyle A4 PDF hazırlanır.": "An A4 PDF is made with {0} photos and the listing details.",
 };

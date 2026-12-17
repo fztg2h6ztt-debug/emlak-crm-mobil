@@ -3,13 +3,12 @@
 // Eskiden yeni sekmede açılıyordu; ana ekrana eklenmiş uygulamada o sekmeden geri dönülemiyordu.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, View } from 'react-native';
 
-import { shareText } from '../../components/contact';
 import { canShareFile, downloadFile, isIOS, presentationPdf } from '../../components/presentationPdf';
 import { Button, Empty, Screen, st as ui } from '../../components/ui';
 import { presentationData, presentationHtml, presentationParts } from '../../lib/presentation';
-import { listingShareText } from '../../lib/share';
+import { inlineImages, makePdf, printHtml, sharePdf } from '../../lib/nativePdf';
 import { SHOW_PAID } from '../../lib/storeRules';
 import { useStore } from '../../state/Store';
 import { tx } from '../../lib/i18n';
@@ -45,12 +44,29 @@ ${css}`;
   setTimeout(() => window.print(), 300);
 }
 
+/** Telefonda sunumun özeti; PDF'in kendisi paylaş menüsünde ya da yazdırma önizlemesinde görünür. */
+function NativePreview({ l }: { l: NonNullable<ReturnType<typeof useStore>['state']['listings'][number]> }) {
+  const { state, logoUrl } = useStore();
+  const d = presentationData(l, state.office, logoUrl);
+  return (
+    <View style={{ gap: 10 }}>
+      {d.logo ? <Image source={{ uri: d.logo }} style={{ height: 48, width: 180 }} resizeMode="contain" /> : <Text style={ui.h2}>{d.officeName}</Text>}
+      {d.photos[0] ? <Image source={{ uri: d.photos[0] }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} resizeMode="cover" /> : null}
+      <Text style={ui.h2}>{d.heading}</Text>
+      {d.place ? <Text style={ui.meta}>{d.place}</Text> : null}
+      <Text style={[ui.h2, { fontSize: 24 }]}>{d.price}</Text>
+      <Text style={ui.meta}>{tx('{0} fotoğraf ve ilan bilgileriyle A4 PDF hazırlanır.', { 0: d.photos.length })}</Text>
+    </View>
+  );
+}
+
 export default function Presentation() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, plan, logoUrl } = useStore();
   const [msg, setMsg] = useState('');
   const [pdf, setPdf] = useState<File | null>(null);
   const [failed, setFailed] = useState(false);
+  const [nbusy, setNbusy] = useState(false);
   const l = state.listings.find((x) => x.id === id);
   const web = Platform.OS === 'web';
   const ok = !!l && plan === 'premium';
@@ -111,6 +127,33 @@ export default function Presentation() {
     }
   };
 
+  // Telefon: PDF düğmeye basınca hazırlanır (fotoğraflar dosyaya gömülür), sonra paylaş menüsü açılır.
+  const nativeHtml = async () => {
+    const d = presentationData(l, state.office, logoUrl);
+    return inlineImages(presentationHtml(l, state.office, logoUrl), [d.logo, ...d.photos].filter(Boolean));
+  };
+  const nativeSend = async () => {
+    setMsg('');
+    setNbusy(true);
+    try {
+      const uri = await makePdf(await nativeHtml());
+      if (!(await sharePdf(uri, presentationData(l, state.office, logoUrl).title))) setMsg(tx('Paylaş menüsü açılamadı. "Yazdır" ile PDF olarak kaydedebilirsiniz.'));
+    } catch {
+      setMsg(tx('PDF hazırlanamadı. "Yazdır" ile PDF olarak kaydedebilirsiniz.'));
+    }
+    setNbusy(false);
+  };
+  const nativePrint = async () => {
+    setMsg('');
+    setNbusy(true);
+    try {
+      await printHtml(await nativeHtml());
+    } catch {
+      setMsg(tx('Yazdırma açılamadı.'));
+    }
+    setNbusy(false);
+  };
+
   const status = failed ? 'PDF hazırlanamadı. "Yazdır" ile PDF olarak kaydedebilirsiniz.' : !pdf ? 'PDF hazırlanıyor…' : '';
   const footer = (
     <View style={{ gap: 8 }}>
@@ -127,13 +170,16 @@ export default function Presentation() {
           )}
         </View>
       ) : (
-        <Button label={tx('Metni paylaş')} kind="primary" icon="share" onPress={() => shareText(listingShareText(l, state.office))} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button label={tx('Yazdır')} style={{ flex: 1 }} onPress={nativePrint} disabled={nbusy} />
+          <Button label={nbusy ? tx('PDF hazırlanıyor…') : tx('PDF olarak gönder')} kind="primary" icon="share" style={{ flex: 1 }} onPress={nativeSend} disabled={nbusy} />
+        </View>
       )}
       <Button label={tx('Kapat')} icon="close" onPress={() => close(l.id)} />
     </View>
   );
   return (
-    <Screen title={tx('Logolu sunum')} back scroll={false} footer={footer}>
+    <Screen title={tx('Logolu sunum')} back scroll={!web} footer={footer}>
       {web ? (
         <iframe
           title={tx('Logolu sunum')}
@@ -141,7 +187,7 @@ export default function Presentation() {
           style={{ flex: 1, width: '100%', minHeight: 420, border: 0, borderRadius: 8, background: '#fff' }}
         />
       ) : (
-        <Empty text={tx('Telefon uygulamasında PDF sunum bir sonraki sürümde gelecek. Şimdilik ilan metnini paylaşabilirsiniz.')} />
+        <NativePreview l={l} />
       )}
     </Screen>
   );

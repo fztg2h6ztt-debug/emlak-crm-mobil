@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { createContext, useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,11 +8,15 @@ import { colors, fonts, radius, statusTone } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { tx } from '../lib/i18n';
 
+/** Harita gibi parmakla sürüklenen parçalar, sürüklerken sayfanın kaymasını bununla durdurur (iPhone'da sayfa sürüklemeyi elinden alıyordu). */
+export const ScrollLock = createContext<(locked: boolean) => void>(() => {});
+
 /** Başlıklı, kaydırılabilir ekran. back verilirse sol üstte geri düğmesi çıkar. */
 export function Screen({ title, subtitle, back, right, children, footer, scroll = true }: {
   title: string; subtitle?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const [locked, setLocked] = useState(false);
   const head = (
     <View style={[st.head, { paddingTop: insets.top + 10 }]}>
       {back && (
@@ -31,8 +35,8 @@ export function Screen({ title, subtitle, back, right, children, footer, scroll 
     <View style={st.screen}>
       {head}
       {scroll ? (
-        <ScrollView contentContainerStyle={[st.body, { paddingBottom: footer ? 24 : 32 }]} keyboardShouldPersistTaps="handled">
-          {children}
+        <ScrollView contentContainerStyle={[st.body, { paddingBottom: footer ? 24 : 32 }]} keyboardShouldPersistTaps="handled" scrollEnabled={!locked}>
+          <ScrollLock.Provider value={setLocked}>{children}</ScrollLock.Provider>
         </ScrollView>
       ) : (
         <View style={[st.body, { flex: 1 }]}>{children}</View>

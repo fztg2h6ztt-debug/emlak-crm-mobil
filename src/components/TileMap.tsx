@@ -1,11 +1,12 @@
 // Paketsiz, anahtarsız harita: OpenStreetMap kareleri Web Mercator'a göre dizilir.
 // Kaydırma parmakla ya da fareyle, yakınlaştırma +/- düğmeleriyle. Kareler yalnızca görünürken istenir, toplu indirme yapılmaz.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Linking, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ATTRIBUTION, ATTRIBUTION_URL, defaultCenter, fitBounds, fromScreen, LatLng, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles } from '../lib/geo';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
+import { ScrollLock } from './ui';
 
 export interface MapPin {
   id: string;
@@ -54,20 +55,38 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
   const start = useRef<LatLng>(center);
   const pick = useRef(onPick);
   pick.current = onPick;
+  // Sayfa (ScrollView) sürüklemeyi elinden almasın diye parmak haritadayken sayfa kaydırması durdurulur.
+  const lockScroll = useContext(ScrollLock);
+  const lock = useRef(lockScroll);
+  lock.current = lockScroll;
+  // Telefonda dokunulan yer, dokunulan kareye göre değil haritanın kendisine göre hesaplanmalı.
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+  const origin = useRef<{ x: number; y: number } | null>(null);
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
         onPanResponderGrant: () => {
           start.current = live.current.center;
+          lock.current(true);
+          origin.current = null;
+          if (Platform.OS !== 'web') box.current?.measureInWindow((x: number, y: number) => (origin.current = { x, y }));
         },
         onPanResponderMove: (_e, g) => setCenter(panBy(start.current, live.current.zoom, g.dx, g.dy)),
         onPanResponderRelease: (e, g) => {
+          lock.current(false);
           if (Math.abs(g.dx) + Math.abs(g.dy) > 4 || !pick.current) return;
           const { center: c, zoom: z, size: sz } = live.current;
-          pick.current(fromScreen(e.nativeEvent.locationX, e.nativeEvent.locationY, c, z, sz.w, sz.h));
+          const o = origin.current;
+          const x = o ? e.nativeEvent.pageX - o.x : e.nativeEvent.locationX;
+          const y = o ? e.nativeEvent.pageY - o.y : e.nativeEvent.locationY;
+          pick.current(fromScreen(x, y, c, z, sz.w, sz.h));
         },
+        onPanResponderTerminate: () => lock.current(false),
       }),
     [],
   );
@@ -76,7 +95,7 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
   const zoomBy = (d: number) => setZoom((z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z + d)));
 
   return (
-    <View style={[s.box, { height }]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View ref={box} collapsable={false} style={[s.box, { height }]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View style={StyleSheet.absoluteFill} {...responder.panHandlers}>
         {tiles.map((t) => (
           <Image key={t.key} source={{ uri: t.url }} style={[s.tile, { left: t.left, top: t.top }]} accessibilityIgnoresInvertColors />
