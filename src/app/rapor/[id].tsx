@@ -13,7 +13,7 @@ import { canUse } from '../../lib/plan';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 import { tx } from '../../lib/i18n';
-import { makePdf, sharePdf } from '../../lib/nativePdf';
+import { inlineImages, makePdf, sharePdf } from '../../lib/nativePdf';
 
 const PERIODS = ['7', '30', '0'] as const;
 const LABELS: Record<string, string> = { 7: PERIOD_LABELS[7], 30: PERIOD_LABELS[30], 0: PERIOD_LABELS[0] };
@@ -26,6 +26,7 @@ export default function OwnerReportScreen() {
   const [msg, setMsg] = useState('');
   const [pdf, setPdf] = useState<File | null>(null);
   const [failed, setFailed] = useState(false);
+  const [nbusy, setNbusy] = useState(false);
   const l = state.listings.find((x) => x.id === id);
   const web = Platform.OS === 'web';
   const ok = !!l && canUse('owner', plan);
@@ -100,15 +101,18 @@ export default function OwnerReportScreen() {
     setMsg(tx('PDF indirildi: {0}', { 0: pdf.name }));
   };
 
+  // Telefon: logo ve kapak fotoğrafı dosyanın içine gömülür (sunumdaki gibi), yoksa PDF'te boş çıkabiliyordu.
   const nativePdf = async () => {
     setMsg('');
+    setNbusy(true);
     try {
-      const uri = await makePdf(reportHtml(r));
+      const uri = await makePdf(await inlineImages(reportHtml(r), [r.logo, r.photo].filter(Boolean)));
       if (await sharePdf(uri, tx('Mal sahibi raporu'))) sent();
       else setMsg(tx('Paylaş menüsü açılamadı. Metni paylaşabilirsiniz.'));
     } catch {
       setMsg(tx('PDF hazırlanamadı. Metni paylaşabilirsiniz.'));
     }
+    setNbusy(false);
   };
 
   const status = failed ? 'PDF hazırlanamadı; metni WhatsApp\'tan gönderebilirsiniz.' : web && !pdf ? 'PDF hazırlanıyor…' : '';
@@ -122,7 +126,7 @@ export default function OwnerReportScreen() {
           <Button label={tx('Metni paylaş')} kind="primary" icon="share" style={{ flex: 1 }} onPress={() => { sent(); shareText(reportText(r)); }} />
         )}
         {web && !failed ? <Button label={tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={sendPdf} /> : null}
-        {!web ? <Button label={tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={nativePdf} /> : null}
+        {!web ? <Button label={nbusy ? tx('PDF hazırlanıyor…') : tx('PDF olarak gönder')} icon="share" style={{ flex: 1 }} onPress={nativePdf} disabled={nbusy} /> : null}
       </View>
       {web && !failed ? <Button label={tx('PDF olarak kaydet')} onPress={savePdf} /> : null}
       <Button label={tx('Kapat')} icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/portfoy/${l.id}`))} />

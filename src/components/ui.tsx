@@ -1,15 +1,19 @@
 import { router } from 'expo-router';
-import { createContext, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { createContext, type ComponentRef, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DAYS_SHORT, addDays, lower, parseDay } from '../lib/format';
 import { colors, fonts, radius, statusTone } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { tx } from '../lib/i18n';
+import { revealDistance, revealWebElement, useWebKeyboardOverlap } from '../lib/keyboard';
 
 /** Harita gibi parmakla sürüklenen parçalar, sürüklerken sayfanın kaymasını bununla durdurur (iPhone'da sayfa sürüklemeyi elinden alıyordu). */
 export const ScrollLock = createContext<(locked: boolean) => void>(() => {});
+
+/** Odaklanan yazı alanını klavyenin üstüne getirir; Field bunu kendiliğinden çağırır. */
+export const KeyboardReveal = createContext<(node: unknown) => void>(() => {});
 
 /** Başlıklı, kaydırılabilir ekran. back verilirse sol üstte geri düğmesi çıkar. */
 export function Screen({ title, subtitle, back, right, children, footer, scroll = true }: {
@@ -31,19 +35,71 @@ export function Screen({ title, subtitle, back, right, children, footer, scroll 
       {right ? <View style={st.right}>{right}</View> : null}
     </View>
   );
+  const ios = Platform.OS === 'ios';
+  const web = Platform.OS === 'web';
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const webKeyboard = useWebKeyboardOverlap();
+
+  // iPhone: klavye ilk açılışta kaydırılan ekran kendisi boşluk bırakıp alanı yukarı taşır (automaticallyAdjustKeyboardInsets).
+  // Klavye zaten açıkken başka bir alana geçilince bu tetiklenmez; o alan klavyenin altındaysa burada kaydırılır.
+  const reveal = useCallback((node: unknown) => {
+    if (web) {
+      setTimeout(() => revealWebElement(node), 60);
+      return;
+    }
+    if (!ios || !scroll) return;
+    const target = node as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+    setTimeout(() => {
+      const kb = Keyboard.metrics();
+      if (!kb || !Keyboard.isVisible() || !target?.measureInWindow) return;
+      target.measureInWindow((_x, y, _w, h) => {
+        const d = revealDistance(y + h, kb.screenY);
+        if (d > 0) scrollRef.current?.scrollTo({ y: offset.current + d, animated: true });
+      });
+    }, 350);
+  }, [ios, web, scroll]);
+
+  // Web: klavye açılınca (ya da açıkken başka alana geçince) odaklanan alanı görünen yere getir.
+  useEffect(() => {
+    if (!web || !webKeyboard || typeof document === 'undefined') return;
+    const t = setTimeout(() => revealWebElement(document.activeElement), 60);
+    const onFocus = (e: FocusEvent) => setTimeout(() => revealWebElement(e.target), 60);
+    document.addEventListener('focusin', onFocus);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('focusin', onFocus);
+    };
+  }, [web, webKeyboard]);
+
   // Android uygulamaları kenardan kenara açılır; klavye pencereyi küçültmez, alttaki alanlar klavyenin altında kalmasın diye.
-  const Root = Platform.OS === 'android' ? KeyboardAvoidingView : View;
+  // iPhone'da kaydırılmayan ekranlar (ör. çizim) da klavye kadar küçülür ki alttaki yazı kutusu görünsün.
+  const avoid = Platform.OS === 'android' || (ios && !scroll);
+  const Root = avoid ? KeyboardAvoidingView : View;
   return (
-    <Root style={st.screen} {...(Platform.OS === 'android' ? { behavior: 'padding' as const } : {})}>
+    <Root style={[st.screen, web && webKeyboard ? { paddingBottom: webKeyboard } : null]} {...(avoid ? { behavior: 'padding' as const } : {})}>
       {head}
       {scroll ? (
-        <ScrollView contentContainerStyle={[st.body, { paddingBottom: footer ? 24 : 32 }]} keyboardShouldPersistTaps="handled" scrollEnabled={!locked}>
-          <ScrollLock.Provider value={setLocked}>{children}</ScrollLock.Provider>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={[st.body, { paddingBottom: footer ? 24 : 32 }]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={ios}
+          keyboardDismissMode={ios ? 'interactive' : 'none'}
+          onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={32}
+          scrollEnabled={!locked}
+        >
+          <KeyboardReveal.Provider value={reveal}>
+            <ScrollLock.Provider value={setLocked}>{children}</ScrollLock.Provider>
+          </KeyboardReveal.Provider>
         </ScrollView>
       ) : (
-        <View style={[st.body, { flex: 1 }]}>{children}</View>
+        <View style={[st.body, { flex: 1 }]}>
+          <KeyboardReveal.Provider value={reveal}>{children}</KeyboardReveal.Provider>
+        </View>
       )}
-      {footer ? <View style={[st.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View> : null}
+      {footer && !(web && webKeyboard) ? <View style={[st.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View> : null}
     </Root>
   );
 }
@@ -112,10 +168,18 @@ export function Section({ title, right, children }: { title: string; right?: Rea
 export const Empty = ({ text }: { text: string }) => <Text style={st.empty}>{text}</Text>;
 
 export function Field({ label, ...p }: { label: string } & TextInputProps) {
+  const reveal = useContext(KeyboardReveal);
   return (
     <View style={st.field}>
       <Text style={st.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.darkMuted} {...p} style={[st.input, p.multiline && { minHeight: 96, textAlignVertical: 'top' }, p.style]} />
+      <TextInput
+        placeholderTextColor={colors.darkMuted}
+        {...p}
+        onFocus={(e) => {
+          p.onFocus?.(e);
+          reveal(e.currentTarget);
+        }}
+        style={[st.input, p.multiline && { minHeight: 96, textAlignVertical: 'top' }, p.style]} />
     </View>
   );
 }

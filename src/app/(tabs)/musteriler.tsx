@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
@@ -42,6 +42,8 @@ export default function Clients() {
         <IconButton name="plus" label={tx('Müşteri ekle')} color={colors.brick} onPress={() => router.push('/musteri-formu')} />
       </View>
       <FlatList
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         data={list}
         keyExtractor={(c) => c.id}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
