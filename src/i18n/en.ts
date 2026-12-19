@@ -1282,4 +1282,6 @@ export const EN: Record<string, string> = {
   "Ofisin kendi şablonu": "The office's own template",
   "Şablon kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.": "The template could not be saved. Check your internet connection and try again.",
   "Şablon silinemedi. Tekrar deneyin.": "The template could not be deleted. Try again.",
+  "Mahalle haritada yok, ilçenin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "The neighbourhood is not on the map, so the district centre is shown. Drag the map and tap the exact spot.",
+  "İlçe haritada yok, şehrin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "The district is not on the map, so the city centre is shown. Drag the map and tap the exact spot.",
 };

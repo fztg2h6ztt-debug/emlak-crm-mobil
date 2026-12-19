@@ -1282,4 +1282,6 @@ export const EL: Record<string, string> = {
   "Ofisin kendi şablonu": "Πρότυπο του γραφείου",
   "Şablon kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.": "Δεν ήταν δυνατή η αποθήκευση του προτύπου. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.",
   "Şablon silinemedi. Tekrar deneyin.": "Δεν ήταν δυνατή η διαγραφή του προτύπου. Δοκιμάστε ξανά.",
+  "Mahalle haritada yok, ilçenin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "Η γειτονιά δεν υπάρχει στον χάρτη, εμφανίζεται το κέντρο του δήμου. Μετακινήστε τον χάρτη και πατήστε την ακριβή θέση.",
+  "İlçe haritada yok, şehrin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.": "Ο δήμος δεν υπάρχει στον χάρτη, εμφανίζεται το κέντρο της πόλης. Μετακινήστε τον χάρτη και πατήστε την ακριβή θέση.",
 };
