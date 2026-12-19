@@ -1,5 +1,8 @@
 /** Greek translations. Key is the Turkish source text. */
 export const EL: Record<string, string> = {
+  "SİSTEM HAZIR": "ΣΥΣΤΗΜΑ ΕΤΟΙΜΟ",
+  "ValenCRM hakkında bilgi, fiyatlar ve demo talebi web sitemizde.": "Πληροφορίες για το ValenCRM, τιμές και αίτημα επίδειξης στον ιστότοπό μας.",
+  "Web sitesi": "Ιστότοπος",
   " · {0} tarihinden beri": " · από {0}",
   " · yapıldı": " · ολοκληρώθηκε",
   " (siz)": " (εσείς)",
@@ -307,6 +310,8 @@ export const EL: Record<string, string> = {
   "Emin misiniz?": "Είστε σίγουροι;",
   "Emlak CRM": "Emlak CRM",
   "Emlak CRM Premium,": "Emlak CRM Premium,",
+  "ValenCRM": "ValenCRM",
+  "ValenCRM Premium,": "ValenCRM Premium,",
   "Emlak ofisim": "Το μεσιτικό μου γραφείο",
   "Emlak tipi": "Τύπος ακινήτου",
   "Emlak vergi değeri (TL, isteğe bağlı)": "Φορολογητέα αξία ακινήτου (TL, προαιρετικό)",
@@ -1175,6 +1180,7 @@ export const EL: Record<string, string> = {
   "İleri": "Επόμενο",
   "Başlayalım": "Ας ξεκινήσουμε",
   "Emlak CRM'e hoş geldiniz": "Καλώς ήρθατε στο Emlak CRM",
+  "ValenCRM'e hoş geldiniz": "Καλώς ήρθατε στο ValenCRM",
   "Portföyünüz, müşterileriniz ve randevularınız tek yerde, ofisinizdeki herkesle birlikte.": "Οι αγγελίες, οι πελάτες και τα ραντεβού σας σε ένα σημείο, μαζί με όλο το γραφείο σας.",
   "Eşleşme kendiliğinden": "Αυτόματη αντιστοίχιση",
   "Yeni ilan girince ona uygun müşterileriniz hemen çıkar; tek dokunuşla WhatsApp'tan haber verirsiniz.": "Μόλις καταχωρίσετε νέα αγγελία, εμφανίζονται οι πελάτες που ταιριάζουν· με ένα πάτημα τους ενημερώνετε στο WhatsApp.",

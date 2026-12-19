@@ -15,7 +15,7 @@ export interface IntroSlide { key: string; icon: IconName; title: string; text: 
 /** Sahneler (metinler Türkçe anahtar; ekranda tx ile çevrilir). Ağ kapalıysa ağ sahnesi atlanır. */
 export function introSlides(market: Market, opts: { network: boolean }): IntroSlide[] {
   const s: IntroSlide[] = [
-    { key: 'hos', icon: 'home', title: 'Emlak CRM\'e hoş geldiniz', text: 'Portföyünüz, müşterileriniz ve randevularınız tek yerde, ofisinizdeki herkesle birlikte.' },
+    { key: 'hos', icon: 'home', title: 'ValenCRM\'e hoş geldiniz', text: 'Portföyünüz, müşterileriniz ve randevularınız tek yerde, ofisinizdeki herkesle birlikte.' },
     { key: 'eslesme', icon: 'link', title: 'Eşleşme kendiliğinden', text: 'Yeni ilan girince ona uygun müşterileriniz hemen çıkar; tek dokunuşla WhatsApp\'tan haber verirsiniz.' },
   ];
   if (opts.network)

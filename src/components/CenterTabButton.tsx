@@ -39,7 +39,7 @@ const s = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6,
   },
   on: { backgroundColor: colors.brick },
-  off: { backgroundColor: colors.ink },
+  off: { backgroundColor: colors.dark },
   label: { fontFamily: fonts.medium, fontSize: 11, marginTop: 2 },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.brick, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10 },

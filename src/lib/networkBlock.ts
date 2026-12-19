@@ -34,7 +34,7 @@ export const removeBlocked = (list: BlockedOffice[], id: string) => list.filter(
 
 /** Şikayet e-postası (mailto) adresi. */
 export function reportMailto(to: string, what: { kind: 'ilan' | 'ofis'; officeName: string; title?: string; id: string; reporterOffice?: string }): string {
-  const subject = `Emlak CRM şikayet: ${what.kind === 'ilan' ? 'ağdaki ilan' : 'ofis'}`;
+  const subject = `ValenCRM şikayet: ${what.kind === 'ilan' ? 'ağdaki ilan' : 'ofis'}`;
   const body = [
     'Şikayet nedeni (lütfen yazın):',
     '',

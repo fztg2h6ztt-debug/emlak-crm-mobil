@@ -9,7 +9,7 @@ import { Button, Card, Section, st as ui } from './ui';
 
 /** Şikayet ve telif bildirimi e-postası: konu ve doldurulacak alanlar hazır. */
 export function noticeMailto(to: string): string {
-  const subject = 'Emlak CRM: şikayet / telif bildirimi';
+  const subject = 'ValenCRM: şikayet / telif bildirimi';
   const body = ['Adınız ve iletişim bilginiz:', '', 'İçeriğin yeri (ilan başlığı, ofis adı ya da bağlantı):', '', 'Hangi hakkınızın ihlal edildiği ve bunu gösteren bilgi:', ''].join('\n');
   return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

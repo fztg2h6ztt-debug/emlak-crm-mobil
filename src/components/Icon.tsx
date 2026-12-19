@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'dash' | 'home' | 'users' | 'cal' | 'check' | 'link' | 'gear' | 'back' | 'plus' | 'close'
   | 'phone' | 'chat' | 'share' | 'edit' | 'trash' | 'search' | 'camera' | 'chevron' | 'star' | 'bell' | 'chart'
-  | 'map' | 'calc' | 'doc' | 'pin' | 'qr' | 'cube' | 'mic';
+  | 'map' | 'calc' | 'doc' | 'pin' | 'qr' | 'cube' | 'mic' | 'globe';
 
 export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const c = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -35,6 +35,12 @@ export function Icon({ name, size = 22, color = '#141210', strokeWidth = 2 }: { 
         <>
           <Rect x={9} y={2} width={6} height={12} rx={3} {...c} />
           <Path d="M5 10a7 7 0 0014 0M12 17v4M8 21h8" {...c} />
+        </>
+      )}
+      {name === 'globe' && (
+        <>
+          <Circle cx={12} cy={12} r={9} {...c} />
+          <Path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" {...c} />
         </>
       )}
       {name === 'link' && <Path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1" {...c} />}

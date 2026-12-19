@@ -127,7 +127,7 @@ function StoreTerms({ period }: { period: Period }) {
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
       <Text style={[ui.body16, { lineHeight: 22 }]}>
-        {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')}{' '}
+        {tx('ValenCRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')}{' '}
         {GOOGLE_IAP
           ? tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Google hesabınızdan alınır. İptal etmezseniz abonelik her dönem sonunda aynı süre ve fiyatla yenilenir. İptal ederseniz dönem sonuna kadar Premium açık kalır. Aboneliğinizi Google Play uygulamasında Profil > Ödemeler ve abonelikler > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')
           : tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar > Apple hesabınız > Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}

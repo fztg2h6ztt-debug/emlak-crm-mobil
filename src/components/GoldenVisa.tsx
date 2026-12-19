@@ -58,7 +58,7 @@ export function GoldenVisaBox({ f, price, set }: {
       />
       <Pressable
         onPress={() => set('features', toggle(flags, GOLDEN_VISA))}
-        style={[ui.chip, on && { backgroundColor: colors.dark }]}
+        style={[ui.chip, on && { backgroundColor: colors.solid }]}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: on }}
       >

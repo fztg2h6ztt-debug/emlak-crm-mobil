@@ -1,8 +1,7 @@
 import { BRAND } from './brand';
 
-// Taş zemin, siyah mürekkep, tuğla kırmızısı vurgu: web sürümüyle aynı renkler.
-// Firmaya özel sürümde BRAND.colors bunların üzerine yazılır.
-const base = {
+// Açık tema: taş zemin, siyah mürekkep, tuğla kırmızısı vurgu. Firmaya özel sürümler (Mostar) bunun üzerine yazar.
+const light = {
   background: '#E7E4DF',
   surface: '#FFFFFF',
   ink: '#141210',
@@ -21,7 +20,40 @@ const base = {
   grass: '#B9C9A5',
   window: '#FFE6A8',
   wall: '#F3EEE6',
+  /** Seçili düğme ve çip zemini; üstünde beyaz yazı durur. */
+  solid: '#141210',
+  /** Tam ekran tanıtım ve açılış zemini. */
+  deep: '#141210',
 };
+
+// ValenCRM koyu teması: valencrm.com ile aynı gece mavisi zemin, buz beyazı yazı, mavi vurgu (#2f7bff → camgöbeği #3fe0ff).
+// Vurgu mavisi beyaz yazıyla da koyu zeminde de okunur kalsın diye #2a6ff5 (her ikisinde yaklaşık 4,4:1).
+const valen: typeof light = {
+  background: '#060A14',
+  surface: '#0D1424',
+  ink: '#EEF3FF',
+  muted: '#9AA8C4',
+  line: '#1F2B45',
+  lineSoft: '#141D33',
+  brick: '#2A6FF5',
+  brickBg: '#12224A',
+  ok: '#18925D',
+  okBg: '#0E2A20',
+  warn: '#F2B84B',
+  warnBg: '#2E230D',
+  dark: '#1A2540',
+  darkMuted: '#7F8DB0',
+  sky: '#14213D',
+  grass: '#1D3B34',
+  window: '#FFD36B',
+  wall: '#2A3656',
+  solid: '#2A6FF5',
+  deep: '#02040A',
+};
+
+/** Koyu tema yalnız standart ValenCRM sürümünde; firmaya özel sürümler açık temada kalır. */
+export const isDark = !BRAND.id;
+const base = isDark ? valen : light;
 
 export const colors: typeof base = { ...base, ...BRAND.colors };
 
@@ -46,12 +78,13 @@ export const statusTone: Record<string, { bg: string; fg: string }> = {
 };
 
 export const typeHue: Record<string, string> = {
-  Daire: '#C8371E',
-  Villa: '#1F6B45',
-  Rezidans: '#2B4C8C',
-  'Müstakil ev': '#8A5A00',
-  Arsa: '#6B655D',
-  İşyeri: '#5A3F8C',
-  Dükkan: '#5A3F8C',
+  // Koyu temada aynı renklerin açık tonları; koyu zeminde görünsün.
+  Daire: isDark ? '#3FA9FF' : '#C8371E',
+  Villa: isDark ? '#3FD492' : '#1F6B45',
+  Rezidans: isDark ? '#8DA6FF' : '#2B4C8C',
+  'Müstakil ev': isDark ? '#F2B84B' : '#8A5A00',
+  Arsa: isDark ? '#9AA8C4' : '#6B655D',
+  İşyeri: isDark ? '#B794FF' : '#5A3F8C',
+  Dükkan: isDark ? '#B794FF' : '#5A3F8C',
   ...BRAND.typeHue,
 };
