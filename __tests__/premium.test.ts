@@ -30,7 +30,7 @@ describe('plan ve sınırlar', () => {
   });
   it('herkese ücretsiz dönemde her ofis Premium, bitiş FREE_UNTIL (kendi aboneliği daha uzunsa o)', () => {
     const now = Date.parse('2026-12-17');
-    expect(FREE_UNTIL.slice(0, 10)).toBe('2027-06-17');
+    expect(FREE_UNTIL.slice(0, 10)).toBe('2027-12-31');
     expect(inFreePeriod(now)).toBe(true);
     expect(inFreePeriod(Date.parse(FREE_UNTIL) + 1000)).toBe(false);
     expect(planOf({}, now)).toEqual({ plan: 'premium', until: FREE_UNTIL });

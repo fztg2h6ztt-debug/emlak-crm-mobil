@@ -67,7 +67,7 @@ export function installUrl(storeUrl: string = APP_STORE_URL): string {
 export const REPORT_EMAIL = 'gunaydinsalih@gmail.com';
 
 /**
- * Herkese ücretsiz dönem (Salih, 2026-12-17: "Herşey açık olsun", "6 ay"). Veritabanındaki office_is_premium() ile aynı tarih.
+ * Herkese ücretsiz dönem (Salih, 2026-12-17: "Herşey açık olsun", "6 ay"; 2026-12-19: 31 Aralık 2027'ye uzatıldı). Veritabanındaki office_is_premium() ile aynı tarih.
  * Bu tarihe kadar her ofis Premium sayılır; fiyat ve "Premium'a geç" görünmez (1.0.2 ile aynı kural).
  */
-export const FREE_UNTIL = '2027-06-17T23:59:59+03:00';
+export const FREE_UNTIL = '2027-12-31T23:59:59+03:00';
