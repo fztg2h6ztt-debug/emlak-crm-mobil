@@ -6,14 +6,14 @@ import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
 import { canUse } from '../lib/plan';
-import { loadNetworkSettings, setNetwork } from '../state/network';
+import { loadNetworkSettings, noteOptin, setNetwork } from '../state/network';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { PremiumLock } from './Premium';
 import { Button, Card, Field, Section, confirmDelete, st as ui } from './ui';
 import { tx } from '../lib/i18n';
 import { telInput } from '../lib/format';
-import { ShareAllNetwork } from './ShareAllNetwork';
+import { ShareAllNetwork, markShareAsked } from './ShareAllNetwork';
 
 export function NetworkSettingsCard() {
   const { me, plan, state, dispatch } = useStore();
@@ -55,11 +55,17 @@ export function NetworkSettingsCard() {
     setBusy(true);
     setMsg('');
     try {
+      const fresh = on && !optin;
       await setNetwork(on, phone);
+      noteOptin(me!.officeId, on);
       setOptin(on);
       setSavedTel(phone.trim());
       if (!on) for (const l of state.listings) if (l.network) dispatch({ type: 'setNetwork', listingId: l.id, on: false });
-      setMsg(on ? tx('Onay verildi. İlan sayfasından "Ofis ağında paylaş" ile ilan ekleyebilirsiniz.') : tx('Paylaşım kapatıldı; ilanlarınız ağdan çıkarıldı.'));
+      // Onay = paylaşım: yeni onayla ofisin aktif ilanları hemen ağa düşer; istenmeyen ilan, ilan sayfasından çıkarılır.
+      let shared = 0;
+      if (fresh) for (const l of state.listings) if (!l.network && (l.status === 'Aktif' || l.status === 'Opsiyonlu')) { dispatch({ type: 'setNetwork', listingId: l.id, on: true }); shared++; }
+      if (fresh) markShareAsked(me!.officeId);
+      setMsg(on ? (shared ? tx('Onay verildi; {0} aktif ilanınız ofis ağında paylaşıldı. İstemediğiniz ilanı ilan sayfasından ağdan çıkarabilirsiniz.', { 0: shared }) : tx('Onay verildi. Bundan sonra eklediğiniz aktif ilanlar ofis ağında paylaşılır.')) : tx('Paylaşım kapatıldı; ilanlarınız ağdan çıkarıldı.'));
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -78,7 +84,7 @@ export function NetworkSettingsCard() {
           <View style={{ flex: 1 }}>
             <Text style={[ui.bold, { fontSize: 15 }]}>{tx('Ofisler arası portföy paylaşımını kabul ediyorum')}</Text>
             <Text style={ui.meta}>
-              {tx('Onay veren ofisler birbirinin paylaştığı ilanları görür ve ortak satış talebi gönderir. Yalnızca ilan bilgisi paylaşılır; mal sahibi, tam adres ve müşteri bilgisi hiçbir ofise görünmez. Uygunsuz, yanıltıcı ya da yasa dışı ilan paylaşmamayı kabul edersiniz; şikayet edilen içerik kaldırılır ve kuralı çiğneyen ofis ağdan çıkarılır.')}
+              {tx('Onay verince aktif ilanlarınız ve sonradan eklediğiniz aktif ilanlar onay veren ofislerle paylaşılır; siz de onların ilanlarını görür, ortak satış talebi gönderirsiniz. İstemediğiniz ilanı ilan sayfasından ağdan çıkarabilirsiniz. Yalnızca ilan bilgisi (başlık, fiyat, oda, m², il, ilçe, mahalle, fotoğraflar) ve ofisinizin iletişim numarası paylaşılır; mal sahibi, tam adres, açıklama, teklifler ve müşteri bilgisi hiçbir ofise görünmez. Uygunsuz, yanıltıcı ya da yasa dışı ilan paylaşmamayı kabul edersiniz; şikayet edilen içerik kaldırılır ve kuralı çiğneyen ofis ağdan çıkarılır.')}
             </Text>
           </View>
           <Switch value={!!optin} disabled={!owner || busy || optin === null} onValueChange={toggle} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel={tx('Ofisler arası paylaşım')} />

@@ -48,3 +48,9 @@ export function usePref<T>(key: string, initial: T): [T, (v: T | ((old: T) => T)
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Bir ayarı bileşen dışından yazar (ör. ofis ağı onayı verilince "soru soruldu" işareti). */
+export function setPrefNow<T>(key: string, value: T): void {
+  cache.set(key, value);
+  AsyncStorage.setItem(PREFIX + key, JSON.stringify(value)).catch(() => {});
+}

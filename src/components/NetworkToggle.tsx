@@ -1,4 +1,4 @@
-// İlan sayfasında "Ofis ağında paylaş" anahtarı. Varsayılan kapalı; her ilan tek tek açılır.
+// İlan sayfasında "Ofis ağında paylaş" anahtarı. Onay veren ofiste aktif ilanlar varsayılan olarak paylaşılır; burada tek tek kapatılır.
 // Paylaşılınca diğer ofisler yalnızca ilan bilgisini görür: mal sahibi, tam adres, açıklama ve teklifler görünmez.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';

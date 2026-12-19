@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
 import { Picker } from '../components/Picker';
@@ -28,6 +28,7 @@ import { SHOW_PAID } from '../lib/storeRules';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
+import { useNetworkOptin } from '../state/network';
 
 const num = (s: string) => {
   const d = s.replace(/\D/g, '');
@@ -58,6 +59,10 @@ export default function ListingForm() {
   const [closedAt, setClosedAt] = useState(toDmy(existing?.closedAt));
   const [closedPrice, setClosedPrice] = useState(str(existing?.closedPrice));
   const [commission, setCommission] = useState(str(existing?.commission));
+  // Ofis ağına onay veren ofiste yeni ilan varsayılan olarak ağda paylaşılır; istenirse kapatılır.
+  const optin = useNetworkOptin();
+  const [netChoice, setNetChoice] = useState<boolean | undefined>(undefined);
+  const netOn = netChoice ?? (existing ? !!existing.network : true);
   // Oda sayısı listede yoksa (ör. 2+2, 7+2) "Diğer" seçilip elle yazılır.
   const [roomsOther, setRoomsOther] = useState(!!existing?.rooms && !(ROOMS as readonly string[]).includes(existing.rooms));
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
@@ -168,6 +173,7 @@ export default function ListingForm() {
         commissionPaid: closed && num(commission) ? !!f.commissionPaid : undefined,
         rooms: f.rooms.trim(),
         floors: floorsOf(f.floors) ?? undefined,
+        network: optin === true ? netOn || undefined : existing?.network,
     };
     dispatch({ type: 'saveListing', listing: saved });
     // Konum girilmediyse adresten (mahalle, ilçe, il) bulunur ki ilan haritada da görünsün. Kayıt beklemez.
@@ -265,6 +271,15 @@ export default function ListingForm() {
       <Chips label={tx('Para birimi')} options={CURRENCIES} value={f.currency ?? 'TRY'} onChange={(v) => v && set('currency', v)} labels={CURRENCY_LABELS} />
       {gr && f.deal === 'Satılık' ? <GoldenVisaBox f={f} price={num(price)} set={set} /> : null}
       <Chips label={tx('Durum')} options={LISTING_STATUS} value={f.status} onChange={(v) => v && setStatus(v)} />
+      {optin === true ? (
+        <View style={s.netRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[ui.bold, { fontSize: 15 }]}>{tx('Ofis ağında paylaş')}</Text>
+            <Text style={ui.meta}>{tx('Onay veren ofisler ilan bilgisini görür; mal sahibi ve müşteri bilgisi görünmez.')}</Text>
+          </View>
+          <Switch value={netOn} onValueChange={setNetChoice} trackColor={{ true: colors.brick, false: colors.line }} accessibilityLabel={tx('Ofis ağında paylaş')} />
+        </View>
+      ) : null}
       {closed && (
         <View style={s.box}>
           <Text style={[ui.bold, { fontSize: 16, marginBottom: 10 }]}>{f.status === 'Kiralandı' ? tx('Kira kapanışı') : tx('Satış kapanışı')}</Text>
@@ -377,6 +392,7 @@ const s = StyleSheet.create({
   pano: { width: 200, height: 100, borderRadius: 10, backgroundColor: colors.lineSoft },
   thumbBtn: { fontSize: 13, color: colors.ink, textDecorationLine: 'underline' },
   add: { width: 110, height: 100, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  netRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, marginBottom: 14, backgroundColor: colors.surface },
   box: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, marginBottom: 14, backgroundColor: colors.surface },
   chipsRow: { flexDirection: 'row', gap: 6, marginBottom: 14 },
   two: { flexDirection: 'row', gap: 10 },

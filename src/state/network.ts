@@ -36,6 +36,43 @@ export async function setNetwork(optin: boolean, tel: string): Promise<void> {
   if (error) throw new Error(trError(error));
 }
 
+/** Onay değişince ilan formu ve Panel'deki soru aynı değeri görsün. */
+export function noteOptin(officeId: string, optin: boolean) {
+  optinCache.set(officeId, optin);
+  optinSubs.forEach((f) => f());
+}
+
+// Ofisin ağ onayı; ilan formu ve Panel aynı değeri okur, onay değişince hepsi güncellenir.
+const optinCache = new Map<string, boolean>();
+const optinSubs = new Set<() => void>();
+
+/** Ofis ağa onay vermiş mi? Bilinmiyorsa null. Ağ bu ofiste kullanılamıyorsa false. */
+export function useNetworkOptin(): boolean | null {
+  const { me, plan } = useStore();
+  const officeId = me?.officeId ?? '';
+  const allowed = !!supabase && !!me && canUse('network', plan);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const f = () => bump((n) => n + 1);
+    optinSubs.add(f);
+    return () => { optinSubs.delete(f); };
+  }, []);
+  useEffect(() => {
+    if (!allowed || !officeId) return;
+    if (optinCache.has(officeId)) return;
+    let live = true;
+    loadNetworkSettings(officeId)
+      .then((s) => {
+        optinCache.set(officeId, !!s?.optin);
+        if (live) bump((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [allowed, officeId]);
+  if (!allowed) return false;
+  return optinCache.has(officeId) ? optinCache.get(officeId)! : null;
+}
+
 export async function loadNetwork(): Promise<{ listings: NetworkListing[]; offices: NetworkOffice[]; requests: NetworkRequest[] }> {
   const sb = need();
   const [l, o, r] = await Promise.all([sb.rpc('network_listings'), sb.rpc('network_offices'), sb.rpc('my_network_requests')]);
@@ -104,6 +141,7 @@ export function useNetwork() {
     try {
       const s = await loadNetworkSettings(me.officeId);
       setSettings(s);
+      noteOptin(me.officeId, !!s?.optin);
       if (s?.optin) {
         const d = await loadNetwork();
         setListings(d.listings);
