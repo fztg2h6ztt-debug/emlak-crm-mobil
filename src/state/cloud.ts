@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { CrmState } from '../data/types';
 import { planOf, type Plan } from '../lib/plan';
-import { fromRow, logToRow, rowToLog, toRow, type Row } from '../lib/rows';
+import { floorsColumn, fromRow, logToRow, noteFloorsColumn, rowToLog, toRow, type Row } from '../lib/rows';
 import type { Ops } from './sync';
 
 export interface Me {
@@ -23,6 +23,9 @@ export interface Member {
   name: string;
   role: 'owner' | 'agent';
 }
+
+/** Sunucu "floors sütunu yok" dediyse. */
+export const missingFloors = (error: unknown) => /floors/i.test(String((error as { message?: string })?.message ?? '')) && /column|sütun|schema/i.test(String((error as { message?: string })?.message ?? ''));
 
 const fail = (error: unknown) => {
   if (error) throw error;
@@ -60,6 +63,7 @@ export async function fetchAll(sb: SupabaseClient, me: Me, officeName: string, o
     loadMembers(sb),
   ]);
   for (const r of [l, c, a, t, act]) fail(r.error);
+  noteFloorsColumn((l.data ?? []) as Row[]);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
   return {
     members,
@@ -79,7 +83,12 @@ export async function fetchAll(sb: SupabaseClient, me: Me, officeName: string, o
 export async function push(sb: SupabaseClient, me: Me, o: Ops) {
   for (const u of o.upserts) {
     const f = toRow[u.table] as (x: unknown) => Row;
-    const { error } = await sb.from(u.table).upsert(u.items.map(f), { onConflict: 'id' });
+    let { error } = await sb.from(u.table).upsert(u.items.map(f), { onConflict: 'id' });
+    // Kat sayısı sütunu sunucuda henüz yoksa ilan onsuz yazılır; sütun eklenince kendiliğinden yazılmaya başlar.
+    if (error && u.table === 'listings' && missingFloors(error)) {
+      floorsColumn.known = false;
+      ({ error } = await sb.from(u.table).upsert(u.items.map(f), { onConflict: 'id' }));
+    }
     fail(error);
   }
   for (const d of o.deletes) {

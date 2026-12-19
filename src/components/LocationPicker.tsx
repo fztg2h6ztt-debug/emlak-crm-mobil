@@ -52,6 +52,7 @@ export function LocationPicker({ value, onChange, queries }: { value: LatLng | n
       setPaste('');
       setMsg(tx('Konum yapıştırılan bağlantıdan alındı.'));
     }
+    else if (/goo\.gl|maps\.app/i.test(v)) setMsg(tx('Kısa Google Haritalar bağlantısında konum yazmıyor. Google Haritalar\'da yerin üstüne basılı tutun, çıkan koordinatı (ör. 41.0151, 28.9795) kopyalayıp buraya yapıştırın.'));
   };
 
   return (

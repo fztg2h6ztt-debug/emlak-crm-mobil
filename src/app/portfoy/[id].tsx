@@ -30,6 +30,7 @@ import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 import { tx } from '../../lib/i18n';
 import { useMarket } from '../../lib/market';
+import { BALCONY, dealLabel, KITCHEN, oneOf } from '../../lib/features';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,7 +46,7 @@ export default function ListingDetail() {
   const matches = matchesForListing(l, state.clients);
   const appts = state.appts.filter((a) => a.listingId === l.id).sort((a, b) => b.date.localeCompare(a.date));
   const facts: [string, string | number | undefined][] = [
-    ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', l.floor], ['Bina yaşı', l.age],
+    ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', [l.floor, l.floors != null ? `${l.floors} katlı bina` : ''].filter(Boolean).join(' · ')], ['Bina yaşı', l.age], ['Mutfak', oneOf(l.features, KITCHEN)], ['Balkon', oneOf(l.features, BALCONY)],
     ['Isıtma', l.heat], ['Konum', [l.hood, l.district, l.city].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
     ...(gr && l.ada ? [['KAEK', l.ada] as [string, string]] : []),
   ];
@@ -105,7 +106,7 @@ export default function ListingDetail() {
           {money(l.price, l.currency)}
           {l.deal === 'Kiralık' ? <Text style={{ fontSize: 15, fontFamily: fonts.medium }}> {tx('/ay')}</Text> : null}
         </Text>
-        <Pill label={l.deal} />
+        <Pill label={dealLabel(l)} />
         <Pill label={l.status} />
       </View>
       <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 15 }} />

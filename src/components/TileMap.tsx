@@ -1,7 +1,7 @@
 // Paketsiz, anahtarsız harita: OpenStreetMap kareleri Web Mercator'a göre dizilir.
 // Kaydırma parmakla ya da fareyle, yakınlaştırma +/- düğmeleriyle. Kareler yalnızca görünürken istenir, toplu indirme yapılmaz.
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Linking, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ATTRIBUTION, ATTRIBUTION_URL, defaultCenter, fitBounds, fromScreen, LatLng, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles } from '../lib/geo';
 import { colors } from '../theme';
@@ -59,9 +59,15 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
   const lockScroll = useContext(ScrollLock);
   const lock = useRef(lockScroll);
   lock.current = lockScroll;
-  // Telefonda dokunulan yer, dokunulan kareye göre değil haritanın kendisine göre hesaplanmalı.
-  const box = useRef<React.ComponentRef<typeof View>>(null);
-  const origin = useRef<{ x: number; y: number } | null>(null);
+  // Sürükleme olayları saniyede 60-120 kez gelir; harita her ekran karesinde en çok bir kez yeniden çizilir.
+  const frame = useRef<number | null>(null);
+  const nextCenter = useRef<LatLng | null>(null);
+  const flush = () => {
+    frame.current = null;
+    if (nextCenter.current) setCenter(nextCenter.current);
+  };
+  const raf = (f: () => void) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : (setTimeout(f, 16) as unknown as number));
+  const caf = (id: number) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -73,18 +79,23 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
         onPanResponderGrant: () => {
           start.current = live.current.center;
           lock.current(true);
-          origin.current = null;
-          if (Platform.OS !== 'web') box.current?.measureInWindow((x: number, y: number) => (origin.current = { x, y }));
         },
-        onPanResponderMove: (_e, g) => setCenter(panBy(start.current, live.current.zoom, g.dx, g.dy)),
+        onPanResponderMove: (_e, g) => {
+          nextCenter.current = panBy(start.current, live.current.zoom, g.dx, g.dy);
+          if (frame.current == null) frame.current = raf(flush);
+        },
         onPanResponderRelease: (e, g) => {
           lock.current(false);
-          if (Math.abs(g.dx) + Math.abs(g.dy) > 4 || !pick.current) return;
+          if (frame.current != null) caf(frame.current);
+          frame.current = null;
+          if (Math.abs(g.dx) + Math.abs(g.dy) > 4) {
+            setCenter(panBy(start.current, live.current.zoom, g.dx, g.dy));
+            return;
+          }
+          if (!pick.current) return;
+          // Kareler dokunuşu almaz (pointerEvents none); dokunulan yer bu yüzden haritanın kendi köşesine göredir.
           const { center: c, zoom: z, size: sz } = live.current;
-          const o = origin.current;
-          const x = o ? e.nativeEvent.pageX - o.x : e.nativeEvent.locationX;
-          const y = o ? e.nativeEvent.pageY - o.y : e.nativeEvent.locationY;
-          pick.current(fromScreen(x, y, c, z, sz.w, sz.h));
+          pick.current(fromScreen(e.nativeEvent.locationX, e.nativeEvent.locationY, c, z, sz.w, sz.h));
         },
         onPanResponderTerminate: () => lock.current(false),
       }),
@@ -95,11 +106,20 @@ export function TileMap({ pins, height = 360, onPinPress, onPick, fitKey, initia
   const zoomBy = (d: number) => setZoom((z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z + d)));
 
   return (
-    <View ref={box} collapsable={false} style={[s.box, { height }]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View
+      style={[s.box, { height }]}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      // Parmak haritaya değer değmez sayfa kaydırması durur; böylece harita sürüklenirken sayfa kaymaz.
+      onTouchStart={() => lock.current(true)}
+      onTouchEnd={() => lock.current(false)}
+      onTouchCancel={() => lock.current(false)}
+    >
       <View style={StyleSheet.absoluteFill} {...responder.panHandlers}>
-        {tiles.map((t) => (
-          <Image key={t.key} source={{ uri: t.url }} style={[s.tile, { left: t.left, top: t.top }]} accessibilityIgnoresInvertColors />
-        ))}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          {tiles.map((t) => (
+            <Image key={t.key} source={{ uri: t.url }} style={[s.tile, { left: t.left, top: t.top }]} accessibilityIgnoresInvertColors fadeDuration={0} />
+          ))}
+        </View>
       </View>
       {size.w > 0 &&
         pins.map((p) => {

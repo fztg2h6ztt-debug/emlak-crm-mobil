@@ -10,6 +10,8 @@ import { EMPTY_SETTINGS, GR_TEMPLATES, TEMPLATES, type DocSettings } from '../..
 import { useMarket } from '../../lib/market';
 import { SHOW_PAID } from '../../lib/storeRules';
 import { usePref } from '../../state/prefs';
+import { useCustomTemplates } from '../../state/customContracts';
+import { CUSTOM_PREFIX, placeholders } from '../../lib/customContracts';
 import { useStore } from '../../state/Store';
 import { colors } from '../../theme';
 import { tx } from '../../lib/i18n';
@@ -23,6 +25,7 @@ export function ContractsPanel() {
   const missing = !settings.yetkiNo.trim() || !settings.address.trim();
   const gr = useMarket() === 'GR';
   const list = gr ? GR_TEMPLATES : TEMPLATES;
+  const own = useCustomTemplates();
 
   return (
     <>
@@ -44,6 +47,33 @@ export function ContractsPanel() {
             </View>
           </Card>
         ))}
+        <Section
+          title={tx('Ofisin kendi sözleşmeleri')}
+          right={own.owner ? <Button small label={tx('Yeni şablon')} icon="plus" onPress={() => router.push('/sablon')} /> : undefined}
+        >
+          {own.list.length ? (
+            own.list.map((t) => (
+              <Card key={t.id} style={{ marginBottom: 10 }} onPress={() => router.push({ pathname: '/belge', params: { kind: CUSTOM_PREFIX + t.id, ...(listingId ? { listingId } : {}) } })}>
+                <View style={s.row}>
+                  <Icon name="doc" size={22} color={colors.ink} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[ui.bold, { fontSize: 16 }]}>{t.title}</Text>
+                    <Text style={ui.meta}>{tx('{0} boşluk', { 0: placeholders(t.body).length })}</Text>
+                  </View>
+                  {own.owner ? <Button small label={tx('Düzenle')} icon="edit" onPress={() => router.push({ pathname: '/sablon', params: { id: t.id } })} /> : <Icon name="chevron" size={18} color={colors.muted} />}
+                </View>
+              </Card>
+            ))
+          ) : (
+            <Text style={[ui.meta, { marginBottom: 10 }]}>
+              {own.owner
+                ? tx('Kendi sözleşme metninizi ekleyin; doldurulacak boşlukları {Alan adı} biçiminde siz belirlersiniz. Hazır bir şablondan da başlayabilirsiniz.')
+                : tx('Ofis sahibi kendi sözleşme şablonlarını eklediğinde burada görünür.')}
+            </Text>
+          )}
+          {own.error ? <Text style={[ui.meta, { color: colors.brick }]}>{tx(own.error)}</Text> : null}
+        </Section>
+
         <Text style={[ui.meta, { marginTop: 4 }]}>
           {plan === 'premium' && logoUrl ? tx('Belgelerin üstüne ofis logonuz basılır.') : plan === 'premium' ? (SHOW_PAID ? tx('Ayarlar > Premium bölümünden logo eklerseniz belgelerin üstüne basılır.') : tx('Ayarlar > Ofis logosu bölümünden logo eklerseniz belgelerin üstüne basılır.')) : SHOW_PAID ? tx('Belgelerin üstünde ofis adınız yazar; logo Premium\'da basılır.') : tx('Belgelerin üstünde ofis adınız yazar.')}
         </Text>

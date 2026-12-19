@@ -2,6 +2,7 @@
 import type { Listing, Office } from '../data/types';
 import { fdate, money, today } from './format';
 import { listingPhotos } from './rows';
+import { BALCONY, dealLabel, FLAGS, KITCHEN, oneOf } from './features';
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -27,15 +28,18 @@ export type PresentationData = {
 
 export function presentationData(l: Listing, o: Office, logo?: string): PresentationData {
   const rows: [string, string | number | undefined][] = [
-    ['İşlem', l.deal],
+    ['İşlem', dealLabel(l)],
     ['Tip', l.type],
     ['Oda', l.rooms],
     ['Brüt m²', l.gross],
     ['Net m²', l.net],
     ['Kat', l.floor],
+    ['Kat sayısı', l.floors],
+    ['Mutfak', oneOf(l.features, KITCHEN).replace(' mutfak', '')],
+    ['Balkon', oneOf(l.features, BALCONY)],
     ['Bina yaşı', l.age],
     ['Isıtma', l.heat],
-    ['Özellikler', l.features?.join(', ')],
+    ['Özellikler', l.features?.filter((x) => !FLAGS.includes(x)).join(', ')],
   ];
   return {
     title: `${l.title} · ${o.name}`,

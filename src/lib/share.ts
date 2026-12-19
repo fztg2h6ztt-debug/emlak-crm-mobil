@@ -1,16 +1,17 @@
 import type { Client, Listing, Office } from '../data/types';
 import { budget, money } from './format';
 import { tourLink } from './tour';
+import { BALCONY, dealLabel, KITCHEN, oneOf } from './features';
 
 export function listingShareText(l: Listing, o: Office): string {
   const lines = [
-    `🏠 ${l.deal.toLocaleUpperCase('tr')} ${l.type.toLocaleUpperCase('tr')}`,
+    `🏠 ${dealLabel(l).toLocaleUpperCase('tr')} ${l.type.toLocaleUpperCase('tr')}`,
     l.title,
     `📍 ${[l.city && l.city !== 'İstanbul' ? l.city : '', l.district, l.hood].filter(Boolean).join(' / ')}`,
     `💰 ${money(l.price, l.currency)}${l.deal === 'Kiralık' ? ' /ay' : ''}`,
     `📐 ${l.gross ?? '-'} m² brüt · ${l.net ?? '-'} m² net${l.rooms ? ' · ' + l.rooms : ''}`,
   ];
-  const extra = [l.floor && `Kat: ${l.floor}`, l.age != null && `Bina yaşı: ${l.age}`].filter(Boolean).join(' · ');
+  const extra = [l.floor && `Kat: ${l.floor}${l.floors != null ? '/' + l.floors : ''}`, l.age != null && `Bina yaşı: ${l.age}`, oneOf(l.features, KITCHEN), oneOf(l.features, BALCONY)].filter(Boolean).join(' · ');
   if (extra) lines.push(`🏢 ${extra}`);
   if (l.heat) lines.push(`🔥 ${l.heat}`);
   if (l.features?.length) lines.push(`✅ ${l.features.join(' · ')}`);
@@ -37,6 +38,7 @@ export function sahibindenText(l: Listing): string {
     row('Oda sayısı', l.rooms),
     row('Bina yaşı', l.age),
     row('Bulunduğu kat', l.floor),
+    row('Kat sayısı', l.floors != null ? String(l.floors) : ''),
     row('Isıtma', l.heat),
     row('Özellikler', l.features?.join(', ')),
     row('İl', l.city),
@@ -173,4 +175,10 @@ export const SB_ACCOUNT = {
   login: 'https://secure.sahibinden.com/giris',
   newListing: 'https://banaozel.sahibinden.com/ilan-ver/adim-1/?state=new',
   office: 'https://banaozel.sahibinden.com/emlak-ofisim',
+} as const;
+
+/** sahibinden Pro (emlak ofisleri için) uygulamasının App Store sayfası; sahibinden.com'un kendi uygulaması (id1536917817). */
+export const SB_PRO_APP = {
+  ios: 'itms-apps://apps.apple.com/tr/app/id1536917817',
+  web: 'https://apps.apple.com/tr/app/sahibinden-pro/id1536917817',
 } as const;

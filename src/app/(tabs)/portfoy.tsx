@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,23 +7,38 @@ import { Icon } from '../../components/Icon';
 import { TileMap } from '../../components/TileMap';
 import { ListingCard } from '../../components/rows';
 import { Button, Chips, Empty, Field, IconButton, ScrollLock, SearchSelect, st as ui } from '../../components/ui';
-import { DEALS, LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
+import { LISTING_STATUS, LISTING_TYPES, ROOMS } from '../../data/types';
+import { DEAL_CHOICES } from '../../lib/features';
+import { PLACE_BATCH, needsPlace, placeMany } from '../../lib/autoPlace';
+import { useMarket } from '../../lib/market';
 import { filterListings } from '../../lib/office';
 import { canonIl, districtOptions, useHomeIl } from '../../lib/region';
 import { dealText } from '../../lib/deals';
 import { listingPos } from '../../lib/geo';
 import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 import { tx } from '../../lib/i18n';
 
 const digits = (v: string) => v.replace(/\D/g, '');
 const num = (v: string) => (v ? Number(v) : undefined);
 const SORTS = ['yeni', 'ucuz', 'pahali'] as const;
 const SORT_LABELS = { yeni: 'En yeni', ucuz: 'Fiyat artan', pahali: 'Fiyat azalan' };
+/** Portföyün üstündeki ana başlıklar; Tümü satılan ve kiralananları da gösterir. */
+const TABS = ['Aktif', 'Opsiyonlu', 'Pasif', 'Tümü'] as const;
+type TabName = (typeof TABS)[number];
 
 export default function Portfolio() {
-  const { state, plan } = useStore();
+  const { state, plan, dispatch } = useStore();
+  const market = useMarket();
+  const navigation = useNavigation();
+  // Portföy her açıldığında aktif ilanlarla başlar (alttaki Portföy sekmesine dokununca da).
+  const [tab, setTab] = useState<TabName>('Aktif');
+  useEffect(() => {
+    const off = (navigation as unknown as { addListener: (e: string, f: () => void) => () => void }).addListener('tabPress', () => setTab('Aktif'));
+    return off;
+  }, [navigation]);
+  const [placing, setPlacing] = useState('');
   const { deals } = useAlerts();
   const insets = useSafeAreaInsets();
   const [mapLock, setMapLock] = useState(false);
@@ -45,9 +60,18 @@ export default function Portfolio() {
   const [picked, setPicked] = useState<string>('');
 
   const list = useMemo(() => {
-    const r = filterListings(state.listings, { q, deal, type, city, district: dist, status, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
+    // Filtredeki Durum seçiliyse o geçerli; değilse üstteki başlık.
+    const st = status || (tab === 'Tümü' ? '' : tab);
+    const r = filterListings(state.listings, { q, deal, type, city, district: dist, status: st, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
     return r.sort(sort === 'ucuz' ? (a, b) => a.price - b.price : sort === 'pahali' ? (a, b) => b.price - a.price : (a, b) => b.created.localeCompare(a.created));
-  }, [state.listings, q, deal, type, city, dist, status, rooms, pMin, pMax, m2, ada, parsel, sort]);
+  }, [state.listings, q, deal, type, city, dist, status, tab, rooms, pMin, pMax, m2, ada, parsel, sort]);
+  const tabCount = (t: TabName) => (t === 'Tümü' ? state.listings.length : state.listings.filter((l) => l.status === t).length);
+  const unplaced = list.filter(needsPlace).length;
+  const placeAll = async () => {
+    setPlacing(tx('Konumlar aranıyor…'));
+    const r = await placeMany(list, market, (id, p) => dispatch({ type: 'setListingPos', id, lat: p.lat, lng: p.lng }), (d, t) => setPlacing(tx('Konumlar aranıyor {0}/{1}…', { 0: d, 1: t })));
+    setPlacing(r.found ? tx('{0} ilan adresinden haritaya yerleştirildi. Tam yeri ilanı düzenleyip Konum bölümünden düzeltebilirsiniz.', { 0: r.found }) : tx('Adresler haritada bulunamadı. İlanı düzenleyip Konum bölümünden haritaya dokunarak ekleyebilirsiniz.'));
+  };
   const pins = useMemo(
     () => list.flatMap((l) => { const pos = listingPos(l); return pos ? [{ id: l.id, pos, label: l.title, active: l.id === picked, tone: l.status === 'Pasif' || l.status === 'Satıldı' || l.status === 'Kiralandı' ? ('muted' as const) : undefined }] : []; }),
     [list, picked],
@@ -80,12 +104,23 @@ export default function Portfolio() {
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         data={view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
         scrollEnabled={(view === 'liste' || !!pickedListing || showFilters) && !mapLock}
+        canCancelContentTouches={!mapLock}
         keyExtractor={(l) => l.id}
         renderItem={({ item }) => <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ marginBottom: 12 }}>
+            <View style={s.tabs} accessibilityRole="tablist">
+              {TABS.map((t) => {
+                const on = !status && tab === t;
+                return (
+                  <Pressable key={t} onPress={() => { setTab(t); setStatus(''); }} style={[s.tab, on && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                    <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>{tx(t)} {tabCount(t)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <View style={s.searchRow}>
               <View style={s.search}>
                 <Icon name="search" size={18} color={colors.muted} />
@@ -105,7 +140,7 @@ export default function Portfolio() {
             </View>
             {showFilters && (
               <View style={{ marginTop: 12 }}>
-                <Chips label={tx('İşlem')} options={DEALS} value={deal as never} onChange={setDeal} allowEmpty />
+                <Chips label={tx('İşlem')} options={DEAL_CHOICES} value={deal as never} onChange={setDeal} allowEmpty />
                 <Chips label={tx('Tip')} options={LISTING_TYPES} value={type as never} onChange={setType} allowEmpty />
                 {cities.length > 1 ? <SearchSelect label={tx('İl')} options={cities} value={city} onChange={(v) => { setCity(v); setDist(''); }} allowEmpty placeholder={tx('Tümü')} /> : null}
                 <SearchSelect label={tx('İlçe')} options={districts} value={dist} onChange={setDist} allowEmpty placeholder={tx('Tümü')} />
@@ -138,6 +173,10 @@ export default function Portfolio() {
                   {noPos > 0 ? tx(' {0} ilanın konumu girilmemiş; ilanı düzenleyip Konum bölümünden ekleyebilirsiniz.', { 0: noPos }) : ''}
                   {pins.length > 0 && !pickedListing ? tx(' Ayrıntı için iğneye dokunun.') : ''}
                 </Text>
+                {unplaced > 0 && !placing.endsWith('…') ? (
+                  <Button small icon="map" style={{ alignSelf: 'flex-start', marginTop: 8 }} label={tx('Konumsuz {0} ilanı adresinden yerleştir', { 0: Math.min(unplaced, PLACE_BATCH) })} onPress={placeAll} />
+                ) : null}
+                {placing ? <Text style={[ui.meta, { marginTop: 6, color: colors.ink }]}>{placing}</Text> : null}
               </View>
             )}
           </View>
@@ -150,6 +189,11 @@ export default function Portfolio() {
 
 const s = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: 8 },
+  tabs: { flexDirection: 'row', gap: 6, marginBottom: 10 },
+  tab: { flex: 1, minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  tabText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
+  tabTextOn: { color: '#fff' },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, minHeight: 46 },
   searchInput: { flex: 1, fontSize: 16, color: colors.ink, paddingVertical: 10 },
   two: { flexDirection: 'row', gap: 10 },

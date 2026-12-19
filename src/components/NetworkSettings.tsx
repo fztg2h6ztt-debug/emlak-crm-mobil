@@ -12,6 +12,7 @@ import { colors } from '../theme';
 import { PremiumLock } from './Premium';
 import { Button, Card, Field, Section, confirmDelete, st as ui } from './ui';
 import { tx } from '../lib/i18n';
+import { telInput } from '../lib/format';
 
 export function NetworkSettingsCard() {
   const { me, plan, state, dispatch } = useStore();
@@ -87,7 +88,7 @@ export function NetworkSettingsCard() {
             <Field
               label={tx('Diğer ofislerin size ulaşacağı numara')}
               value={tel}
-              onChangeText={setTel}
+              onChangeText={(v) => setTel(telInput(v))}
               keyboardType="phone-pad"
               maxLength={40}
               placeholder={state.office.tel ? tx('Boş bırakılırsa ofis telefonu: {0}', { 0: state.office.tel }) : tx('Örn. 0532 000 00 00')}

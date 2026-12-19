@@ -27,6 +27,17 @@ export function revealDistance(fieldBottom: number, keyboardTop: number, gap = 2
   return d > 0 ? d : 0;
 }
 
+/**
+ * Odaklanan alanı görünen bölgenin (ekranın üstü ile klavyenin üstü arası) ortasına getirmek için kaydırma.
+ * Pozitif aşağı (içerik yukarı çıkar), negatif yukarı. Alan bölgeye sığmıyorsa üstü bölgenin üstüne hizalanır.
+ */
+export function centerDistance(fieldTop: number, fieldHeight: number, areaTop: number, areaBottom: number, pad = 12): number {
+  const area = areaBottom - areaTop;
+  if (!(area > 0)) return 0;
+  if (fieldHeight >= area - pad * 2) return Math.round(fieldTop - (areaTop + pad));
+  return Math.round(fieldTop + fieldHeight / 2 - (areaTop + areaBottom) / 2);
+}
+
 /** Yalnız web: klavye açıkken sayfanın altında kalan yükseklik, kapalıyken 0. */
 export function useWebKeyboardOverlap(): number {
   const [over, setOver] = useState(0);
@@ -48,5 +59,6 @@ export function useWebKeyboardOverlap(): number {
 /** Yalnız web: odaklanan alanı kaydırılan kutunun görünen kısmına getirir. */
 export function revealWebElement(el: unknown) {
   const node = el as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
-  node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  // Alan görünen bölgenin ortasına gelir (yazılan satır klavyenin hemen üstünde kalmasın).
+  node?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
 }

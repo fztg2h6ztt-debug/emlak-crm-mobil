@@ -6,14 +6,17 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Icon } from '../components/Icon';
 import { Picker } from '../components/Picker';
 import { Button, Chips, Field, MultiChips, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
-import { CURRENCIES, CURRENCY_LABELS, DEALS, HEATING, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
+import { CURRENCIES, CURRENCY_LABELS, HEATING, HOME_TYPES, LISTING_STATUS, LISTING_TYPES, PANO_MAX, PHOTO_MAX, ROOMS, type Listing } from '../data/types';
 import { curSymbol, money, today, uid } from '../lib/format';
 import { addMonths, fromDmy, toDmy } from '../lib/office';
 import { canonIl, districtOptions, ilList, ilceler, useHomeIl } from '../lib/region';
 import { homeCurrency, useMarket } from '../lib/market';
 import { GoldenVisaBox } from '../components/GoldenVisa';
 import { listingPhotos } from '../lib/rows';
-import { GOLDEN_VISA, cleanFeatures, featureGroup, heatList, heatText } from '../lib/features';
+import { BALCONY, DEAL_CHOICES, FLAGS, KITCHEN, applyDeal, cleanFeatures, dealLabel, featureGroup, heatList, heatText, oneOf, setOneOf, type DealChoice } from '../lib/features';
+import { floorsColumn, floorsOf } from '../lib/rows';
+import { formatTel } from '../lib/format';
+import { placeListing } from '../lib/autoPlace';
 import { sahibindenLink } from '../lib/share';
 import { cleanPanoramas, tourLink } from '../lib/tour';
 import { FxLine } from '../components/Fx';
@@ -55,6 +58,8 @@ export default function ListingForm() {
   const [closedAt, setClosedAt] = useState(toDmy(existing?.closedAt));
   const [closedPrice, setClosedPrice] = useState(str(existing?.closedPrice));
   const [commission, setCommission] = useState(str(existing?.commission));
+  // Oda sayısı listede yoksa (ör. 2+2, 7+2) "Diğer" seçilip elle yazılır.
+  const [roomsOther, setRoomsOther] = useState(!!existing?.rooms && !(ROOMS as readonly string[]).includes(existing.rooms));
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setF((o) => ({ ...o, [k]: v }));
   const districts = useMemo(
     () => districtOptions(f.city || homeIl, [...state.listings, ...state.clients.map((c) => ({ district: c.district }))], homeIl),
@@ -143,9 +148,7 @@ export default function ListingForm() {
       list = list.map((u) => done[u] ?? u);
       panoList = panoList.map((u) => done[u] ?? u);
     }
-    dispatch({
-      type: 'saveListing',
-      listing: {
+    const saved: Listing = {
         ...f, title: f.title.trim(), city: f.city.trim(), district: f.district.trim(), price: p, photos: list, photo: list[0] ?? '',
         heat: heatText(heatList(f.heat)),
         features: (() => {
@@ -163,8 +166,12 @@ export default function ListingForm() {
         buyerId: closed ? f.buyerId || undefined : undefined,
         commission: closed ? num(commission) : undefined,
         commissionPaid: closed && num(commission) ? !!f.commissionPaid : undefined,
-      },
-    });
+        rooms: f.rooms.trim(),
+        floors: floorsOf(f.floors) ?? undefined,
+    };
+    dispatch({ type: 'saveListing', listing: saved });
+    // Konum girilmediyse adresten (mahalle, ilçe, il) bulunur ki ilan haritada da görünsün. Kayıt beklemez.
+    if (!listingPos(saved)) placeListing(saved, market, (pos) => dispatch({ type: 'setListingPos', id: saved.id, lat: pos.lat, lng: pos.lng }));
     router.back();
   };
 
@@ -251,7 +258,7 @@ export default function ListingForm() {
       />
 
       <Field label={tx('İlan başlığı')} value={f.title} onChangeText={(v) => set('title', v)} placeholder={gr ? tx('Örn. Glyfada\'da deniz manzaralı daire') : tx('Örn. Moda\'da deniz manzaralı 3+1')} />
-      <Chips label={tx('İşlem')} options={DEALS} value={f.deal} onChange={(v) => v && set('deal', v)} />
+      <Chips label={tx('İşlem')} options={DEAL_CHOICES} value={dealLabel(f) as DealChoice} onChange={(v) => v && setF((o) => ({ ...o, ...applyDeal(v, o.features) }))} />
       <Chips label={tx('Emlak tipi')} options={LISTING_TYPES} value={f.type as never} onChange={(v) => v && set('type', v)} />
       <Field label={`${f.deal === 'Kiralık' ? tx('Aylık kira') : tx('Fiyat')} (${curSymbol(f.currency)})`} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="0" />
       {num(price) ? <Text style={[ui.meta, { marginTop: -8, marginBottom: 14 }]}>{money(num(price), f.currency)}{'  '}<FxLine amount={num(price)} cur={f.currency} /></Text> : null}
@@ -282,11 +289,37 @@ export default function ListingForm() {
         <View style={{ flex: 1 }}><Field label={tx('Brüt m²')} value={str(f.gross)} onChangeText={(v) => set('gross', num(v))} keyboardType="number-pad" /></View>
         <View style={{ flex: 1 }}><Field label={tx('Net m²')} value={str(f.net)} onChangeText={(v) => set('net', num(v))} keyboardType="number-pad" /></View>
       </View>
-      {f.type !== 'Arsa' && <Chips label={tx('Oda sayısı')} options={ROOMS} value={f.rooms as never} onChange={(v) => set('rooms', v)} allowEmpty />}
+      {f.type !== 'Arsa' && (
+        <>
+          <Chips
+            label={tx('Oda sayısı')}
+            options={[...ROOMS, 'Diğer'] as const}
+            value={(roomsOther ? 'Diğer' : f.rooms) as never}
+            onChange={(v) => {
+              if (v === 'Diğer') { setRoomsOther(true); set('rooms', ''); return; }
+              setRoomsOther(false);
+              set('rooms', v);
+            }}
+            allowEmpty
+          />
+          {roomsOther ? (
+            <Field label={tx('Oda sayısını yazın')} value={f.rooms} onChangeText={(v) => set('rooms', v.replace(/[^0-9+.,/ a-zA-ZçğıöşüÇĞİÖŞÜ]/g, ''))} placeholder={tx('Örn. 2+2, 7+2, 4.5+1')} maxLength={12} autoFocus />
+          ) : null}
+        </>
+      )}
       <View style={s.two}>
         <View style={{ flex: 1 }}><Field label={tx('Bulunduğu kat')} value={f.floor} onChangeText={(v) => set('floor', v)} placeholder={tx('Örn. 3, Zemin')} /></View>
-        <View style={{ flex: 1 }}><Field label={tx('Bina yaşı')} value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" /></View>
+        {f.type !== 'Arsa' && !(cloud && floorsColumn.known === false) ? (
+          <View style={{ flex: 1 }}><Field label={tx('Kat sayısı')} value={str(f.floors)} onChangeText={(v) => set('floors', num(v))} keyboardType="number-pad" placeholder={tx('Binanın kat sayısı')} maxLength={3} /></View>
+        ) : null}
       </View>
+      <Field label={tx('Bina yaşı')} value={str(f.age)} onChangeText={(v) => set('age', num(v))} keyboardType="number-pad" maxLength={3} />
+      {(HOME_TYPES as readonly string[]).includes(f.type) ? (
+        <>
+          <Chips label={tx('Mutfak')} options={KITCHEN} value={oneOf(f.features, KITCHEN) as never} onChange={(v) => set('features', setOneOf(f.features, KITCHEN, v))} allowEmpty />
+          <Chips label={tx('Balkon')} options={BALCONY} value={oneOf(f.features, BALCONY) as never} onChange={(v) => set('features', setOneOf(f.features, BALCONY, v))} allowEmpty />
+        </>
+      ) : null}
       {f.type !== 'Arsa' && (
         <MultiChips label={tx('Isıtma')} hint={tx('Birden çok seçebilirsiniz.')} options={heatOptions} value={heats} onChange={(v) => set('heat', heatText(v))} />
       )}
@@ -294,8 +327,8 @@ export default function ListingForm() {
         <MultiChips
           label={tx(group.title)}
           options={group.options}
-          value={cleanFeatures(f.features, f.type).filter((x) => x !== GOLDEN_VISA)}
-          onChange={(v) => set('features', (f.features ?? []).includes(GOLDEN_VISA) ? [...v, GOLDEN_VISA] : v)}
+          value={cleanFeatures(f.features, f.type).filter((x) => !FLAGS.includes(x))}
+          onChange={(v) => set('features', [...v, ...(f.features ?? []).filter((x) => FLAGS.includes(x))])}
         />
       )}
       <SearchSelect label={gr ? tx('Bölge birimi') : tx('İl')} options={ilList(market)} value={f.city} onChange={setCity} placeholder={tx('İl seçin')} allowCustom />
@@ -311,7 +344,7 @@ export default function ListingForm() {
       )}
       <LocationPicker value={listingPos(f)} onChange={(p) => setF((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} queries={geocodeQueries(f, market)} />
       <Field label={tx('Mal sahibi')} value={f.owner} onChangeText={(v) => set('owner', v)} />
-      <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', v)} keyboardType="phone-pad" placeholder={gr ? '69x xxx xxxx' : tx('05xx xxx xx xx')} />
+      <Field label={tx('Mal sahibi telefonu')} value={f.ownerTel} onChangeText={(v) => set('ownerTel', gr ? v : formatTel(v))} keyboardType="phone-pad" placeholder={gr ? '69x xxx xxxx' : tx('05xx xxx xx xx')} />
       <Field label={tx('Yetki belgesi bitişi')} value={auth} onChangeText={setAuth} placeholder={tx('GG.AA.YYYY')} keyboardType="numbers-and-punctuation" maxLength={10} />
       <View style={[s.chipsRow, { marginTop: -6 }]}>
         {([['3 ay', 3], ['6 ay', 6], ['1 yıl', 12]] as const).map(([label, n]) => (

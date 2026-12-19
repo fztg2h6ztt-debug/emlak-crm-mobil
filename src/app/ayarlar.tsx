@@ -17,7 +17,8 @@ import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
 import { FREE_UNTIL } from '../config';
 import { LegalLinks } from '../components/LegalLinks';
-import { fdate, today } from '../lib/format';
+import { AppPermissions } from '../components/AppPermissions';
+import { fdate, telInput, today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
 import { FREE_LIMITS, canInvite, usage } from '../lib/plan';
 import { FREE_PERIOD, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
@@ -139,7 +140,7 @@ export default function Settings() {
 
       <Card>
         <Field label={tx('Ofis adı')} value={office.name} onChangeText={edit('name')} editable={owner} />
-        <Field label={tx('Ofis telefonu')} value={office.tel} onChangeText={edit('tel')} keyboardType="phone-pad" editable={owner} />
+        <Field label={tx('Ofis telefonu')} value={office.tel} onChangeText={(v) => edit('tel')(telInput(v))} keyboardType="phone-pad" editable={owner} />
         <Field label={tx('Adınız (danışman)')} value={office.agent} onChangeText={edit('agent')} />
         <Text style={[ui.meta, { marginBottom: 12 }]}>
           {owner ? tx('Bu bilgiler paylaşılan ilan metninin altına eklenir.') : tx('Ofis adını ve telefonunu yalnızca ofis sahibi değiştirebilir.')}
@@ -273,6 +274,8 @@ export default function Settings() {
           </Card>
         </Section>
       )}
+
+      <AppPermissions />
 
       <LegalLinks />
     </Screen>

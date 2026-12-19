@@ -85,3 +85,34 @@ export const intlPhoneGr = (tel: string) => {
 };
 
 export const lower = (s: string) => s.toLocaleLowerCase('tr');
+
+/**
+ * Türkiye telefon numarasını yazarken boşluklarla böler: "05555555555" -> "0555 555 55 55",
+ * "+905555555555" -> "+90 555 555 55 55". Rakam dışındaki karakterler atılır (başta + kalır).
+ * Yazılan rakamlar değişmez; WhatsApp ve arama bağlantıları boşlukları zaten yok sayar.
+ */
+export function formatTel(v: string): string {
+  const plus = v.trim().startsWith('+');
+  let d = v.replace(/\D/g, '');
+  if (plus) {
+    if (!d.startsWith('90')) return '+' + d;
+    d = d.slice(2, 12);
+    return ['+90', group(d, [3, 3, 2, 2])].filter(Boolean).join(' ').trim();
+  }
+  if (d.startsWith('00')) return d;
+  if (d.startsWith('0')) return group(d.slice(0, 11), [4, 3, 2, 2]);
+  return group(d.slice(0, 10), [3, 3, 2, 2]);
+}
+/** Telefon kutusuna yazılanı biçimler: Türkiye'de 0555 555 55 55, Yunanistan'da olduğu gibi. */
+export const telInput = (v: string, m: Market = getMarket()) => (m === 'GR' ? v : formatTel(v));
+
+function group(d: string, sizes: number[]): string {
+  const out: string[] = [];
+  let i = 0;
+  for (const n of sizes) {
+    if (i >= d.length) break;
+    out.push(d.slice(i, i + n));
+    i += n;
+  }
+  return out.join(' ');
+}
