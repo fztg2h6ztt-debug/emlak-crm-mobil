@@ -55,7 +55,7 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
         </Text>
         <FxLine amount={l.price} cur={l.currency} style={{ fontSize: 13 }} />
         <Text style={s.title} numberOfLines={2}>{l.title}</Text>
-        <Text style={ui.meta}>{[l.type, l.rooms, (l.net ?? l.gross) ? `${l.net ?? l.gross} m²` : '', [l.district, l.hood].filter(Boolean).join(', ')].filter(Boolean).join('  ·  ')}</Text>
+        <Text style={ui.meta}>{[tx(l.type), l.rooms, (l.net ?? l.gross) ? `${l.net ?? l.gross} m²` : '', [l.district, l.hood].filter(Boolean).join(', ')].filter(Boolean).join('  ·  ')}</Text>
       </View>
     </Pressable>
     <PhotoViewer photos={pics} index={viewing} onClose={() => setViewing(null)} title={l.title} />

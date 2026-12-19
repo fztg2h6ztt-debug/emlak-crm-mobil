@@ -9,6 +9,7 @@ import { Icon } from '../Icon';
 import { Button, Card, Field, SearchSelect, Section, st as ui } from '../ui';
 import { coordLine, EMPTY_QUERY, missingFor, parcelLine, queryFromListing, TKGM_LINKS, type ParcelQuery } from '../../lib/tapu';
 import { useStore } from '../../state/Store';
+import { useHomeIl } from '../../lib/region';
 import { colors } from '../../theme';
 import { tx } from '../../lib/i18n';
 
@@ -36,7 +37,13 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
   const { state } = useStore();
   const titles = useMemo(() => state.listings.map((l) => l.title || l.id), [state.listings]);
   const [pick, setPick] = useState('');
-  const [q, setQ] = useState<ParcelQuery>(EMPTY_QUERY);
+  // İl boş başlamasın: ofisin çalıştığı il (ilanlardan ya da seçilen bölgeden) önceden yazılır.
+  const { il: homeIl } = useHomeIl(state.listings.map((l) => l.city));
+  const blank = (): ParcelQuery => ({ ...EMPTY_QUERY, city: homeIl });
+  const [q, setQ] = useState<ParcelQuery>(blank);
+  useEffect(() => {
+    if (homeIl) setQ((o) => (o.city ? o : { ...o, city: homeIl }));
+  }, [homeIl]);
   const [copied, setCopied] = useState('');
   const [openMsg, setOpenMsg] = useState('');
   // Uygulama TKGM'ye sorgu göndermez (TKGM izinsiz servis erişimine izin vermiyor). Yazılan bilgiler panoya kopyalanır,
@@ -59,7 +66,7 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
   const fill = (title: string) => {
     setPick(title);
     const l = state.listings.find((x) => (x.title || x.id) === title);
-    setQ(l ? queryFromListing(l) : EMPTY_QUERY);
+    setQ(l ? queryFromListing(l) : blank());
   };
   useEffect(() => {
     const l = listingId ? state.listings.find((x) => x.id === listingId) : undefined;
@@ -104,10 +111,10 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
                 <Button small label={copied === 'coord' ? tx('Kopyalandı') : tx('Kopyala')} onPress={() => doCopy('coord', coord)} />
               </View>
             ) : null}
+            {missing.length && !coord ? <Text style={[ui.meta, { marginTop: 10, color: colors.brick }]}>{tx('Sorgu için')} {missing.join(', ')} {tx('gerekli.')}</Text> : null}
             <Button label={line ? tx('Kopyala ve TKGM Parsel Sorgu\'yu aç') : tx('TKGM Parsel Sorgu\'yu aç')} icon="link" kind="primary" onPress={() => void openParsel()} style={{ marginTop: 12 }} />
             <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Sorgu TKGM\'nin resmi sayfasında yapılır; TKGM başka uygulamaların doğrudan sorgu yapmasına izin vermediği için sonuç bu ekrana gelmez.')}</Text>
             {openMsg ? <Text style={[ui.meta, { marginTop: 6, color: colors.ink }]}>{openMsg}</Text> : null}
-            {missing.length && !coord ? <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Sorgu için')} {missing.join(', ')} {tx('gerekli.')}</Text> : null}
           </Card>
           <Card style={{ marginTop: 10 }}>
             <Text style={[ui.bold, { marginBottom: 6 }]}>{tx('Parsel Sorgu\'da nasıl aranır')}</Text>

@@ -1,7 +1,7 @@
 import type { Client, Listing, Office } from '../data/types';
 import { budget, money } from './format';
 import { tourLink } from './tour';
-import { BALCONY, dealLabel, KITCHEN, oneOf } from './features';
+import { BALCONY, dealLabel, KITCHEN, isDevren, oneOf, plainFeatures } from './features';
 
 export function listingShareText(l: Listing, o: Office): string {
   const lines = [
@@ -9,12 +9,14 @@ export function listingShareText(l: Listing, o: Office): string {
     l.title,
     `📍 ${[l.city && l.city !== 'İstanbul' ? l.city : '', l.district, l.hood].filter(Boolean).join(' / ')}`,
     `💰 ${money(l.price, l.currency)}${l.deal === 'Kiralık' ? ' /ay' : ''}`,
-    `📐 ${l.gross ?? '-'} m² brüt · ${l.net ?? '-'} m² net${l.rooms ? ' · ' + l.rooms : ''}`,
   ];
-  const extra = [l.floor && `Kat: ${l.floor}${l.floors != null ? '/' + l.floors : ''}`, l.age != null && `Bina yaşı: ${l.age}`, oneOf(l.features, KITCHEN), oneOf(l.features, BALCONY)].filter(Boolean).join(' · ');
+  // Boş m² "-" olarak yazılmaz; m² de oda da yoksa satır hiç çıkmaz.
+  const size = [l.gross != null && `${l.gross} m² brüt`, l.net != null && `${l.net} m² net`, l.rooms].filter(Boolean).join(' · ');
+  if (size) lines.push(`📐 ${size}`);
+  const extra = [l.floor ? `Kat: ${l.floor}${l.floors != null ? '/' + l.floors : ''}` : l.floors != null && `${l.floors} katlı bina`, l.age != null && `Bina yaşı: ${l.age}`, oneOf(l.features, KITCHEN), oneOf(l.features, BALCONY)].filter(Boolean).join(' · ');
   if (extra) lines.push(`🏢 ${extra}`);
   if (l.heat) lines.push(`🔥 ${l.heat}`);
-  if (l.features?.length) lines.push(`✅ ${l.features.join(' · ')}`);
+  if (plainFeatures(l).length) lines.push(`✅ ${plainFeatures(l).join(' · ')}`);
   if (l.desc) lines.push('', l.desc);
   const tour = tourLink(l.tourUrl);
   if (tour.url) lines.push('', `🧭 3D tur: ${tour.url}`);
@@ -30,7 +32,8 @@ export function listingShareText(l: Listing, o: Office): string {
 export function sahibindenText(l: Listing): string {
   const row = (k: string, v?: string | number) => (v === undefined || v === '' ? '' : `${k}: ${v}`);
   return [
-    row('Kategori', `Emlak > ${l.type === 'Arsa' ? 'Arsa' : l.type === 'İşyeri' || l.type === 'Dükkan' ? 'İşyeri' : 'Konut'} > ${l.deal} > ${l.type}`),
+    // Devren ilanları sahibinden'de İşyeri altında "Devren Satılık / Devren Kiralık" kategorisindedir.
+    row('Kategori', `Emlak > ${l.type === 'Arsa' ? 'Arsa' : l.type === 'İşyeri' || l.type === 'Dükkan' || isDevren(l) ? 'İşyeri' : 'Konut'} > ${dealLabel(l)} > ${l.type}`),
     row('İlan başlığı', l.title),
     row('Fiyat', `${l.price} ${l.currency === 'TRY' || !l.currency ? 'TL' : l.currency}`),
     row('m² (brüt)', l.gross),
@@ -40,7 +43,9 @@ export function sahibindenText(l: Listing): string {
     row('Bulunduğu kat', l.floor),
     row('Kat sayısı', l.floors != null ? String(l.floors) : ''),
     row('Isıtma', l.heat),
-    row('Özellikler', l.features?.join(', ')),
+    row('Mutfak', oneOf(l.features, KITCHEN)),
+    row('Balkon', oneOf(l.features, BALCONY)),
+    row('Özellikler', plainFeatures(l).join(', ')),
     row('İl', l.city),
     row('İlçe', l.district),
     row('Mahalle', l.hood),
