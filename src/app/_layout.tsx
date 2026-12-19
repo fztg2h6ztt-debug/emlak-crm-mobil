@@ -24,6 +24,8 @@ import { loadLang, tx, useLang } from '../lib/i18n';
 import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
+import { DesktopShell } from '../components/DesktopShell';
+import { useDesktop } from '../lib/desktop';
 import { ConsentGate } from '../components/ConsentGate';
 import { useInfoEmail } from '../lib/infoEmail';
 
@@ -39,6 +41,8 @@ export default function RootLayout() {
   useEffect(() => { if (loaded) installGreekFont(); }, [loaded]);
   // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
   const intro = useIntroVisible();
+  // Bilgisayar ekranında (web, 1024 piksel ve üstü) yan menülü geniş düzen; telefonda değişiklik yok.
+  const desktop = useDesktop();
   if ((!loaded && !error) || !langReady) return null;
 
   return (
@@ -46,8 +50,8 @@ export default function RootLayout() {
       <StoreProvider>
         <StatusBar style="dark" />
         <View style={st.outer}>
-          <View key={lang} style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
-            <WhenReady>
+          <View key={lang} style={[st.frame, desktop && st.frameWide, topGap > 0 && { paddingTop: topGap }]}>
+            <WhenReady desktop={desktop}>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="portfoy/[id]" />
@@ -91,7 +95,7 @@ export default function RootLayout() {
  * Kayıtlı veriler okunana kadar ekran çizilmez; örnek verilerin bir an görünüp kaybolmasını önler.
  * Ortak veritabanında önce giriş, sonra ofis seçimi istenir.
  */
-function WhenReady({ children }: { children: ReactNode }) {
+function WhenReady({ children, desktop }: { children: ReactNode; desktop?: boolean }) {
   const { status, syncError, reconnect, signOut, me } = useStore();
   const { pending } = useRecovery();
   useWelcomeMessage(status === 'ready' && !pending);
@@ -106,7 +110,7 @@ function WhenReady({ children }: { children: ReactNode }) {
   if (status === 'ready')
     return (
       <ConsentGate active onSignOut={signOut}>
-        {children}
+        <DesktopShell desktop={!!desktop}>{children}</DesktopShell>
       </ConsentGate>
     );
   if (status === 'signedOut') return <AuthScreen />;
@@ -137,4 +141,6 @@ const st = StyleSheet.create({
   // Web'de geniş ekranlarda uygulamayı telefon genişliğinde ortala.
   outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#D4CFC7' : colors.background, alignItems: 'center' },
   frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, backgroundColor: colors.background, overflow: 'hidden' },
+  // Bilgisayar ekranında tüm pencere kullanılır; içerik DesktopShell içinde en fazla 1080 piksel genişler.
+  frameWide: { maxWidth: undefined },
 });
