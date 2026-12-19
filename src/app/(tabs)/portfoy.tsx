@@ -207,7 +207,7 @@ const s = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: 8 },
   tabs: { flexDirection: 'row', gap: 6 },
   tab: { minWidth: 64, minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  tabOn: { backgroundColor: colors.solid, borderColor: colors.solid },
   tabText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
   tabTextOn: { color: '#fff' },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, minHeight: 46 },

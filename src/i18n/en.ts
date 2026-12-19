@@ -1,5 +1,8 @@
 /** English translations. Key is the Turkish source text. */
 export const EN: Record<string, string> = {
+  "SİSTEM HAZIR": "SYSTEM READY",
+  "ValenCRM hakkında bilgi, fiyatlar ve demo talebi web sitemizde.": "Information about ValenCRM, pricing and demo requests are on our website.",
+  "Web sitesi": "Website",
   " · {0} tarihinden beri": " · since {0}",
   " · yapıldı": " · done",
   " (siz)": " (you)",
@@ -304,6 +307,8 @@ export const EN: Record<string, string> = {
   "Emin misiniz?": "Are you sure?",
   "Emlak CRM": "Emlak CRM",
   "Emlak CRM Premium,": "Emlak CRM Premium,",
+  "ValenCRM": "ValenCRM",
+  "ValenCRM Premium,": "ValenCRM Premium,",
   "Emlak ofisim": "My real estate office",
   "Emlak tipi": "Property type",
   "Emlak vergi değeri (TL, isteğe bağlı)": "Property tax value (TL, optional)",
@@ -1171,6 +1176,7 @@ export const EN: Record<string, string> = {
   "İleri": "Next",
   "Başlayalım": "Let's start",
   "Emlak CRM'e hoş geldiniz": "Welcome to Emlak CRM",
+  "ValenCRM'e hoş geldiniz": "Welcome to ValenCRM",
   "Portföyünüz, müşterileriniz ve randevularınız tek yerde, ofisinizdeki herkesle birlikte.": "Your listings, clients and appointments in one place, shared with everyone in your office.",
   "Eşleşme kendiliğinden": "Matching happens by itself",
   "Yeni ilan girince ona uygun müşterileriniz hemen çıkar; tek dokunuşla WhatsApp'tan haber verirsiniz.": "Add a new listing and the clients who fit it appear at once; one tap lets them know on WhatsApp.",

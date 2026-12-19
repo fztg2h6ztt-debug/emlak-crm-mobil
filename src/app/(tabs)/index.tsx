@@ -18,6 +18,7 @@ import { alertWhy, offerText } from '../../lib/alerts';
 import { reportsDue } from '../../lib/ownerReport';
 import { canUse } from '../../lib/plan';
 import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
+import { SITE_LABEL, openSite } from '../../lib/site';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { useNetwork } from '../../state/network';
@@ -65,6 +66,8 @@ export default function Panel() {
 
       {/* Üst sekmeler: alt çubuğa eklenmeyen araçlar burada. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.topTabs} style={{ marginBottom: 12 }}>
+        {/* ValenCRM web sitesi; firmaya özel sürümlerde (Mostar) yok. */}
+        {BRAND.id ? null : <TopTab icon="globe" label={SITE_LABEL} onPress={() => void openSite()} />}
         {lang === 'tr' ? <TopTab icon="mic" label="Asistan" onPress={() => router.push('/asistan')} /> : null}
         <TopTab icon="star" label={tx('Eşleşme')} onPress={() => router.push('/eslesme')} />
         <TopTab icon="map" label={tx('Harita')} onPress={() => router.push('/harita')} />

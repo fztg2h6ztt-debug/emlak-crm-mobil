@@ -75,7 +75,7 @@ export function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListi
   const gv = networkGoldenVisa(n);
   // Başka ülkedeki ofise yazarken ortak dil İngilizce; aynı ülkede kendi dilimiz.
   const waText = abroad
-    ? `Hello, I am writing about your listing "${n.title}" shared on the Emlak CRM office network.`
+    ? `Hello, I am writing about your listing "${n.title}" shared on the ValenCRM office network.`
     : tx('Merhaba, ofisler arası ağda paylaştığınız "{0}" ilanı hakkında yazıyorum.', { 0: n.title });
   return (
     <Card style={{ marginBottom: 10 }}>

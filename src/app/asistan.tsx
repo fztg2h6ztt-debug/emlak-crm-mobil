@@ -246,7 +246,7 @@ function MatchList({ plan, title }: { plan: Ready; title: string }) {
 const s = StyleSheet.create({
   micRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   mic: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.brick, alignItems: 'center', justifyContent: 'center' },
-  micOn: { backgroundColor: colors.ink },
+  micOn: { backgroundColor: colors.solid },
   input: { marginTop: 14, minHeight: 120, textAlignVertical: 'top', fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, padding: 12 },
   err: { marginTop: 8, fontFamily: fonts.medium, fontSize: 14, color: colors.brick },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },

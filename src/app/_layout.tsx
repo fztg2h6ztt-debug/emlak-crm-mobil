@@ -19,15 +19,20 @@ import { useWelcomeMessage } from '../lib/welcome';
 import { usePremiumSync } from '../lib/purchase';
 import { recovery, useRecovery } from '../state/recovery';
 import { StoreProvider, useStore } from '../state/Store';
-import { colors } from '../theme';
+import { colors, isDark } from '../theme';
 import { loadLang, tx, useLang } from '../lib/i18n';
 import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
+import { LaunchGlitch } from '../components/LaunchGlitch';
+import { BRAND } from '../brand';
 import { ConsentGate } from '../components/ConsentGate';
 import { useInfoEmail } from '../lib/infoEmail';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
+// ValenCRM açılışı yalnız telefon uygulamasında (web'de valencrm.com kendi açılışını oynatır); önizleme derlemesinde web'de de.
+const LAUNCH = !BRAND.id && (Platform.OS !== 'web' || process.env.EXPO_PUBLIC_LAUNCH_PREVIEW === '1');
+
 const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
 
 export default function RootLayout() {
@@ -39,12 +44,13 @@ export default function RootLayout() {
   useEffect(() => { if (loaded) installGreekFont(); }, [loaded]);
   // İlk açılışta (girişten önce de) kısa tanıtım; bir kez izlenince bu cihazda bir daha çıkmaz.
   const intro = useIntroVisible();
+  const [launch, setLaunch] = useState(LAUNCH);
   if ((!loaded && !error) || !langReady) return null;
 
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         <View style={st.outer}>
           <View key={lang} style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
             <WhenReady>
@@ -81,6 +87,7 @@ export default function RootLayout() {
             </WhenReady>
             {intro ? <Intro /> : null}
           </View>
+          {launch ? <LaunchGlitch onDone={() => setLaunch(false)} /> : null}
         </View>
       </StoreProvider>
     </SafeAreaProvider>
@@ -135,6 +142,6 @@ function WhenReady({ children }: { children: ReactNode }) {
 const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: colors.background },
   // Web'de geniş ekranlarda uygulamayı telefon genişliğinde ortala.
-  outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#D4CFC7' : colors.background, alignItems: 'center' },
+  outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? (isDark ? '#02040A' : '#D4CFC7') : colors.background, alignItems: 'center' },
   frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, backgroundColor: colors.background, overflow: 'hidden' },
 });

@@ -15,6 +15,7 @@ import { amIAdmin } from '../lib/admin';
 import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
 import { LegalLinks } from '../components/LegalLinks';
+import { SITE_LABEL, openSite } from '../lib/site';
 import { AppPermissions } from '../components/AppPermissions';
 import { telInput, today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
@@ -263,6 +264,14 @@ export default function Settings() {
 
       <AppPermissions />
 
+      {BRAND.id ? null : (
+        <Section title={tx('Web sitesi')}>
+          <Card>
+            <Text style={[ui.body16, { marginBottom: 12 }]}>{tx('ValenCRM hakkında bilgi, fiyatlar ve demo talebi web sitemizde.')}</Text>
+            <Button small icon="globe" label={SITE_LABEL} kind="primary" onPress={() => void openSite()} style={{ alignSelf: 'flex-start' }} />
+          </Card>
+        </Section>
+      )}
       <LegalLinks />
     </Screen>
   );

@@ -124,7 +124,7 @@ function AppleTerms({ period }: { period: Period }) {
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
       <Text style={[ui.body16, { lineHeight: 22 }]}>
-        {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')} {tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
+        {tx('ValenCRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')} {tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
       </Text>
       <Text style={[ui.meta, { lineHeight: 19 }]}>
         {tx('Premium satın aldığınız anda kullanıma açılan elektronik bir hizmettir; Mesafeli Sözleşmeler Yönetmeliği m. 15 gereği cayma hakkı kullanılamaz. İade talepleri {0} üzerinden, mağazanın iade kurallarına göre yapılır.', { 0: 'App Store' })}

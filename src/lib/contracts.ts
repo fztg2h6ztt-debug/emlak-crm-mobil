@@ -77,7 +77,7 @@ export interface DocTemplate {
 }
 
 export const NOTICE =
-  'Bu belge Emlak CRM şablonundan hazırlanmıştır ve hukuki danışmanlık değildir. İmzalamadan önce taraflarca kontrol edilmesi, gerekiyorsa bir avukata danışılması önerilir.';
+  'Bu belge ValenCRM şablonundan hazırlanmıştır ve hukuki danışmanlık değildir. İmzalamadan önce taraflarca kontrol edilmesi, gerekiyorsa bir avukata danışılması önerilir.';
 export const BLANK = '............................................';
 const blank = (v?: string) => (v && v.trim() ? v.trim() : BLANK);
 
@@ -426,11 +426,11 @@ export const DOC_WORDS: Record<DocLang, { name: string; dateSign: string; sign: 
   tr: { name: 'Adı soyadı:', dateSign: 'Tarih ve imza', sign: 'İmza:', notice: NOTICE },
   el: {
     name: 'Ονοματεπώνυμο:', dateSign: 'Ημερομηνία και υπογραφή', sign: 'Υπογραφή:',
-    notice: 'Το έγγραφο συντάχθηκε από υπόδειγμα του Emlak CRM και δεν αποτελεί νομική συμβουλή. Ελέγξτε το πριν από την υπογραφή και, αν χρειάζεται, συμβουλευτείτε δικηγόρο.',
+    notice: 'Το έγγραφο συντάχθηκε από υπόδειγμα του ValenCRM και δεν αποτελεί νομική συμβουλή. Ελέγξτε το πριν από την υπογραφή και, αν χρειάζεται, συμβουλευτείτε δικηγόρο.',
   },
   en: {
     name: 'Full name:', dateSign: 'Date and signature', sign: 'Signature:',
-    notice: 'This document was prepared from an Emlak CRM template and is not legal advice. Check it before signing and consult a lawyer if needed.',
+    notice: 'This document was prepared from a ValenCRM template and is not legal advice. Check it before signing and consult a lawyer if needed.',
   },
 };
 

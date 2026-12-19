@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import type { Listing } from '../data/types';
-import { colors, typeHue } from '../theme';
+import { colors, typeHue, isDark } from '../theme';
 
 /** İlanın fotoğrafı; yoksa veya açılamazsa emlak tipine göre çizilmiş bir görsel. */
 export function ListingPhoto({ listing, height }: { listing: Listing; height: number }) {
@@ -23,7 +23,7 @@ function HouseArt({ type }: { type: string }) {
   if (type === 'Arsa') {
     return (
       <Svg width="100%" height="100%" viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice">
-        <Rect width={320} height={200} fill="#DFE8D6" />
+        <Rect width={320} height={200} fill={isDark ? '#122033' : '#DFE8D6'} />
         <Path d="M0 130 Q160 100 320 130 V200 H0Z" fill={colors.grass} />
         <Path d="M60 175 L120 120 L250 125 L280 180Z" fill="none" stroke={hue} strokeWidth={3} strokeDasharray="8 6" />
         {[[60, 175], [120, 120], [250, 125], [280, 180]].map(([x, y]) => (
@@ -39,13 +39,13 @@ function HouseArt({ type }: { type: string }) {
         wins.push(<Rect key={`${r}-${c}`} x={112 + c * 25} y={40 + r * 24} width={14} height={14} fill={(r * 4 + c) % 5 === 1 ? colors.window : colors.wall} />);
     return (
       <Svg width="100%" height="100%" viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice">
-        <Rect width={320} height={200} fill="#E9E3D9" />
-        <Rect x={30} y={80} width={60} height={120} fill="#CFC7BB" />
-        <Rect x={230} y={60} width={70} height={140} fill="#CFC7BB" />
+        <Rect width={320} height={200} fill={isDark ? '#101A2E' : '#E9E3D9'} />
+        <Rect x={30} y={80} width={60} height={120} fill={isDark ? '#1C2944' : '#CFC7BB'} />
+        <Rect x={230} y={60} width={70} height={140} fill={isDark ? '#1C2944' : '#CFC7BB'} />
         <Rect x={100} y={26} width={120} height={174} fill={hue} />
         <Rect x={200} y={26} width={20} height={174} fill="#000" opacity={0.12} />
         {wins}
-        <Rect x={0} y={192} width={320} height={8} fill="#8D867C" />
+        <Rect x={0} y={192} width={320} height={8} fill={isDark ? '#2A3656' : '#8D867C'} />
       </Svg>
     );
   }

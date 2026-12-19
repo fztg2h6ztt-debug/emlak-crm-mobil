@@ -1,5 +1,5 @@
 // Firmaya özel sürümler. Hangi sürümün derleneceğini EXPO_PUBLIC_BRAND belirler
-// (boşsa standart Emlak CRM). Örnek: EXPO_PUBLIC_BRAND=mostar npm run build:pages
+// (boşsa standart ValenCRM, 1.0.3'e kadar adı Emlak CRM'di). Örnek: EXPO_PUBLIC_BRAND=mostar npm run build:pages
 import type { ImageSourcePropType } from 'react-native';
 
 export interface Brand {
@@ -20,7 +20,7 @@ export interface Brand {
   typeHue?: Record<string, string>;
 }
 
-const standard: Brand = { id: '', appName: 'Emlak CRM', officeName: 'Emlak Ofisi', demo: false };
+const standard: Brand = { id: '', appName: 'ValenCRM', officeName: 'Emlak Ofisi', demo: false };
 
 const mostar: Brand = {
   id: 'mostar',

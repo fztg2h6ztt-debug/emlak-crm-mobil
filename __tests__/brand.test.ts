@@ -34,10 +34,10 @@ describe('Mostar sürümü', () => {
     expect(match.topMatches(s.clients, s.listings).length).toBeGreaterThan(0);
   });
 
-  it('marka verilmezse standart Emlak CRM kalır', () => {
+  it('marka verilmezse standart ValenCRM kalır', () => {
     let b: any, c: any;
     jest.isolateModules(() => { b = require('../src/brand'); c = require('../src/config'); });
-    expect(b.BRAND.appName).toBe('Emlak CRM');
+    expect(b.BRAND.appName).toBe('ValenCRM');
     expect(c.CLOUD).toBe(true);
   });
 });

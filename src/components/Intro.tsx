@@ -97,7 +97,7 @@ export function Intro() {
 }
 
 const st = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink, paddingHorizontal: 20, zIndex: 50 },
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.deep, paddingHorizontal: 20, zIndex: 50 },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
   fill: { height: 3, backgroundColor: '#fff' },

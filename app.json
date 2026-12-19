@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Emlak CRM",
+    "name": "ValenCRM",
     "slug": "emlak-crm-mobil",
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#E7E4DF"
+      "backgroundColor": "#02040A"
     },
     "ios": {
       "supportsTablet": false,
@@ -22,7 +22,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#141210",
+        "backgroundColor": "#02040A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -37,10 +37,10 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "Emlak CRM",
-      "shortName": "Emlak CRM",
-      "themeColor": "#C8371E",
-      "backgroundColor": "#E7E4DF"
+      "name": "ValenCRM",
+      "shortName": "ValenCRM",
+      "themeColor": "#02040A",
+      "backgroundColor": "#02040A"
     },
     "plugins": [
       [
