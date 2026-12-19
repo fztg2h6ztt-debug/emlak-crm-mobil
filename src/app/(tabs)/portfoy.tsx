@@ -1,4 +1,4 @@
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,6 +45,11 @@ export default function Portfolio() {
     const off = (navigation as unknown as { addListener: (e: string, f: () => void) => () => void }).addListener('tabPress', () => setTab('Aktif'));
     return off;
   }, [navigation]);
+  // Panel'deki "Ofis ağı paylaşılan ilanlar" kutusu bu sekmeyi açar.
+  const { sekme, t: openedAt } = useLocalSearchParams<{ sekme?: string; t?: string }>();
+  useEffect(() => {
+    if (sekme === 'paylasilan') { setTab(SHARED); setStatus(''); }
+  }, [sekme, openedAt]);
   const [placing, setPlacing] = useState('');
   const { deals } = useAlerts();
   const insets = useSafeAreaInsets();

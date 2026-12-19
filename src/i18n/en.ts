@@ -1364,4 +1364,6 @@ export const EN: Record<string, string> = {
   "Şu an size paylaşılan ilan yok. Diğer ofisler ilan paylaşınca burada görünür.": "No listings are shared with you yet. They appear here when other offices share listings.",
   "Onay veren ofisler aktif ilanlarınızı görür ve size ortak satış talebi gönderebilir; siz de onların ilanlarını görürsünüz. İstemediğiniz ilanı ilan sayfasından ağdan çıkarabilirsiniz. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.": "Consenting offices see your active listings and can send you joint-sale requests; you see theirs too. You can remove any listing from the network on its page. The owner, full address and client details are not shared.",
   "Bana paylaşılan": "Shared with me",
+  "Ofis ağı paylaşılan ilanlar": "Listings shared in the office network",
+  "Ofis ağı paylaşılan ilanlar (katılmadınız)": "Listings shared in the office network (not joined)",
 };

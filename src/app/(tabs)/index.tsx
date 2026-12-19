@@ -20,6 +20,7 @@ import { canUse } from '../../lib/plan';
 import { SHOW_NETWORK, SHOW_PAID } from '../../lib/storeRules';
 import { markAlert, useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
+import { useNetwork } from '../../state/network';
 import { colors, fonts } from '../../theme';
 import { tx, useLang } from '../../lib/i18n';
 
@@ -126,6 +127,7 @@ export default function Panel() {
         <Kpi n={state.clients.length} label={tx('Müşteri, {0} sıcak', { 0: hot })} onPress={() => router.push('/musteriler')} />
         <Kpi n={best.length} label={tx('Güçlü eşleşme')} hot onPress={() => router.push('/eslesme')} />
         <Kpi n={open.length} label={late ? tx('Açık görev, {0} gecikmiş', { 0: late }) : tx('Açık görev')} hot={late > 0} onPress={() => router.push('/gorevler')} />
+        {BRAND.demo || !SHOW_NETWORK || !me ? null : <NetworkKpi />}
       </View>
       <Card style={{ marginTop: 10 }}>
         <Text style={s.value}>{value}</Text>
@@ -216,6 +218,24 @@ export default function Panel() {
 
       {state.sample && <Text style={[ui.meta, { marginTop: 18 }]}>{tx('Örnek verilerle açıldı. Ayarlar\'dan silip kendi kayıtlarınızla başlayabilirsiniz.')}</Text>}
     </Screen>
+  );
+}
+
+/** Diğer ofislerin ofis ağında paylaştığı ilan sayısı; dokununca Portföy > Bana paylaşılan açılır. */
+function NetworkKpi() {
+  const net = useNetwork();
+  if (!net.allowed) return null;
+  const n = net.listings.length;
+  const label = net.settings && !net.settings.optin ? tx('Ofis ağı paylaşılan ilanlar (katılmadınız)') : tx('Ofis ağı paylaşılan ilanlar');
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/portfoy', params: { sekme: 'paylasilan', t: String(Date.now()) } })}
+      style={({ pressed }) => [s.kpi, { flexBasis: '100%' }, pressed && ui.pressed]}
+      accessibilityRole="button"
+    >
+      <Text style={s.kpiN}>{net.loading && !n ? '…' : n}</Text>
+      <Text style={ui.meta}>{label}</Text>
+    </Pressable>
   );
 }
 
