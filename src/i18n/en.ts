@@ -1342,4 +1342,9 @@ export const EN: Record<string, string> = {
   "Ofisin kendi şablonu": "The office's own template",
   "Şablon kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.": "The template could not be saved. Check your internet connection and try again.",
   "Şablon silinemedi. Tekrar deneyin.": "The template could not be deleted. Try again.",
+  "{0} aktif ilan ofis ağında paylaşılacak. Diğer ofisler yalnızca ilan bilgisini görür; mal sahibi, tam adres ve müşteri bilgisi görünmez.": "{0} active listings will be shared in the office network. Other offices see only listing details; the owner, full address and client details stay hidden.",
+  "Ağda paylaşılan ilanınız: {0} / {1}": "Your listings shared in the network: {0} / {1}",
+  "Diğer ofisler şu an ilanlarınızı göremiyor. Onay vermek yetmez; her ilanın sayfasında \"Ofis ağında paylaş\"ı açın ya da aşağıdan hepsini paylaşın.": "Other offices can't see your listings yet. Giving consent isn't enough; turn on \"Share in office network\" on each listing, or share them all below.",
+  "Diğer ofisler yalnızca paylaştığınız ilanları görür.": "Other offices see only the listings you share.",
+  "Aktif ilanların hepsini paylaş ({0})": "Share all active listings ({0})",
 };

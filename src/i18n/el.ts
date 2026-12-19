@@ -1342,4 +1342,9 @@ export const EL: Record<string, string> = {
   "Ofisin kendi şablonu": "Πρότυπο του γραφείου",
   "Şablon kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.": "Δεν ήταν δυνατή η αποθήκευση του προτύπου. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.",
   "Şablon silinemedi. Tekrar deneyin.": "Δεν ήταν δυνατή η διαγραφή του προτύπου. Δοκιμάστε ξανά.",
+  "{0} aktif ilan ofis ağında paylaşılacak. Diğer ofisler yalnızca ilan bilgisini görür; mal sahibi, tam adres ve müşteri bilgisi görünmez.": "{0} ενεργές αγγελίες θα κοινοποιηθούν στο δίκτυο γραφείων. Τα άλλα γραφεία βλέπουν μόνο τα στοιχεία της αγγελίας· ιδιοκτήτης, πλήρης διεύθυνση και στοιχεία πελατών δεν εμφανίζονται.",
+  "Ağda paylaşılan ilanınız: {0} / {1}": "Αγγελίες σας στο δίκτυο: {0} / {1}",
+  "Diğer ofisler şu an ilanlarınızı göremiyor. Onay vermek yetmez; her ilanın sayfasında \"Ofis ağında paylaş\"ı açın ya da aşağıdan hepsini paylaşın.": "Τα άλλα γραφεία δεν βλέπουν ακόμη τις αγγελίες σας. Η συγκατάθεση δεν αρκεί· ενεργοποιήστε την κοινοποίηση σε κάθε αγγελία ή κοινοποιήστε όλες παρακάτω.",
+  "Diğer ofisler yalnızca paylaştığınız ilanları görür.": "Τα άλλα γραφεία βλέπουν μόνο όσες αγγελίες κοινοποιείτε.",
+  "Aktif ilanların hepsini paylaş ({0})": "Κοινοποίηση όλων των ενεργών αγγελιών ({0})",
 };
