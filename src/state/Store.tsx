@@ -18,6 +18,8 @@ export type Action =
   | { type: 'hydrate'; state: CrmState }
   | { type: 'saveListing'; listing: Listing }
   | { type: 'deleteListing'; id: string }
+  /** Adresten bulunan konum; yalnızca ilanın konumu hâlâ boşsa yazılır. */
+  | { type: 'setListingPos'; id: string; lat: number; lng: number }
   | { type: 'saveClient'; client: Client }
   | { type: 'deleteClient'; id: string }
   | { type: 'saveAppt'; appt: Appointment }
@@ -64,6 +66,11 @@ export function reducer(s: CrmState, a: Action): CrmState {
     case 'saveListing': {
       const isNew = !s.listings.some((l) => l.id === a.listing.id);
       return withLog({ ...s, listings: upsert(s.listings, a.listing) }, `${isNew ? 'Yeni portföy' : 'Portföy güncellendi'}: ${a.listing.title}`);
+    }
+    case 'setListingPos': {
+      const l = s.listings.find((x) => x.id === a.id);
+      if (!l || (l.lat != null && l.lng != null)) return s;
+      return { ...s, listings: s.listings.map((x) => (x.id === a.id ? { ...x, lat: a.lat, lng: a.lng } : x)) };
     }
     case 'deleteListing': {
       const l = s.listings.find((x) => x.id === a.id);

@@ -56,6 +56,8 @@ export interface Listing {
   net?: number;
   rooms: string;
   floor: string;
+  /** Binanın toplam kat sayısı. */
+  floors?: number;
   age?: number;
   heat: string;
   city: string;

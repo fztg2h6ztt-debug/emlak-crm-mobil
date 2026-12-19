@@ -17,6 +17,7 @@ import { ListingPhoto } from './HouseArt';
 import { Icon } from './Icon';
 import { Chips, IconButton, Pill, ScoreBar, st as ui } from './ui';
 import { tx } from '../lib/i18n';
+import { dealLabel } from '../lib/features';
 
 export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
   const pics = listingPhotos(l);
@@ -38,7 +39,7 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
           </View>
         ) : null}
         <View style={[s.tag, l.deal === 'Kiralık' && { backgroundColor: colors.brick }]}>
-          <Text style={s.tagText}>{tx(l.deal)}</Text>
+          <Text style={s.tagText}>{tx(dealLabel(l))}</Text>
         </View>
         <Pill label={l.status} style={s.status} />
         {deal ? (
@@ -62,7 +63,7 @@ export function ListingCard({ l, deal }: { l: Listing; deal?: string }) {
   );
 }
 
-export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean }) {
+export function ApptRow({ a, showDate, onDelete }: { a: Appointment; showDate?: boolean; onDelete?: () => void }) {
   const { state, dispatch } = useStore();
   const c = state.clients.find((x) => x.id === a.clientId);
   const l = state.listings.find((x) => x.id === a.listingId);
@@ -86,7 +87,11 @@ export function ApptRow({ a, showDate }: { a: Appointment; showDate?: boolean })
           onPress={() => router.push({ pathname: '/belge', params: { kind: 'gosterme', listingId: l.id, clientId: a.clientId, day: a.date, time: a.time } })}
         />
       ) : null}
-      <IconButton name="check" label={a.done ? tx('Geri al') : tx('Tamamlandı')} color={a.done ? colors.ok : colors.muted} onPress={() => dispatch({ type: 'toggleAppt', id: a.id })} />
+      {onDelete ? (
+        <IconButton name="close" label={tx('Randevuyu sil')} color={colors.brick} onPress={onDelete} />
+      ) : (
+        <IconButton name="check" label={a.done ? tx('Geri al') : tx('Tamamlandı')} color={a.done ? colors.ok : colors.muted} onPress={() => dispatch({ type: 'toggleAppt', id: a.id })} />
+      )}
     </View>
   );
 }

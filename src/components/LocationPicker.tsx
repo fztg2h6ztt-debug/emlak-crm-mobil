@@ -3,33 +3,42 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { geocode, LatLng, parseLatLng } from '../lib/geo';
+import { geocodeFirst, LatLng, parseLatLng } from '../lib/geo';
 import { colors } from '../theme';
 import { TileMap } from './TileMap';
 import { Button, Field, st as ui } from './ui';
 import { tx } from '../lib/i18n';
 import { getMarket } from '../lib/market';
 
-export function LocationPicker({ value, onChange, query }: { value: LatLng | null; onChange: (p: LatLng | null) => void; query: string }) {
+export function LocationPicker({ value, onChange, queries }: { value: LatLng | null; onChange: (p: LatLng | null) => void; queries: string[] }) {
   const [paste, setPaste] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(0);
+  const [zoomHint, setZoomHint] = useState(16);
 
-  const set = (p: LatLng | null, refit = false) => {
+  const set = (p: LatLng | null, refit = false, zoom = 16) => {
     onChange(p);
+    setZoomHint(zoom);
     if (refit) setKey((k) => k + 1);
   };
   const find = async () => {
-    if (!query.trim()) return setMsg(tx('Önce şehir, ilçe ve mahalleyi yazın.'));
+    if (!queries.length) return setMsg(tx('Önce şehir, ilçe ve mahalleyi yazın.'));
     setBusy(true);
     setMsg('');
     try {
-      const p = await geocode(query);
-      if (p) {
-        set(p, true);
-        setMsg(tx('Mahallenin ortası bulundu. Tam yeri haritaya dokunarak düzeltebilirsiniz.'));
-      } else setMsg(tx('Bu adres bulunamadı. Haritaya dokunarak ya da bağlantı yapıştırarak ekleyin.'));
+      const r = await geocodeFirst(queries);
+      if (!r) setMsg(tx('Bu adres bulunamadı. Haritaya dokunarak ya da bağlantı yapıştırarak ekleyin.'));
+      else {
+        set(r.pos, true, [16, 14, 12][r.level] ?? 12);
+        setMsg(
+          r.level === 0
+            ? tx('Mahallenin ortası bulundu. Tam yeri haritaya dokunarak düzeltebilirsiniz.')
+            : r.level === 1
+              ? tx('Mahalle haritada yok, ilçenin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.')
+              : tx('İlçe haritada yok, şehrin ortası gösterildi. Haritayı kaydırıp tam yere dokunun.'),
+        );
+      }
     } catch {
       setMsg(tx('Adres araması şu an yapılamadı. Haritaya dokunarak ekleyebilirsiniz.'));
     }
@@ -43,6 +52,7 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
       setPaste('');
       setMsg(tx('Konum yapıştırılan bağlantıdan alındı.'));
     }
+    else if (/goo\.gl|maps\.app/i.test(v)) setMsg(tx('Kısa Google Haritalar bağlantısında konum yazmıyor. Google Haritalar\'da yerin üstüne basılı tutun, çıkan koordinatı (ör. 41.0151, 28.9795) kopyalayıp buraya yapıştırın.'));
   };
 
   return (
@@ -54,7 +64,7 @@ export function LocationPicker({ value, onChange, query }: { value: LatLng | nul
         pins={value ? [{ id: 'yer', pos: value, label: 'İlanın konumu', active: true }] : []}
         onPick={(p) => set(p)}
         fitKey={String(key)}
-        initialZoom={value ? 16 : 11}
+        initialZoom={value ? zoomHint : 11}
       />
       <Text style={[ui.meta, { marginTop: 6 }]}>
         {value ? tx('{0}, {1} · Değiştirmek için haritaya dokunun.', { 0: value.lat.toFixed(5), 1: value.lng.toFixed(5) }) : tx('Haritayı kaydırıp ilanın yerine dokunun.')}

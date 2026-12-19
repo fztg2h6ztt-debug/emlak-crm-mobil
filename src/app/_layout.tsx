@@ -67,6 +67,7 @@ export default function RootLayout() {
                 <Stack.Screen name="sozlesmeler" />
                 <Stack.Screen name="tapu" />
                 <Stack.Screen name="belge" />
+                <Stack.Screen name="sablon" />
                 {/* Ofis ağı: Panel'in üst sekmesinden açılır. Alt çubuktaki gizli sekme iken router.push('/ag') hiçbir şey açmıyordu. */}
                 <Stack.Screen name="ag" />
                 <Stack.Screen name="yonetici" />

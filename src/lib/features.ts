@@ -44,6 +44,12 @@ export function cleanFeatures(v: unknown, type?: string): string[] {
   const set = new Set(v.map((x) => String(x ?? '').trim()));
   const pool: readonly string[] = type != null ? featureGroup(type)?.options ?? [] : [...SITE_FEATURES, ...WORK_FEATURES.filter((w) => !(SITE_FEATURES as readonly string[]).includes(w))];
   const out = pool.filter((o) => set.has(o));
+  // Devren, mutfak ve balkon işaretleri: her emlak tipinde tutulur; mutfak ve balkonda iki seçenekten yalnızca biri.
+  if (set.has(DEVREN)) out.push(DEVREN);
+  const kitchen = KITCHEN.find((k) => set.has(k));
+  if (kitchen) out.push(kitchen);
+  const balcony = BALCONY.find((b) => set.has(b));
+  if (balcony) out.push(balcony);
   // Yunanistan: Golden Visa'ya uygun ilan işareti (her emlak tipinde tutulur).
   if (set.has(GOLDEN_VISA)) out.push(GOLDEN_VISA);
   return out;
@@ -51,3 +57,40 @@ export function cleanFeatures(v: unknown, type?: string): string[] {
 
 /** Yunanistan'da oturum iznine (Golden Visa) uygun ilan işareti; features listesinde saklanır. */
 export const GOLDEN_VISA = 'Golden Visa';
+
+/**
+ * Devren satılık / kiralık işareti. İşlem (deal) Satılık ya da Kiralık kalır, "Devren" features listesinde tutulur;
+ * böylece veritabanı kuralı değişmez ve eski uygulama sürümleri ilanı düz Satılık / Kiralık olarak görür.
+ */
+export const DEVREN = 'Devren';
+/** Mutfak ve balkon: her biri iki seçenekten biri, features listesinde. */
+export const KITCHEN = ['Açık mutfak', 'Kapalı mutfak'] as const;
+export const BALCONY = ['Balkonlu', 'Balkonsuz'] as const;
+/** Özellik çiplerinde gösterilmeyen, ayrı seçilen işaretler. */
+export const FLAGS: readonly string[] = [DEVREN, ...KITCHEN, ...BALCONY, GOLDEN_VISA];
+
+/** İlan formundaki işlem seçenekleri. */
+export const DEAL_CHOICES = ['Satılık', 'Kiralık', 'Devren Satılık', 'Devren Kiralık'] as const;
+export type DealChoice = (typeof DEAL_CHOICES)[number];
+
+export const isDevren = (l: { features?: readonly string[] }) => !!l.features?.includes(DEVREN);
+
+/** Ekranda ve belgelerde görünen işlem: "Satılık", "Devren Kiralık" gibi. */
+export function dealLabel(l: { deal: string; features?: readonly string[] }): string {
+  return isDevren(l) ? `${DEVREN} ${l.deal}` : l.deal;
+}
+
+/** Seçilen işlemi kayda çevirir: deal ve features'taki Devren işareti. */
+export function applyDeal(choice: DealChoice, features: readonly string[] | undefined): { deal: 'Satılık' | 'Kiralık'; features: string[] } {
+  const devren = choice.startsWith(DEVREN);
+  const rest = (features ?? []).filter((x) => x !== DEVREN);
+  return { deal: choice.endsWith('Kiralık') ? 'Kiralık' : 'Satılık', features: devren ? [...rest, DEVREN] : rest };
+}
+
+/** Bir gruptan (mutfak ya da balkon) tek seçenek: öteki seçenek kaldırılır; boş verilirse ikisi de kalkar. */
+export function setOneOf(features: readonly string[] | undefined, group: readonly string[], value: string): string[] {
+  const rest = (features ?? []).filter((x) => !group.includes(x));
+  return value ? [...rest, value] : rest;
+}
+
+export const oneOf = (features: readonly string[] | undefined, group: readonly string[]): string => (features ?? []).find((x) => group.includes(x)) ?? '';

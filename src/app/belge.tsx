@@ -12,8 +12,11 @@ import { Button, Chips, Empty, Field, Screen, Section, st as ui } from '../compo
 import { getMarket } from '../lib/market';
 import { buildDoc, docHtml, docText, EMPTY_SETTINGS, initValues, templateOf, type DocCtx, type DocSettings } from '../lib/contracts';
 import { usePref } from '../state/prefs';
+import { useCustomTemplates } from '../state/customContracts';
+import { customIdOf, isCustomKind, toDocTemplate } from '../lib/customContracts';
 import { useStore } from '../state/Store';
 import { tx } from '../lib/i18n';
+import { dealLabel } from '../lib/features';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/sozlesmeler'));
 
@@ -22,7 +25,9 @@ export default function DocumentScreen() {
   const { state, plan, logoUrl } = useStore();
   // Yunanca seçiliyken ilan ve randevudaki "Yer gösterme belgesi" Yunanca şablonu açar; İngilizceye geçilebilir.
   const [kind, setKind] = useState(() => (getMarket() === 'GR' && (p.kind ?? 'gosterme') === 'gosterme' ? 'gosterme-el' : p.kind));
-  const t = templateOf(kind);
+  const custom = useCustomTemplates();
+  const ct = isCustomKind(kind) ? custom.list.find((x) => x.id === customIdOf(kind!)) : undefined;
+  const t = useMemo(() => (ct ? toDocTemplate(ct) : templateOf(kind)), [ct, kind]);
   const [settings] = usePref<DocSettings>('doc-settings', EMPTY_SETTINGS);
   const [listingId, setListingId] = useState(p.listingId ?? '');
   const [clientId, setClientId] = useState(p.clientId ?? '');
@@ -37,7 +42,7 @@ export default function DocumentScreen() {
   useEffect(() => {
     if (t) setValues(initValues(t, ctx));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listingId, clientId, settings, t?.kind]);
+  }, [listingId, clientId, settings, t?.kind, t?.fields.length]);
 
   const logo = plan === 'premium' ? logoUrl : '';
   const doc = t ? buildDoc(t, ctx, values, logo) : null;
@@ -64,7 +69,7 @@ export default function DocumentScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [web, html]);
 
-  if (!t || !doc) return <Screen title={tx('Belge')} back><Empty text={tx('Bu belge şablonu bulunamadı.')} /></Screen>;
+  if (!t || !doc) return <Screen title={tx('Belge')} back><Empty text={isCustomKind(kind) && !custom.ready ? tx('Yükleniyor…') : tx('Bu belge şablonu bulunamadı.')} /></Screen>;
 
   const shareFile = async (f: File) => {
     try {
@@ -132,7 +137,7 @@ export default function DocumentScreen() {
       {t.listing ? (
         <>
           <Text style={ui.label}>{tx('Taşınmaz')}</Text>
-          <Picker items={listings.map((l) => ({ id: l.id, title: l.title, sub: [l.deal, l.district, l.hood].filter(Boolean).join(' · ') }))} value={listingId} onChange={setListingId} empty={tx('Portföy yok')} />
+          <Picker items={listings.map((l) => ({ id: l.id, title: l.title, sub: [dealLabel(l), l.district, l.hood].filter(Boolean).join(' · ') }))} value={listingId} onChange={setListingId} empty={tx('Portföy yok')} />
         </>
       ) : null}
       {t.clientLabel ? (

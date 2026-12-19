@@ -11,22 +11,27 @@ import { apptReminderText } from '../lib/office';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
+import { dealLabel } from '../lib/features';
 
 const TIMES = ['09:00', '10:00', '10:30', '11:00', '12:00', '13:30', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
 
 export default function AppointmentForm() {
-  const p = useLocalSearchParams<{ id?: string; clientId?: string; listingId?: string }>();
+  const p = useLocalSearchParams<{ id?: string; clientId?: string; listingId?: string; date?: string }>();
   const { state, dispatch } = useStore();
   const existing = p.id ? state.appts.find((a) => a.id === p.id) : undefined;
   const [f, setF] = useState<Appointment>(
-    existing ?? { id: uid(), date: today(), time: '10:00', kind: 'Yer gösterme', clientId: p.clientId ?? '', listingId: p.listingId ?? '', note: '', done: false },
+    existing ?? { id: uid(), date: p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : today(), time: '10:00', kind: 'Yer gösterme', clientId: p.clientId ?? '', listingId: p.listingId ?? '', note: '', done: false },
   );
   const [error, setError] = useState('');
+  // Tür listede yoksa (ör. "Ekspertiz") Diğer seçilidir ve yazılan ad tür olarak kaydedilir.
+  const known = (APPT_KINDS as readonly string[]).includes(f.kind);
+  const [other, setOther] = useState(!known);
   const set = <K extends keyof Appointment>(k: K, v: Appointment[K]) => setF((o) => ({ ...o, [k]: v }));
 
   const save = () => {
     if (!isTime(f.time)) return setError(tx('Saati SS:DD biçiminde yazın, örn. 14:30.'));
-    dispatch({ type: 'saveAppt', appt: f });
+    const kind = other ? f.kind.trim() || 'Diğer' : f.kind;
+    dispatch({ type: 'saveAppt', appt: { ...f, kind } });
     router.back();
   };
   const remove = () =>
@@ -50,7 +55,17 @@ export default function AppointmentForm() {
         </>
       }
     >
-      <Chips label={tx('Tür')} options={APPT_KINDS} value={f.kind as never} onChange={(v) => v && set('kind', v)} />
+      <Chips
+        label={tx('Tür')}
+        options={APPT_KINDS}
+        value={(other ? 'Diğer' : f.kind) as never}
+        onChange={(v) => {
+          if (!v) return;
+          setOther(v === 'Diğer');
+          set('kind', v === 'Diğer' ? '' : v);
+        }}
+      />
+      {other ? <Field label={tx('Türü yazın')} value={f.kind === 'Diğer' ? '' : f.kind} onChangeText={(v) => set('kind', v)} placeholder={tx('Örn. Ekspertiz, Banka, Kredi görüşmesi')} maxLength={40} /> : null}
       <DayPicker label={tx('Tarih')} value={f.date} onChange={(v) => set('date', v)} />
       <Field label={tx('Saat')} value={f.time} onChangeText={(v) => set('time', v)} placeholder="14:30" keyboardType="numbers-and-punctuation" maxLength={5} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ marginTop: -6, marginBottom: 14 }}>
@@ -70,7 +85,7 @@ export default function AppointmentForm() {
       />
       <Text style={ui.label}>{tx('Portföy')}</Text>
       <Picker
-        items={listings.map((l) => ({ id: l.id, title: l.title, sub: [l.deal, l.district].join(' · ') }))}
+        items={listings.map((l) => ({ id: l.id, title: l.title, sub: [dealLabel(l), l.district].join(' · ') }))}
         value={f.listingId}
         onChange={(v) => set('listingId', v)}
         empty={tx('Aktif portföy yok')}

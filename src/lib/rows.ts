@@ -21,8 +21,19 @@ export function listingPhotos(l: Pick<Listing, 'photo' | 'photos'>): string[] {
   return list;
 }
 
+/**
+ * Kat sayısı sütunu (floors) sunucuya sonradan eklenir. Sütun yokken yazmaya çalışmak bütün ilan kaydını bozardı;
+ * bu yüzden sütunun olduğu bilinene kadar ya da sunucu yok dediğinde yazılmaz. Okunan satırda floors anahtarı
+ * varsa sütun var demektir.
+ */
+export const floorsColumn: { known?: boolean } = {};
+export function noteFloorsColumn(rows: Row[]) {
+  if (rows.length) floorsColumn.known = rows.some((r) => 'floors' in r);
+}
+
 export function listingToRow(l: Listing): Row {
   return {
+    ...(floorsColumn.known === false ? {} : { floors: floorsOf(l.floors) }),
     id: l.id, title: l.title, deal: l.deal, type: l.type, price: l.price, currency: l.currency || 'TRY', gross: l.gross ?? null, net: l.net ?? null, rooms: l.rooms, floor: l.floor,
     age: l.age ?? null, heat: l.heat, city: l.city, district: l.district, hood: l.hood, owner: l.owner, owner_tel: l.ownerTel, status: l.status,
     descr: l.desc, photo: listingPhotos(l)[0] ?? '', photos: listingPhotos(l), created: l.created,
@@ -38,7 +49,7 @@ export function listingToRow(l: Listing): Row {
 export function rowToListing(r: Row): Listing {
   return {
     id: str(r.id), title: str(r.title), deal: str(r.deal) as Listing['deal'], type: str(r.type), price: Number(r.price ?? 0), currency: (str(r.currency) || 'TRY') as Listing['currency'], gross: num(r.gross), net: num(r.net),
-    rooms: str(r.rooms), floor: str(r.floor), age: num(r.age), heat: str(r.heat), city: str(r.city), district: str(r.district), hood: str(r.hood),
+    rooms: str(r.rooms), floor: str(r.floor), ...(floorsOf(num(r.floors)) != null ? { floors: floorsOf(num(r.floors))! } : {}), age: num(r.age), heat: str(r.heat), city: str(r.city), district: str(r.district), hood: str(r.hood),
     owner: str(r.owner), ownerTel: str(r.owner_tel), status: str(r.status) as Listing['status'], desc: str(r.descr), photo: str(r.photo),
     photos: Array.isArray(r.photos) && r.photos.length ? (r.photos as unknown[]).map(str).filter(Boolean) : undefined, created: str(r.created),
     closedAt: opt(r.closed_at), closedPrice: num(r.closed_price), buyerId: opt(r.buyer_id), commission: num(r.commission), commissionPaid: r.commission_paid ? true : undefined,
@@ -57,6 +68,11 @@ export function rowToListing(r: Row): Listing {
       return c.lat == null ? {} : { lat: c.lat, lng: c.lng! };
     })(),
   };
+}
+
+/** Kat sayısı 0-200 arası tam sayı; değilse yok. */
+export function floorsOf(v: number | undefined): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 200 ? v : null;
 }
 
 /** Konum ya tam ve geçerli ya da hiç yok; yarım ya da bozuk koordinat yazılmaz. */

@@ -6,6 +6,7 @@ import type { Client, Listing } from '../data/types';
 import { geocodeQuery, listingPos, type LatLng } from './geo';
 import { matchesForListing } from './match';
 import { clientsForNetworkListing, type NetworkListing } from './network';
+import { dealLabel } from './features';
 
 export type MapFilter = 'hepsi' | 'benim' | 'ag' | 'eslesen';
 export type GeoCache = Record<string, LatLng | null>;
@@ -65,7 +66,7 @@ export function buildMapGroups(own: Listing[], net: NetworkListing[], clients: C
       if (!isOpen(l.status)) continue;
       const matches = matchesForListing(l, clients).length;
       if (filter === 'eslesen' && !matches) continue;
-      const item: MapItem = { kind: 'own', id: l.id, title: l.title, price: l.price, currency: l.currency, deal: l.deal, type: l.type, rooms: l.rooms, place: place(l), matches };
+      const item: MapItem = { kind: 'own', id: l.id, title: l.title, price: l.price, currency: l.currency, deal: dealLabel(l), type: l.type, rooms: l.rooms, place: place(l), matches };
       const exact = listingPos(l);
       if (exact) { add(`own:${l.id}`, exact, false, item); continue; }
       const q = geocodeQuery(l);

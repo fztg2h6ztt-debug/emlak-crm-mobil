@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Button, Chips, Field, Screen, SearchSelect, confirmDelete, st as ui } from '../components/ui';
 import { CURRENCIES, CURRENCY_LABELS, CLIENT_HEAT, CLIENT_KINDS, LISTING_TYPES, ROOMS, type Client } from '../data/types';
-import { budget, curSymbol, today, uid } from '../lib/format';
+import { budget, curSymbol, telInput, today, uid } from '../lib/format';
 import { PremiumLock } from '../components/Premium';
 import { FREE_LIMITS, canAdd, usage } from '../lib/plan';
 import { SHOW_PAID } from '../lib/storeRules';
@@ -66,7 +66,7 @@ export default function ClientForm() {
         </View>
       ) : null}
       <Field label={tx('Ad soyad')} value={f.name} onChangeText={(v) => set('name', v)} autoCapitalize="words" />
-      <Field label={tx('Telefon')} value={f.tel} onChangeText={(v) => set('tel', v)} keyboardType="phone-pad" placeholder={tx('05xx xxx xx xx')} />
+      <Field label={tx('Telefon')} value={f.tel} onChangeText={(v) => set('tel', telInput(v))} keyboardType="phone-pad" placeholder={tx('05xx xxx xx xx')} />
       <Chips label={tx('Müşteri türü')} options={CLIENT_KINDS} value={f.kind} onChange={(v) => v && set('kind', v)} />
       <Chips label={tx('Durum')} options={CLIENT_HEAT} value={f.heat} onChange={(v) => v && set('heat', v)} />
       <Chips label={seeker ? tx('Aradığı tip') : tx('Emlak tipi')} options={LISTING_TYPES} value={f.type as never} onChange={(v) => set('type', v)} allowEmpty />

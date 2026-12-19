@@ -2,6 +2,7 @@
 import type { Appointment, Client, ClientHeat, Listing, Office } from '../data/types';
 import { addDays, DAYS, fdate, lower, moneyTotals, parseDay } from './format';
 import { convert, type Rates } from './fx';
+import { dealLabel } from './features';
 
 /** Müşterinin durumuna göre kaç günde bir aranması gerektiği. */
 export const FOLLOW_DAYS: Record<ClientHeat, number> = { Sıcak: 3, Ilık: 7, Soğuk: 30 };
@@ -61,7 +62,7 @@ export function filterListings(listings: Listing[], f: ListingFilter): Listing[]
   return listings.filter((l) => {
     const m2 = l.net ?? l.gross;
     return (
-      (!f.deal || l.deal === f.deal) &&
+      (!f.deal || dealLabel(l) === f.deal) &&
       (!f.type || l.type === f.type) &&
       (!f.city || lower((l.city || 'İstanbul').trim()) === lower(f.city.trim())) &&
       (!f.district || l.district === f.district) &&
@@ -120,7 +121,7 @@ const fxCols = (l: Listing, r?: Rates | null) => {
 export const listingsCsv = (ls: Listing[], r?: Rates | null) =>
   toCsv(
     ['Başlık', 'İşlem', 'Tip', 'Fiyat', 'Para birimi', 'TL karşılığı', 'USD karşılığı', 'EUR karşılığı', 'Kur tarihi', 'Oda', 'Brüt m²', 'Net m²', 'Kat', 'Bina yaşı', 'Isıtma', 'Özellikler', 'Şehir', 'İlçe', 'Mahalle', 'Mal sahibi', 'Mal sahibi tel', 'Durum', 'Eklenme', 'Yetki bitişi', 'Kapanış tarihi', 'Kapanış bedeli', 'Komisyon', 'Komisyon tahsil', 'Açıklama'],
-    ls.map((l) => [l.title, l.deal, l.type, l.price, l.currency || 'TRY', ...fxCols(l, r), l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.features?.join(', '), l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
+    ls.map((l) => [l.title, dealLabel(l), l.type, l.price, l.currency || 'TRY', ...fxCols(l, r), l.rooms, l.gross, l.net, l.floor, l.age, l.heat, l.features?.join(', '), l.city, l.district, l.hood, l.owner, l.ownerTel, l.status, l.created, l.authUntil, l.closedAt, l.closedPrice, l.commission, l.commission ? (l.commissionPaid ? 'Evet' : 'Hayır') : '', l.desc]),
   );
 
 export const clientsCsv = (cs: Client[]) =>

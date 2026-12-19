@@ -16,6 +16,7 @@ import { clearAuthLinkFromUrl, resetRedirectUrl, supabase, trError } from '../li
 import { recovery, useRecovery } from '../state/recovery';
 import { colors, fonts } from '../theme';
 import { tx } from '../lib/i18n';
+import { telInput } from '../lib/format';
 
 type Mode = 'in' | 'up' | 'code' | 'forgot';
 
@@ -167,7 +168,7 @@ export function AuthScreen() {
           <Field
             label={tx('Cep telefonu (isteğe bağlı)')}
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(v) => setPhone(telInput(v))}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"

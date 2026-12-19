@@ -1,5 +1,6 @@
 // Harita hesapları: OpenStreetMap kareleri (ücretsiz, anahtarsız) Web Mercator düzleminde çizilir.
 // Ek harita paketi kullanılmaz; aynı kod web'de ve telefonda çalışır.
+import { Platform } from 'react-native';
 import type { Listing } from '../data/types';
 import { getMarket, MAP_CENTER, type Market } from './market';
 
@@ -146,10 +147,32 @@ export const PARSEL_SORGU_URL = 'https://parselsorgu.tkgm.gov.tr/';
  */
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
+/** Mahalle adındaki "MAH.", "Mahallesi" gibi ekler Nominatim aramasını boşa düşürür; bunlar atılır. */
+export function cleanPlace(s?: string): string {
+  return (s || '')
+    .replace(/\s+(mahallesi|mahalle|mah\.?|mh\.?)\s*$/iu, '')
+    .replace(/\s+(MAHALLESİ|MAH\.?|MH\.?)\s*$/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Konum arama metni. Yunanistan'da şehir boşsa Atina, ülke Ελλάδα yazılır. */
 export function geocodeQuery(l: Pick<Listing, 'hood' | 'district' | 'city'>, m: Market = getMarket()): string {
-  const parts = m === 'GR' ? [l.hood, l.district, l.city || 'Αθήνα', 'Ελλάδα'] : [l.hood, l.district, l.city || 'İstanbul', 'Türkiye'];
-  return parts.map((s) => (s || '').trim()).filter(Boolean).join(', ');
+  return geocodeQueries(l, m)[0] ?? '';
+}
+
+/**
+ * Sırayla denenecek aramalar: önce mahalle + ilçe + il, bulunamazsa ilçe + il, en son yalnızca il.
+ * Böylece mahalle adı haritada kayıtlı olmasa da harita en azından ilçeye gider.
+ */
+export function geocodeQueries(l: Pick<Listing, 'hood' | 'district' | 'city'>, m: Market = getMarket()): string[] {
+  const city = (l.city || '').trim() || (m === 'GR' ? 'Αθήνα' : 'İstanbul');
+  const country = m === 'GR' ? 'Ελλάδα' : 'Türkiye';
+  const join = (parts: (string | undefined)[]) => parts.map((x) => (x || '').trim()).filter(Boolean).join(', ');
+  const hood = cleanPlace(l.hood);
+  const district = cleanPlace(l.district);
+  const out = [join([hood, district, city, country]), join([district, city, country]), join([city, country])];
+  return out.filter((q, i) => q && out.indexOf(q) === i);
 }
 
 export function parseGeocode(json: unknown): LatLng | null {
@@ -166,9 +189,23 @@ export const geocodeUrl = (q: string, m: Market = getMarket()) =>
 
 export async function geocode(q: string): Promise<LatLng | null> {
   const url = geocodeUrl(q);
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) return null;
+  // Nominatim kuralı: uygulama kendini tanıtmalı. Tarayıcı bu başlığı kendisi koyar; telefonda biz ekleriz,
+  // yoksa istek reddedilip "adres bulunamadı" görünüyordu.
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (Platform.OS !== 'web') headers['User-Agent'] = 'EmlakCRM/1.0 (com.emlakcrm.mobil)';
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`geocode ${res.status}`);
   return parseGeocode(await res.json());
+}
+
+/** Aramaları sırayla dener (Nominatim kuralı gereği aralarında 1 saniyeden fazla beklenir). level: kaçıncı aramanın bulduğu. */
+export async function geocodeFirst(queries: string[]): Promise<{ pos: LatLng; level: number } | null> {
+  for (let i = 0; i < queries.length; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 1100));
+    const pos = await geocode(queries[i]);
+    if (pos) return { pos, level: i };
+  }
+  return null;
 }
 
 /** İki nokta arası kuş uçuşu mesafe, metre. */

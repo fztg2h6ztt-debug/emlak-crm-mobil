@@ -2,6 +2,7 @@
 // Resmi sayfalar tarayıcıda açılır; uygulama sorgu ya da başvuru göndermez, e-Devlet bilgisi istemez.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../Icon';
@@ -13,12 +14,16 @@ import { tx } from '../../lib/i18n';
 
 async function copy(text: string): Promise<boolean> {
   try {
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      return true;
+    if (Platform.OS === 'web') {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      await Share.share({ message: text });
+      return false;
     }
-    await Share.share({ message: text });
-    return false;
+    await Clipboard.setStringAsync(text);
+    return true;
   } catch {
     return false;
   }
@@ -33,6 +38,23 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
   const [pick, setPick] = useState('');
   const [q, setQ] = useState<ParcelQuery>(EMPTY_QUERY);
   const [copied, setCopied] = useState('');
+  const [openMsg, setOpenMsg] = useState('');
+  // Uygulama TKGM'ye sorgu göndermez (TKGM izinsiz servis erişimine izin vermiyor). Yazılan bilgiler panoya kopyalanır,
+  // resmi Parsel Sorgu sayfası açılır; orada il, ilçe, mahalle seçilip ada ve parsel yapıştırılır.
+  const openParsel = async () => {
+    const text = [line, coord].filter(Boolean).join('\n');
+    const ok = text ? await copy(text) : false;
+    setOpenMsg(
+      ok
+        ? tx('Bilgiler panoya kopyalandı. Açılan TKGM sayfasında sağ üstteki turuncu düğmeye basın, İdari sorguda il, ilçe ve mahalleyi seçin, ada ve parseli yazıp Sorgula\'ya basın.')
+        : tx('Açılan TKGM sayfasında sağ üstteki turuncu düğmeye basın, İdari sorguda il, ilçe ve mahalleyi seçin, ada ve parseli yazıp Sorgula\'ya basın.'),
+    );
+    try {
+      await Linking.openURL(TKGM_LINKS.parselSorgu);
+    } catch {
+      setOpenMsg(tx('TKGM Parsel Sorgu sayfası açılamadı. Tarayıcıda parselsorgu.tkgm.gov.tr adresini açabilirsiniz.'));
+    }
+  };
 
   const fill = (title: string) => {
     setPick(title);
@@ -82,7 +104,9 @@ export function TapuPanel({ onCalc }: { onCalc?: () => void }) {
                 <Button small label={copied === 'coord' ? tx('Kopyalandı') : tx('Kopyala')} onPress={() => doCopy('coord', coord)} />
               </View>
             ) : null}
-            <Button label={tx('TKGM Parsel Sorgu\'yu aç')} icon="link" kind="primary" onPress={() => open(TKGM_LINKS.parselSorgu)} style={{ marginTop: 12 }} />
+            <Button label={line ? tx('Kopyala ve TKGM Parsel Sorgu\'yu aç') : tx('TKGM Parsel Sorgu\'yu aç')} icon="link" kind="primary" onPress={() => void openParsel()} style={{ marginTop: 12 }} />
+            <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Sorgu TKGM\'nin resmi sayfasında yapılır; TKGM başka uygulamaların doğrudan sorgu yapmasına izin vermediği için sonuç bu ekrana gelmez.')}</Text>
+            {openMsg ? <Text style={[ui.meta, { marginTop: 6, color: colors.ink }]}>{openMsg}</Text> : null}
             {missing.length && !coord ? <Text style={[ui.meta, { marginTop: 8 }]}>{tx('Sorgu için')} {missing.join(', ')} {tx('gerekli.')}</Text> : null}
           </Card>
           <Card style={{ marginTop: 10 }}>
