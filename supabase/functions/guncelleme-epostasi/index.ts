@@ -37,7 +37,7 @@ export function updateEmail(name: string, l: Legal = legal as Legal) {
     '- Harita sürüklerken sayfa kaymıyor; yazarken klavye yazdığınız alanı kapatmıyor.',
     '- Ofisinizin kendi sözleşme şablonları; logolu sunum ve mal sahibi raporu telefonda PDF.',
     '',
-    'Tüm Premium özellikler 17 Haziran 2027\'ye kadar herkese ücretsiz.',
+    'Tüm Premium özellikler 31 Aralık 2027\'ye kadar herkese ücretsiz.',
     '',
     `Emlak CRM'i web'den kullanıyorsanız yenilikler zaten açık: ${SITE}`,
     '',
