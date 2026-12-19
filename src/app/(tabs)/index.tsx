@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { NetworkShareAsk } from '../../components/ShareAllNetwork';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BRAND } from '../../brand';
@@ -79,6 +80,8 @@ export default function Panel() {
         <QuickAdd icon="users" label={tx('Müşteri')} onPress={() => router.push('/musteri-formu')} />
         <QuickAdd icon="cal" label={tx('Randevu')} onPress={() => router.push('/randevu')} />
       </View>
+
+      <NetworkShareAsk />
 
       {syncError ? (
         <Card style={s.warn}>

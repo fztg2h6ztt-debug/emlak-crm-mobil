@@ -1,6 +1,6 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
@@ -19,21 +19,28 @@ import { useAlerts } from '../../state/alerts';
 import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 import { tx } from '../../lib/i18n';
+import { SharedWithMe } from '../../components/SharedWithMe';
+import { SHOW_NETWORK } from '../../lib/storeRules';
+import { BRAND } from '../../brand';
 
 const digits = (v: string) => v.replace(/\D/g, '');
 const num = (v: string) => (v ? Number(v) : undefined);
 const SORTS = ['yeni', 'ucuz', 'pahali'] as const;
 const SORT_LABELS = { yeni: 'En yeni', ucuz: 'Fiyat artan', pahali: 'Fiyat azalan' };
 /** Portföyün üstündeki ana başlıklar; Tümü satılan ve kiralananları da gösterir. */
-const TABS = ['Aktif', 'Opsiyonlu', 'Pasif', 'Tümü'] as const;
+const TABS = ['Aktif', 'Opsiyonlu', 'Pasif', 'Tümü', 'Bana paylaşılan'] as const;
 type TabName = (typeof TABS)[number];
+const SHARED: TabName = 'Bana paylaşılan';
 
 export default function Portfolio() {
-  const { state, plan, dispatch } = useStore();
+  const { state, plan, dispatch, me } = useStore();
+  // Diğer ofislerin ağda paylaştığı ilanlar ayrı üst sekmede (alt çubuğa değil).
+  const tabs = TABS.filter((t) => t !== SHARED || (SHOW_NETWORK && !BRAND.demo && !!me));
   const market = useMarket();
   const navigation = useNavigation();
   // Portföy her açıldığında aktif ilanlarla başlar (alttaki Portföy sekmesine dokununca da).
   const [tab, setTab] = useState<TabName>('Aktif');
+  const sharedTab = tab === SHARED;
   useEffect(() => {
     const off = (navigation as unknown as { addListener: (e: string, f: () => void) => () => void }).addListener('tabPress', () => setTab('Aktif'));
     return off;
@@ -65,7 +72,7 @@ export default function Portfolio() {
     const r = filterListings(state.listings, { q, deal, type, city, district: dist, status: st, rooms, priceMin: num(pMin), priceMax: num(pMax), m2Min: num(m2), ada, parsel });
     return r.sort(sort === 'ucuz' ? (a, b) => a.price - b.price : sort === 'pahali' ? (a, b) => b.price - a.price : (a, b) => b.created.localeCompare(a.created));
   }, [state.listings, q, deal, type, city, dist, status, tab, rooms, pMin, pMax, m2, ada, parsel, sort]);
-  const tabCount = (t: TabName) => (t === 'Tümü' ? state.listings.length : state.listings.filter((l) => l.status === t).length);
+  const tabCount = (t: TabName) => (t === SHARED ? '' : t === 'Tümü' ? state.listings.length : state.listings.filter((l) => l.status === t).length);
   const unplaced = list.filter(needsPlace).length;
   const placeAll = async () => {
     setPlacing(tx('Konumlar aranıyor…'));
@@ -102,7 +109,7 @@ export default function Portfolio() {
       <FlatList
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
-        data={view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
+        data={sharedTab ? [] : view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
         scrollEnabled={(view === 'liste' || !!pickedListing || showFilters) && !mapLock}
         canCancelContentTouches={!mapLock}
         keyExtractor={(l) => l.id}
@@ -111,16 +118,7 @@ export default function Portfolio() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ marginBottom: 12 }}>
-            <View style={s.tabs} accessibilityRole="tablist">
-              {TABS.map((t) => {
-                const on = !status && tab === t;
-                return (
-                  <Pressable key={t} onPress={() => { setTab(t); setStatus(''); }} style={[s.tab, on && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                    <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>{tx(t)} {tabCount(t)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {sharedTab ? null : (
             <View style={s.searchRow}>
               <View style={s.search}>
                 <Icon name="search" size={18} color={colors.muted} />
@@ -138,6 +136,18 @@ export default function Portfolio() {
                 <Icon name={view === 'liste' ? 'map' : 'dash'} size={20} color={colors.ink} />
               </Pressable>
             </View>
+            )}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs} style={{ marginTop: sharedTab ? 0 : 10, marginBottom: 8 }} accessibilityRole="tablist">
+              {tabs.map((t) => {
+                const on = !status && tab === t;
+                return (
+                  <Pressable key={t} onPress={() => { setTab(t); setStatus(''); }} style={[s.tab, on && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                    <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>{tx(t)} {tabCount(t)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {sharedTab ? <SharedWithMe /> : <>
             {showFilters && (
               <View style={{ marginTop: 12 }}>
                 <Chips label={tx('İşlem')} options={DEAL_CHOICES} value={deal as never} onChange={setDeal} allowEmpty />
@@ -179,9 +189,10 @@ export default function Portfolio() {
                 {placing ? <Text style={[ui.meta, { marginTop: 6, color: colors.ink }]}>{placing}</Text> : null}
               </View>
             )}
+            </>}
           </View>
         }
-        ListEmptyComponent={view === 'harita' ? undefined : <Empty text={state.listings.length ? tx('Bu filtrelere uyan ilan yok.') : tx('Henüz portföy yok. Sağ üstteki + ile ekleyin.')} />}
+        ListEmptyComponent={sharedTab || view === 'harita' ? undefined : <Empty text={state.listings.length ? tx('Bu filtrelere uyan ilan yok.') : tx('Henüz portföy yok. Sağ üstteki + ile ekleyin.')} />}
       />
     </View>
   );
@@ -189,8 +200,8 @@ export default function Portfolio() {
 
 const s = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: 8 },
-  tabs: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  tab: { flex: 1, minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabs: { flexDirection: 'row', gap: 6 },
+  tab: { minWidth: 64, minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   tabText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
   tabTextOn: { color: '#fff' },

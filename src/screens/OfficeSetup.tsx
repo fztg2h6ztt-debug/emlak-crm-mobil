@@ -108,7 +108,7 @@ export function OfficeSetup() {
               <View style={{ flex: 1 }}>
                 <Text style={[ui.body16, { fontSize: 15 }]}>{tx('Ofisler arası portföy paylaşımını kabul ediyorum')}</Text>
                 <Text style={ui.meta}>
-                  {tx('Onay veren ofisler, tek tek paylaşmayı seçtiğiniz ilanları görür ve size ortak satış talebi gönderebilir. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.')}
+                  {tx('Onay veren ofisler aktif ilanlarınızı görür ve size ortak satış talebi gönderebilir; siz de onların ilanlarını görürsünüz. İstemediğiniz ilanı ilan sayfasından ağdan çıkarabilirsiniz. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.')}
                   {PREMIUM_ONLY.network ? tx(' Portföy ağı Premium üyelikte açılır.') : ''} {tx('Sonradan Ayarlar\'dan değiştirebilirsiniz.')}
                 </Text>
               </View>
