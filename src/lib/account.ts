@@ -1,12 +1,21 @@
 // Giriş, kayıt ve hoş geldin mesajı için saf yardımcılar (test edilebilir, platforma bağlı değil).
 
-/** Yasal metinlerin sürümü. Metin değişirse bu tarih de değişir; kayıtta hangi sürümün okunduğu saklanır. */
-export const LEGAL_VERSION = '2026-12-14';
+/**
+ * Yasal metinlerin (public/kvkk.html, gizlilik.html, kosullar.html) sürümü. Metin değişirse bu tarih de değişir;
+ * kayıtta hangi sürümün okunduğu saklanır ve eski sürümü onaylamış hesaplara uygulama yeni sürümü bir kez gösterir (ConsentGate).
+ */
+export const LEGAL_VERSION = '2026-12-19';
 
-/** Kayıt olurken işaretlenen onayların hesap bilgisine yazılacak hali (şema değişikliği gerektirmez). */
+/** Yeni hesapta en kısa şifre. Giriş, eski 6 karakterlik şifreleri kabul etmeye devam eder. */
+export const MIN_PASSWORD = 8;
+
+/**
+ * Kayıt olurken (ya da ConsentGate'te) işaretlenen onayların hesap bilgisine yazılacak hali (şema değişikliği gerektirmez).
+ * kvkk_okundu: aydınlatma metni okundu; gizlilik_kabul: gizlilik politikası okundu (eski adıyla); kosullar_kabul: kullanım koşulları kabul edildi.
+ */
 export function consentMeta(now: Date, opts: { phone?: string } = {}) {
   const at = now.toISOString();
-  const meta: Record<string, string> = { kvkk_okundu: at, gizlilik_kabul: at, yasal_surum: LEGAL_VERSION };
+  const meta: Record<string, string> = { kvkk_okundu: at, gizlilik_kabul: at, kosullar_kabul: at, yasal_surum: LEGAL_VERSION };
   const phone = opts.phone ? normalizeTrPhone(opts.phone) : '';
   if (phone) meta.telefon = phone;
   return meta;
@@ -25,17 +34,24 @@ export function normalizeTrPhone(raw: string): string {
 }
 
 /** Kayıt formunun gönderilmeden önceki kontrolü. Hata metni döner, sorun yoksa boş. */
-export function signUpProblem(f: { name: string; kvkk: boolean; privacy: boolean; phone?: string }): string {
+export function signUpProblem(f: { name: string; kvkk: boolean; privacy: boolean; terms?: boolean; phone?: string; password?: string }): string {
   if (!f.name.trim()) return 'Adınızı yazın; ofisteki diğer danışmanlar sizi bu adla görür.';
+  if (f.password != null && f.password.length < MIN_PASSWORD) return `Şifre en az ${MIN_PASSWORD} karakter olmalı.`;
   if (f.phone && f.phone.trim() && !normalizeTrPhone(f.phone)) return 'Cep telefonunu 05XX XXX XX XX biçiminde yazın ya da boş bırakın.';
   if (!f.kvkk) return 'Devam etmek için KVKK Aydınlatma Metni\'ni okuduğunuzu işaretleyin.';
-  if (!f.privacy) return 'Devam etmek için Gizlilik Politikası\'nı kabul ettiğinizi işaretleyin.';
+  if (!f.privacy) return 'Devam etmek için Gizlilik Politikası\'nı okuduğunuzu işaretleyin.';
+  if (f.terms === false) return 'Devam etmek için Kullanım Koşulları\'nı kabul ettiğinizi işaretleyin.';
   return '';
+}
+
+/** Hesap, yasal metinlerin güncel sürümünü onaylamamışsa (hiç onay yoksa ya da eski sürümse) true. */
+export function needsConsent(meta: Record<string, unknown> | null | undefined): boolean {
+  return !meta || meta.yasal_surum !== LEGAL_VERSION || !meta.kvkk_okundu;
 }
 
 /** Şifre yenileme formunun kontrolü. */
 export function newPasswordProblem(a: string, b: string): string {
-  if (a.length < 6) return 'Şifre en az 6 karakter olmalı.';
+  if (a.length < MIN_PASSWORD) return `Şifre en az ${MIN_PASSWORD} karakter olmalı.`;
   if (a !== b) return 'İki şifre birbirinin aynı değil.';
   return '';
 }

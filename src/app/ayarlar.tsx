@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Linking, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { BRAND } from '../brand';
 import { shareText } from '../components/contact';
@@ -14,7 +14,7 @@ import { showIntro } from '../lib/intro';
 import { amIAdmin } from '../lib/admin';
 import { ilList, useHomeIl } from '../lib/region';
 import { useMarket } from '../lib/market';
-import { PRIVACY_URL } from '../config';
+import { LegalLinks } from '../components/LegalLinks';
 import { today } from '../lib/format';
 import { clientsCsv, listingsCsv } from '../lib/office';
 import { FREE_LIMITS, canInvite, usage } from '../lib/plan';
@@ -260,7 +260,7 @@ export default function Settings() {
         </Section>
       )}
 
-      <Button small label={tx('Gizlilik politikası')} onPress={() => Linking.openURL(PRIVACY_URL)} style={{ alignSelf: 'center', marginTop: 18 }} />
+      <LegalLinks />
     </Screen>
   );
 }

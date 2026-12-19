@@ -6,13 +6,17 @@
 // Premium ofisler (veritabanında offices.plan) açık özelliklerini telefonda da kullanmaya devam eder.
 import { Platform } from 'react-native';
 import { IOS_PREMIUM, REPORT_EMAIL } from '../config';
+import { inFreePeriod } from './plan';
 
 /** Telefon uygulaması (App Store / Google Play) mı? */
 export const NATIVE_APP = Platform.OS !== 'web';
 /** Premium App Store aboneliğiyle mi satılıyor (iPhone)? */
 export const APPLE_IAP = Platform.OS === 'ios' && IOS_PREMIUM;
 /** Fiyat, "Premium'a geç" düğmesi, kilit kartları ve Premium etiketi gösterilsin mi? */
-export const SHOW_PAID = !NATIVE_APP || APPLE_IAP;
+/** Herkese ücretsiz dönem (FREE_UNTIL) sürüyor mu? */
+export const FREE_PERIOD = inFreePeriod();
+/** Ücretsiz dönemde fiyat ve yükseltme hiçbir yerde görünmez. */
+export const SHOW_PAID = !FREE_PERIOD && (!NATIVE_APP || APPLE_IAP);
 /** Ofisler arası portföy ağı gösterilsin mi? Telefonda şikayet adresi yazılıysa açık (Apple 1.2). Ağ yine Premium ofiste çalışır
  *  (yeni ofisin ilk 30 günü ya da abonelik). */
 export const SHOW_NETWORK = !NATIVE_APP || !!REPORT_EMAIL.trim();

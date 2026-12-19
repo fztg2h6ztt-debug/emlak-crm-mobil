@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, Chips, Empty, Pill, Screen, Section, st as ui } from '../components/ui';
-import { adminDate, adminTotals, fetchOverview, officeState, sortOffices, STATE_LABEL, type AdminOffice, type AdminOverview } from '../lib/admin';
+import { Button, Card, Chips, Empty, Field, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
+import { Check } from '../components/Check';
+import { adminDate, adminTotals, fetchOverview, officeState, sortOffices, STATE_LABEL, takedownId, takedownListing, type AdminOffice, type AdminOverview } from '../lib/admin';
 import { exportCsv } from '../lib/download';
 import { today } from '../lib/format';
 import { toCsv } from '../lib/office';
@@ -114,6 +115,8 @@ export default function Admin() {
         </Card>
         <Text style={[ui.meta, { marginTop: 6 }]}>Hesap açmış ama ofis kurmamış ya da bir ofise katılmamış kişiler.</Text>
       </Section>
+
+      <Takedown />
     </Screen>
   );
 }
@@ -165,3 +168,45 @@ const s = StyleSheet.create({
   kpiN: { fontFamily: fonts.heavy, fontSize: 24, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   row: { paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
 });
+
+/**
+ * Şikayet ya da telif bildirimi gelince ilanı yayından kaldırma (5651, 5846). İlan ofis ağından çıkar; seçiliyse
+ * fotoğraf bağlantıları da kayıttan silinir. Dosyaların kendisi Supabase > Storage'dan silinir (yolları kayıtta).
+ */
+function Takedown() {
+  const [id, setId] = useState('');
+  const [reason, setReason] = useState('');
+  const [photos, setPhotos] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const run = () => {
+    const lid = takedownId(id);
+    if (!lid) return setMsg('Şikayet e-postasındaki ilan kimliğini yazın.');
+    if (!reason.trim()) return setMsg('Kaldırma nedenini yazın (ör. telif bildirimi, tarih ve bildiren).');
+    confirmDelete(`${lid} kimlikli ilan ofis ağından çıkarılacak${photos ? ' ve fotoğrafları kayıttan kaldırılacak' : ''}.`, async () => {
+      setBusy(true);
+      setMsg('');
+      try {
+        const r = await takedownListing(lid, reason.trim(), photos);
+        setMsg(r.found ? `Kaldırıldı: ${r.title ?? lid}${photos ? ` · ${r.photosRemoved ?? 0} fotoğraf bağlantısı silindi; dosyaları Supabase > Storage > photos'tan silin` : ''}.` : 'Bu kimlikle ilan bulunamadı.');
+        if (r.found) { setId(''); setReason(''); }
+      } catch (e) {
+        setMsg(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    }, 'Kaldır');
+  };
+  return (
+    <Section title="İçerik kaldır (şikayet ve telif bildirimi)">
+      <Card>
+        <Field label="İlan kimliği" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} placeholder="Şikayet e-postasındaki İlan satırı" />
+        <Field label="Neden" value={reason} onChangeText={setReason} placeholder="ör. 19.12.2026 telif bildirimi, bildiren: …" />
+        <Check on={photos} onPress={() => setPhotos((v) => !v)} label="Fotoğrafları da kaldır" />
+        <Button label={busy ? 'Bekleyin…' : 'Yayından kaldır'} kind="danger" onPress={run} disabled={busy} style={{ marginTop: 10 }} />
+        {msg ? <Text style={[ui.body16, { marginTop: 10 }]}>{msg}</Text> : null}
+        <Text style={[ui.meta, { marginTop: 8 }]}>Her kaldırma sunucuda kayıt altına alınır. Bildirimi yapana ve ilanı yükleyen ofise e-postayla bilgi verin.</Text>
+      </Card>
+    </Section>
+  );
+}

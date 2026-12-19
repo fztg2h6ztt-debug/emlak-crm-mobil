@@ -1,0 +1,11 @@
+{
+  "_aciklama": "Yasal metinlerde ve uygulamada görünen veri sorumlusu, satıcı ve yer sağlayıcı bilgisi. Tek yer burası: build-pages bu değerleri kvkk.html, gizlilik.html ve kosullar.html'e yazar; uygulama src/lib/legal.ts üzerinden okur. Boş alan metinlerde hiç görünmez. Bilgileri Salih verdi (2026-12-19); tam adres Salih'in 2026-12-19 mesajından. aktarimDayanagi: yurt dışı aktarımın KVKK m.9 dayanağı (ör. Kurul'a bildirilen standart sözleşme); imzalanıp hukukçu onaylayınca yazılır, uydurma metin konmaz.",
+  "ad": "Salih Günaydın",
+  "unvan": "",
+  "adres": "Başakşehir Mah. Seyrantepe Cad. No:1 Başakşehir/İstanbul",
+  "eposta": "sggunaydinn@gmail.com",
+  "telefon": "",
+  "mersis": "",
+  "vergiNo": "",
+  "aktarimDayanagi": ""
+}

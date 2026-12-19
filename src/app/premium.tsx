@@ -7,7 +7,8 @@ import { Button, Card, Chips, Screen, Section, st as ui } from '../components/ui
 import { fdate } from '../lib/format';
 import { FEATURES, FREE_LIMITS, priceLabel, pricesFor, usage } from '../lib/plan';
 import { useMarket } from '../lib/market';
-import { PRIVACY_URL, TERMS_URL } from '../config';
+import { APP_TERMS_URL, PRIVACY_URL, TERMS_URL } from '../config';
+import { sellerLine } from '../lib/legal';
 import type { Period } from '../lib/iap';
 import { restorePurchases, startPurchase } from '../lib/purchase';
 import { APPLE_IAP, SHOW_NETWORK, SHOW_PAID } from '../lib/storeRules';
@@ -95,7 +96,8 @@ function PremiumScreen() {
               {storePrice ?? priceLabel(period === 'yearly' ? PRICES.yearly : PRICES.monthly, PRICES.cur)}
               <Text style={s.per}>{period === 'yearly' ? tx(' /yıl') : tx(' /ay')}</Text>
             </Text>
-            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? (PRICES.cur === 'EUR' ? tx('Ayda {0} €\'ya gelir. ', { 0: perMonth.toLocaleString('el-GR', { maximumFractionDigits: 2 }) }) : tx('Aylık {0} TL\'ye gelir. ', { 0: nf.format(perMonth) })) : ''}{tx('Ofis başına; danışman sayısı sınırsız. İstediğiniz an iptal edebilirsiniz.')}</Text>
+            <Text style={ui.meta}>{period === 'yearly' && !storePrice ? (PRICES.cur === 'EUR' ? tx('Ayda {0} €\'ya gelir. ', { 0: perMonth.toLocaleString('el-GR', { maximumFractionDigits: 2 }) }) : tx('Aylık {0} TL\'ye gelir. ', { 0: nf.format(perMonth) })) : ''}{tx('Ofis başına; danışman sayısı sınırsız. Otomatik yenilemeyi istediğiniz an kapatabilirsiniz.')}</Text>
+            {APPLE_IAP ? <AppleTerms period={period} /> : null}
             {owner ? (
               <Button label={busy ? tx('Bekleyin…') : tx('Premium\'a geç')} kind="primary" icon="star" style={{ marginTop: 14 }} onPress={buy} disabled={busy || !canBuy} />
             ) : (
@@ -103,7 +105,7 @@ function PremiumScreen() {
             )}
             {APPLE_IAP && store && !store[period] ? <Text style={[ui.meta, { marginTop: 10 }]}>{tx('Abonelik şu an App Store\'dan alınamıyor. Biraz sonra tekrar deneyin.')}</Text> : null}
             {msg ? <Text style={[ui.body16, { marginTop: 10, color: colors.warn }]}>{msg}</Text> : null}
-            {APPLE_IAP ? <AppleTerms period={period} onRestore={owner ? restore : undefined} busy={busy} /> : null}
+            {APPLE_IAP && owner ? <Button small label={tx('Satın alımları geri yükle')} onPress={restore} disabled={busy} style={{ marginTop: 10 }} /> : null}
           </Card>
         </Section>
       )}
@@ -118,17 +120,21 @@ function PremiumScreen() {
 }
 
 /** Apple'ın abonelik ekranında istediği bilgiler: süre, otomatik yenileme, iptal, koşullar ve gizlilik bağlantıları. */
-function AppleTerms({ period, onRestore, busy }: { period: Period; onRestore?: () => void; busy: boolean }) {
+function AppleTerms({ period }: { period: Period }) {
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
-      <Text style={[ui.meta, { lineHeight: 19 }]}>
+      <Text style={[ui.body16, { lineHeight: 22 }]}>
         {tx('Emlak CRM Premium,')} {period === 'yearly' ? tx('1 yıllık') : tx('1 aylık')} {tx('otomatik yenilenen bir aboneliktir. Ödeme, satın almayı onayladığınızda Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal etmezseniz abonelik aynı süre ve fiyatla yenilenir. Aboneliğinizi Ayarlar &gt; Apple hesabınız &gt; Abonelikler bölümünden yönetebilir ya da iptal edebilirsiniz.')}
       </Text>
+      <Text style={[ui.meta, { lineHeight: 19 }]}>
+        {tx('Premium satın aldığınız anda kullanıma açılan elektronik bir hizmettir; Mesafeli Sözleşmeler Yönetmeliği m. 15 gereği cayma hakkı kullanılamaz. İade talepleri {0} üzerinden, mağazanın iade kurallarına göre yapılır.', { 0: 'App Store' })}
+      </Text>
+      <Text style={[ui.meta, { lineHeight: 19 }]} selectable>{tx('Hizmeti sunan: {0}', { 0: sellerLine() })}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">{tx('Kullanım Koşulları')}</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">{tx('Apple Kullanım Sözleşmesi (EULA)')}</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(APP_TERMS_URL)} accessibilityRole="link">{tx('Kullanım Koşulları')}</Text>
         <Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">{tx('Gizlilik Politikası')}</Text>
       </View>
-      {onRestore ? <Button small label={tx('Satın alımları geri yükle')} onPress={onRestore} disabled={busy} /> : null}
     </View>
   );
 }

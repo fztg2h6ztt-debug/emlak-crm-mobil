@@ -117,3 +117,28 @@ export async function fetchOverview(): Promise<AdminOverview | null> {
   if (error) throw new Error(error.message);
   return parseOverview(data);
 }
+
+/** Şikayet ya da hak sahibi bildirimiyle ilanı kaldırma sonucu. */
+export type TakedownResult = { found: boolean; title?: string; photosRemoved?: number };
+
+/** Şikayet e-postasındaki "İlan: başlık (kimlik)" satırından kimliği çıkarır; düz kimlik de kabul edilir. */
+export function takedownId(raw: string): string {
+  const s = raw.trim();
+  const m = s.match(/\(([^()\s]+)\)\s*$/);
+  return (m ? m[1] : s).trim();
+}
+
+/**
+ * İlanı ofis ağından çıkarır, istenirse fotoğraflarını kayıttan kaldırır; işlem sunucuda kayıt altına alınır
+ * (admin_takedown_listing, supabase/migrations/20261219b_icerik_kaldirma.sql). Sunucuda işlev yoksa anlaşılır hata verir.
+ */
+export async function takedownListing(listingId: string, reason: string, photos: boolean): Promise<TakedownResult> {
+  if (!supabase) throw new Error('Sunucu bağlantısı yok.');
+  const { data, error } = await supabase.rpc('admin_takedown_listing', { p_listing: listingId, p_reason: reason, p_photos: photos });
+  if (error) {
+    if (/admin_takedown_listing|function .* does not exist|PGRST202/i.test(`${error.code ?? ''} ${error.message}`)) throw new Error('Kaldırma işlevi sunucuda henüz kurulmadı.');
+    throw new Error(error.message);
+  }
+  const r = (data ?? {}) as Record<string, unknown>;
+  return { found: r.found === true, title: typeof r.title === 'string' ? r.title : undefined, photosRemoved: typeof r.photos_removed === 'number' ? r.photos_removed : undefined };
+}

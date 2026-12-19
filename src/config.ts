@@ -26,6 +26,15 @@ export const KVKK_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/kvkk
  */
 export const WHATSAPP_WELCOME = false;
 
+/** Kullanım koşulları (telif, şikayet ve yer sağlayıcı bilgisi dahil). Kayıtta kabul edilir. */
+export const APP_TERMS_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/kosullar.html';
+
+/**
+ * Kayıt sonrası bilgilendirme e-postası (KVKK ve gizlilik bağlantıları; tanıtım içermez). Sunucudaki bilgi-epostasi fonksiyonu
+ * Brevo anahtarı (BREVO_API_KEY) girilmeden hiçbir şey göndermez. Yalnızca yeni açılan hesaplara bir kez gider.
+ */
+export const INFO_EMAIL = true;
+
 /** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
 export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';
 
@@ -56,3 +65,9 @@ export function installUrl(storeUrl: string = APP_STORE_URL): string {
  * Boşken iPhone'da ofis ağı gizli kalır; adres yazılınca iPhone'da da açılır.
  */
 export const REPORT_EMAIL = 'gunaydinsalih@gmail.com';
+
+/**
+ * Herkese ücretsiz dönem (Salih, 2026-12-17: "Herşey açık olsun", "6 ay"). Veritabanındaki office_is_premium() ile aynı tarih.
+ * Bu tarihe kadar her ofis Premium sayılır; fiyat ve "Premium'a geç" görünmez (1.0.2 ile aynı kural).
+ */
+export const FREE_UNTIL = '2027-06-17T23:59:59+03:00';
