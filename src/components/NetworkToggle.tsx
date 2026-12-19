@@ -11,6 +11,7 @@ import { loadNetworkSettings } from '../state/network';
 import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { PremiumLock } from './Premium';
+import { SHOW_PAID } from '../lib/storeRules';
 import { Button, Card, Section, st as ui } from './ui';
 import { tx } from '../lib/i18n';
 
@@ -30,6 +31,8 @@ export function NetworkToggle({ l }: { l: Listing }) {
   }, [officeId]);
 
   if (!me || !supabase) return null;
+  // iPhone'da fiyat ve satın alma gösterilmez; Premium olmayan ofiste boş "Ofis ağı" başlığı kalmasın diye bölüm gizlenir.
+  if (!canUse('network', plan) && !SHOW_PAID) return null;
   if (!canUse('network', plan))
     return (
       <Section title={tx('Ofis ağı')}>
