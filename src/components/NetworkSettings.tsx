@@ -13,6 +13,7 @@ import { PremiumLock } from './Premium';
 import { Button, Card, Field, Section, confirmDelete, st as ui } from './ui';
 import { tx } from '../lib/i18n';
 import { telInput } from '../lib/format';
+import { ShareAllNetwork } from './ShareAllNetwork';
 
 export function NetworkSettingsCard() {
   const { me, plan, state, dispatch } = useStore();
@@ -100,6 +101,7 @@ export function NetworkSettingsCard() {
         )}
         {msg ? <Text style={[ui.meta, { marginTop: 8, color: colors.ink }]}>{msg}</Text> : null}
       </Card>
+      {optin ? <ShareAllNetwork /> : null}
     </Section>
   );
 }

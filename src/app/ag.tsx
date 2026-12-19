@@ -19,6 +19,7 @@ import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { getLang, tx } from '../lib/i18n';
 import { useMarket, type Market } from '../lib/market';
+import { ShareAllNetwork } from '../components/ShareAllNetwork';
 
 const TABS = ['portfoy', 'isletme', 'talep'] as const;
 const TAB_LABELS = { portfoy: 'Ağdaki portföyler', isletme: 'Onay veren işletmeler', talep: 'Talepler' };
@@ -246,6 +247,7 @@ function NetworkTab() {
 
       {tab === 'portfoy' ? (
         <>
+          <ShareAllNetwork compact />
           {counts[other] > 0 ? (
             <Chips
               label={tx('Ülke')}
