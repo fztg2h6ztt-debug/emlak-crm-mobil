@@ -5,8 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Chips, Empty, Field, Pill, Screen, Section, confirmDelete, st as ui } from '../components/ui';
 import { Check } from '../components/Check';
+import { MfaOn, MfaPrompt, MfaSetup } from '../components/AdminMfa';
 import { adminDate, adminTotals, fetchOverview, officeState, sortOffices, STATE_LABEL, takedownId, takedownListing, type AdminOffice, type AdminOverview } from '../lib/admin';
 import { exportCsv } from '../lib/download';
+import { readMfa, type MfaState } from '../lib/mfa';
 import { today } from '../lib/format';
 import { toCsv } from '../lib/office';
 import { useStore } from '../state/Store';
@@ -18,16 +20,25 @@ const SORT_LABELS = { yeni: 'En yeni', 'son-giris': 'Son giriş', kayit: 'En ço
 export default function Admin() {
   const { cloud, me } = useStore();
   const [data, setData] = useState<AdminOverview | null>(null);
-  const [state, setState] = useState<'yukleniyor' | 'hazir' | 'yetkisiz' | 'hata'>('yukleniyor');
+  const [state, setState] = useState<'yukleniyor' | 'hazir' | 'yetkisiz' | 'hata' | 'kod'>('yukleniyor');
   const [err, setErr] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('yeni');
 
+  const [mfa, setMfa] = useState<{ state: MfaState; factorId: string | null } | null>(null);
+
+  // Önce giriş kodu durumu okunur; kod kuruluysa ve bu oturumda girilmediyse veri istenmez, kod sorulur.
   const load = useCallback(() => {
     setState('yukleniyor');
-    fetchOverview()
-      .then((d) => {
-        setData(d);
-        setState(d ? 'hazir' : 'yetkisiz');
+    readMfa()
+      .catch(() => ({ state: 'kurulmadi' as MfaState, factorId: null }))
+      .then((m) => {
+        setMfa(m);
+        if (m.state === 'kod-gerekli') return setState('kod');
+        return fetchOverview()
+          .then((d) => {
+            setData(d);
+            setState(d ? 'hazir' : 'yetkisiz');
+          });
       })
       .catch((e) => {
         setErr(e instanceof Error ? e.message : String(e));
@@ -39,6 +50,13 @@ export default function Admin() {
     if (cloud && me) load();
     else setState('yetkisiz');
   }, [cloud, me, load]);
+
+  if (state === 'kod' && mfa?.factorId)
+    return (
+      <Screen title="Yönetici" back>
+        <MfaPrompt factorId={mfa.factorId} onDone={load} />
+      </Screen>
+    );
 
   if (state !== 'hazir' || !data)
     return (
@@ -77,6 +95,7 @@ export default function Admin() {
 
   return (
     <Screen title="Yönetici" subtitle={`Güncellendi: ${adminDate(data.generatedAt, true)}`} back>
+      {mfa?.state === 'kurulmadi' ? <MfaSetup onDone={load} /> : null}
       <Text style={ui.meta}>Sayılarda sizin ofisleriniz yok.</Text>
       <View style={[s.kpis, { marginTop: 10 }]}>
         <Kpi n={t.offices} label="Ofis" />
@@ -117,6 +136,7 @@ export default function Admin() {
       </Section>
 
       <Takedown />
+      {mfa?.state === 'tamam' && mfa.factorId ? <MfaOn factorId={mfa.factorId} onChange={load} /> : null}
     </Screen>
   );
 }
