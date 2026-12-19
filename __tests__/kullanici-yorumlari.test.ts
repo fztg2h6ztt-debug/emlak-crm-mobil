@@ -173,3 +173,27 @@ describe('adresten konum', () => {
     expect(needsPlace({ ...base, district: '', hood: '' })).toBe(false);
   });
 });
+
+describe('ilan metinleri (ekran ekran deneme bulguları)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { listingShareText, sahibindenText } = require('../src/lib/share');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { plainFeatures } = require('../src/lib/features');
+  const office = { name: 'Ofis', agent: 'Ali', tel: '' };
+  const l = { ...base, features: [DEVREN, 'Açık mutfak', 'Balkonsuz', 'Köşe', 'Golden Visa'] };
+  test('devren, mutfak ve balkon özellik listesinde tekrarlanmaz; Golden Visa kalır', () => {
+    expect(plainFeatures(l)).toEqual(['Köşe', 'Golden Visa']);
+    const t: string = listingShareText(l, office);
+    expect(t).toContain('✅ Köşe · Golden Visa');
+    expect(t).toContain('Açık mutfak');
+  });
+  test('m² boşken "- m²" yazılmaz', () => {
+    const t: string = listingShareText(l, office);
+    expect(t).not.toContain('- m²');
+    expect(t).not.toContain('📐');
+    expect(listingShareText({ ...l, gross: 120 }, office)).toContain('📐 120 m² brüt');
+  });
+  test('sahibinden kategorisi devren bilgisini korur', () => {
+    expect(sahibindenText(l)).toContain('Kategori: Emlak > İşyeri > Devren Satılık > Dükkan');
+  });
+});

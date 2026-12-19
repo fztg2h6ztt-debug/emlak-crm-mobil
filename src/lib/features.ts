@@ -68,6 +68,9 @@ export const KITCHEN = ['Açık mutfak', 'Kapalı mutfak'] as const;
 export const BALCONY = ['Balkonlu', 'Balkonsuz'] as const;
 /** Özellik çiplerinde gösterilmeyen, ayrı seçilen işaretler. */
 export const FLAGS: readonly string[] = [DEVREN, ...KITCHEN, ...BALCONY, GOLDEN_VISA];
+/** İlan sayfasında ve paylaşım metninde kendi satırında yazılan işaretler; özellik listesinde tekrarlanmaz. Golden Visa listede kalır. */
+export const OWN_LINE: readonly string[] = [DEVREN, ...KITCHEN, ...BALCONY];
+export const plainFeatures = (l: { features?: readonly string[] }) => (l.features ?? []).filter((x) => !OWN_LINE.includes(x));
 
 /** İlan formundaki işlem seçenekleri. */
 export const DEAL_CHOICES = ['Satılık', 'Kiralık', 'Devren Satılık', 'Devren Kiralık'] as const;

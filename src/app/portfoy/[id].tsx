@@ -30,7 +30,7 @@ import { useStore } from '../../state/Store';
 import { colors, fonts } from '../../theme';
 import { tx } from '../../lib/i18n';
 import { useMarket } from '../../lib/market';
-import { BALCONY, dealLabel, KITCHEN, oneOf } from '../../lib/features';
+import { BALCONY, dealLabel, KITCHEN, oneOf, plainFeatures } from '../../lib/features';
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,10 +46,12 @@ export default function ListingDetail() {
   const matches = matchesForListing(l, state.clients);
   const appts = state.appts.filter((a) => a.listingId === l.id).sort((a, b) => b.date.localeCompare(a.date));
   const facts: [string, string | number | undefined][] = [
-    ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', [l.floor, l.floors != null ? `${l.floors} katlı bina` : ''].filter(Boolean).join(' · ')], ['Bina yaşı', l.age], ['Mutfak', oneOf(l.features, KITCHEN)], ['Balkon', oneOf(l.features, BALCONY)],
+    ['Tip', l.type], ['Oda', l.rooms], ['Brüt / net', l.gross == null && l.net == null ? '' : `${l.gross ?? '—'} / ${l.net ?? '—'} m²`], ['Kat', [l.floor, l.floors != null ? `${l.floors} katlı bina` : ''].filter(Boolean).join(' · ')], ['Bina yaşı', l.age], ['Mutfak', oneOf(l.features, KITCHEN)], ['Balkon', oneOf(l.features, BALCONY)],
     ['Isıtma', l.heat], ['Konum', [l.hood, l.district, l.city].filter(Boolean).join(', ')], ['Eklenme', fdate(l.created)],
     ...(gr && l.ada ? [['KAEK', l.ada] as [string, string]] : []),
   ];
+  // Devren, mutfak ve balkon ayrı satırlarda; özellik listesinde tekrar gösterilmez.
+  const feats = plainFeatures(l);
   const text = listingShareText(l, state.office);
   const pics = listingPhotos(l);
   const panos = cleanPanoramas(l.panoramas);
@@ -122,11 +124,11 @@ export default function ListingDetail() {
             </View>
           ))}
         </View>
-        {l.features?.length ? (
+        {feats.length ? (
           <View style={{ marginTop: 14 }}>
             <Text style={ui.meta}>{featureGroup(l.type)?.title ?? tx('Özellikler')}</Text>
             <View style={s.feats}>
-              {l.features.map((x) => (
+              {feats.map((x) => (
                 <Text key={x} style={s.feat}>✓ {tx(x)}</Text>
               ))}
             </View>
