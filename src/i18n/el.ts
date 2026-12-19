@@ -1307,4 +1307,6 @@ export const EL: Record<string, string> = {
   "Onay veren ofisler aktif ilanlarınızı görür ve size ortak satış talebi gönderebilir; siz de onların ilanlarını görürsünüz. İstemediğiniz ilanı ilan sayfasından ağdan çıkarabilirsiniz. Mal sahibi, tam adres ve müşteri bilgisi paylaşılmaz.": "Τα γραφεία που συναίνεσαν βλέπουν τις ενεργές αγγελίες σας και μπορούν να σας στείλουν αιτήματα κοινής πώλησης· βλέπετε και τις δικές τους. Μπορείτε να αφαιρέσετε μια αγγελία από τη σελίδα της. Ιδιοκτήτης, πλήρης διεύθυνση και πελάτες δεν κοινοποιούνται.",
   "Bana paylaşılan": "Κοινοποιημένες σε μένα",
   "Hayır": "Όχι",
+  "Ofis ağı paylaşılan ilanlar": "Αγγελίες κοινοποιημένες στο δίκτυο γραφείων",
+  "Ofis ağı paylaşılan ilanlar (katılmadınız)": "Αγγελίες στο δίκτυο γραφείων (δεν έχετε ενταχθεί)",
 };
