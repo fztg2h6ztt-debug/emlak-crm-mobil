@@ -31,7 +31,9 @@ export type Legal = { ad: string; adres: string; eposta: string; telefon?: strin
 /** E-postanın konusu, düz metni ve HTML'i. Test edilebilsin diye ayrı. */
 export function infoEmail(name: string, l: Legal = legal as Legal) {
   const hi = name ? `Merhaba ${name},` : 'Merhaba,';
-  const who = [l.unvan ? `${l.ad} (${l.unvan})` : l.ad, l.adres, l.eposta, l.telefon].filter(Boolean).join(' · ');
+  // E-postada veri sorumlusunun yalnızca adı soyadı ve e-postası yazar (Salih, 19.12.2026: "sadece ad soyad ve e posta kalsın");
+  // posta adresi KVKK aydınlatma metninde ve gizlilik politikasında yer alır.
+  const who = [l.ad, l.eposta].filter(Boolean).join(' · ');
   const subject = 'Emlak CRM hesabınız açıldı: kişisel verileriniz hakkında bilgilendirme';
   const lines = [
     hi,
@@ -48,7 +50,7 @@ export function infoEmail(name: string, l: Legal = legal as Legal) {
     '- Verilerinizi satmıyor, kiralamıyor ve reklam amacıyla kimseyle paylaşmıyoruz.',
     '- Hesabınızı istediğiniz an uygulamadan silebilirsiniz: Ayarlar → Ofis ve ekip → Hesabımı sil.',
     '',
-    'KVKK m. 11\'deki haklarınızla ilgili başvurularınızı aşağıdaki adrese yazabilirsiniz.',
+    'KVKK m. 11\'deki haklarınızla ilgili başvurularınızı aşağıdaki e-posta adresine yazabilirsiniz; veri sorumlusunun posta adresi KVKK Aydınlatma Metni\'nde yer alır.',
     '',
     `Veri sorumlusu: ${who}`,
     '',
