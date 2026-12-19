@@ -222,7 +222,8 @@ export default function ListingDetail() {
         </Section>
       ) : null}
 
-      {!CLOSED(l) && (l.owner || l.ownerTel) ? (
+      {/* iPhone'da kilit kartı gösterilmez (fiyat/satın alma yok); kullanılamayan bölümün boş başlığı da çıkmaz. */}
+      {!CLOSED(l) && (l.owner || l.ownerTel) && (canUse('owner', plan) || SHOW_PAID) ? (
         <Section title={tx('Mal sahibi raporu')}>
           {canUse('owner', plan) ? (
             <Card>
@@ -271,6 +272,7 @@ export default function ListingDetail() {
         </Section>
       )}
 
+      {premium || SHOW_PAID ? (
       <Section title={tx('Logolu sunum')}>
         {premium ? (
           <Card>
@@ -288,6 +290,7 @@ export default function ListingDetail() {
           <PremiumLock title={tx('Portföyü logolu PDF sunum olarak gönderin')} text={tx('Ofis logonuz ve fotoğraflarla tek sayfalık sunum Premium\'da.')} />
         )}
       </Section>
+      ) : null}
 
       <Section title={tx('İlan metni')}>
         <Card>
