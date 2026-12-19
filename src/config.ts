@@ -28,6 +28,15 @@ export const KVKK_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/kvkk
  */
 export const WHATSAPP_WELCOME = false;
 
+/** Kullanım koşulları (telif, şikayet ve yer sağlayıcı bilgisi dahil). Kayıtta kabul edilir. */
+export const APP_TERMS_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/kosullar.html';
+
+/**
+ * Kayıt sonrası bilgilendirme e-postası (KVKK ve gizlilik bağlantıları; tanıtım içermez). Sunucudaki bilgi-epostasi fonksiyonu
+ * Brevo anahtarı (BREVO_API_KEY) girilmeden hiçbir şey göndermez. Yalnızca yeni açılan hesaplara bir kez gider.
+ */
+export const INFO_EMAIL = true;
+
 /** Mağaza kaydında ve uygulama içinde gösterilen gizlilik politikası. */
 export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/gizlilik.html';
 

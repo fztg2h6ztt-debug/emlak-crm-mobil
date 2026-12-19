@@ -29,7 +29,7 @@ describe('signUpProblem', () => {
 describe('consentMeta', () => {
   it('onay zamanlarını ve sürümü yazar', () => {
     const m = consentMeta(new Date('2026-12-14T09:00:00Z'));
-    expect(m).toEqual({ kvkk_okundu: '2026-12-14T09:00:00.000Z', gizlilik_kabul: '2026-12-14T09:00:00.000Z', yasal_surum: LEGAL_VERSION });
+    expect(m).toEqual({ kvkk_okundu: '2026-12-14T09:00:00.000Z', gizlilik_kabul: '2026-12-14T09:00:00.000Z', kosullar_kabul: '2026-12-14T09:00:00.000Z', yasal_surum: LEGAL_VERSION });
   });
   it('geçerli telefonu ekler, geçersizi eklemez', () => {
     expect(consentMeta(new Date(), { phone: '0555 123 45 67' }).telefon).toBe('905551234567');
@@ -39,9 +39,9 @@ describe('consentMeta', () => {
 
 describe('newPasswordProblem', () => {
   it('kısa ve uyuşmayan şifreyi yakalar', () => {
-    expect(newPasswordProblem('123', '123')).toMatch(/6/);
-    expect(newPasswordProblem('1234567', '1234568')).toMatch(/aynı değil/);
-    expect(newPasswordProblem('1234567', '1234567')).toBe('');
+    expect(newPasswordProblem('1234567', '1234567')).toMatch(/8/);
+    expect(newPasswordProblem('12345678', '12345679')).toMatch(/aynı değil/);
+    expect(newPasswordProblem('12345678', '12345678')).toBe('');
   });
 });
 

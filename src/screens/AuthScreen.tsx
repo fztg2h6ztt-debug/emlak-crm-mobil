@@ -1,13 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BRAND } from '../brand';
 import { BrandMark } from '../components/BrandMark';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { Button, Field, st as ui } from '../components/ui';
-import { KVKK_URL, PRIVACY_URL, WHATSAPP_WELCOME } from '../config';
-import { consentMeta, signUpProblem } from '../lib/account';
+import { WHATSAPP_WELCOME } from '../config';
+import { MIN_PASSWORD, consentMeta, signUpProblem } from '../lib/account';
+import { Check } from '../components/Check';
+import { LegalChecks, type LegalState } from '../components/LegalChecks';
 import { loadRemember, setRemember } from '../lib/authStorage';
 import { cleanInviteCode, savePendingInvite } from '../lib/pendingInvite';
 import { clearAuthLinkFromUrl, resetRedirectUrl, supabase, trError } from '../lib/supabase';
@@ -28,8 +30,7 @@ export function AuthScreen() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [remember, setRememberOn] = useState(true);
-  const [kvkk, setKvkk] = useState(false);
-  const [privacy, setPrivacy] = useState(false);
+  const [legal, setLegal] = useState<LegalState>({ kvkk: false, privacy: false, terms: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(linkError);
   const [info, setInfo] = useState('');
@@ -81,7 +82,7 @@ export function AuthScreen() {
     const invite = cleanInviteCode(code);
     if (mode === 'code' && !invite) return setError(tx('Ofis sahibinden aldığınız 6 karakterlik davet kodunu yazın.'));
     if (mode === 'up' || mode === 'code') {
-      const problem = signUpProblem({ name, kvkk, privacy, phone: WHATSAPP_WELCOME ? phone : '' });
+      const problem = signUpProblem({ name, ...legal, password, phone: WHATSAPP_WELCOME ? phone : '' });
       if (problem) return setError(problem);
     }
     setBusy(true);
@@ -157,7 +158,7 @@ export function AuthScreen() {
             secureTextEntry
             textContentType={mode === 'in' ? 'password' : 'newPassword'}
             autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-            placeholder={mode === 'in' ? undefined : tx('En az 6 karakter')}
+            placeholder={mode === 'in' ? undefined : tx('En az {0} karakter', { 0: MIN_PASSWORD })}
             onSubmitEditing={submit}
             returnKeyType="go"
           />
@@ -184,18 +185,7 @@ export function AuthScreen() {
         )}
         {(mode === 'up' || mode === 'code') && (
           <View style={{ marginBottom: 14 }}>
-            <Check
-              on={kvkk}
-              onPress={() => setKvkk((v) => !v)}
-              label={<Text><Text style={s.link} onPress={() => Linking.openURL(KVKK_URL)}>{tx('KVKK Aydınlatma Metni')}</Text>{tx('\'ni okudum.')}</Text>}
-              a11y={tx('KVKK Aydınlatma Metni\'ni okudum')}
-            />
-            <Check
-              on={privacy}
-              onPress={() => setPrivacy((v) => !v)}
-              label={<Text><Text style={s.link} onPress={() => Linking.openURL(PRIVACY_URL)}>{tx('Gizlilik Politikası')}</Text>{tx('\'nı okudum ve kabul ediyorum.')}</Text>}
-              a11y={tx('Gizlilik Politikası\'nı okudum ve kabul ediyorum')}
-            />
+            <LegalChecks value={legal} onChange={setLegal} />
           </View>
         )}
 
@@ -222,16 +212,6 @@ export function AuthScreen() {
   );
 }
 
-/** İşaret kutusu: kutu ve yazı birlikte dokunulur. */
-function Check({ on, onPress, label, a11y }: { on: boolean; onPress: () => void; label: ReactNode; a11y?: string }) {
-  return (
-    <Pressable onPress={onPress} style={s.check} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={a11y ?? (typeof label === 'string' ? label : undefined)} hitSlop={6}>
-      <View style={[s.box, on && s.boxOn]}>{on ? <Text style={s.tick}>✓</Text> : null}</View>
-      <Text style={s.checkText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 22, flexGrow: 1 },
   logo: { width: 64, height: 64, marginBottom: 18 },
@@ -242,10 +222,5 @@ const s = StyleSheet.create({
   tabText: { fontFamily: fonts.bold, fontSize: 15, color: colors.muted },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, marginTop: -2 },
   link: { fontFamily: fonts.bold, fontSize: 15, color: colors.brick, textDecorationLine: 'underline' },
-  check: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, flexShrink: 1 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  boxOn: { backgroundColor: colors.brick, borderColor: colors.brick },
-  tick: { color: '#fff', fontFamily: fonts.heavy, fontSize: 15, lineHeight: 18 },
-  checkText: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, flexShrink: 1, lineHeight: 21 },
   msg: { fontFamily: fonts.medium, fontSize: 15, marginBottom: 12, lineHeight: 21 },
 });

@@ -26,6 +26,8 @@ import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
 import { OfflineBar } from '../components/OfflineBar';
+import { ConsentGate } from '../components/ConsentGate';
+import { useInfoEmail } from '../lib/infoEmail';
 import { registerServiceWorker } from '../lib/sw';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
@@ -100,6 +102,7 @@ function WhenReady({ children }: { children: ReactNode }) {
   const { status, syncError, reconnect, signOut, me } = useStore();
   const { pending } = useRecovery();
   useWelcomeMessage(status === 'ready' && !pending);
+  useInfoEmail(status === 'ready' && !pending);
   usePremiumSync(status === 'ready' && me?.role === 'owner');
   // Bağlantı geçersiz çıktıysa (oturum açılamadı) giriş ekranına dönülür.
   useEffect(() => {
@@ -109,13 +112,20 @@ function WhenReady({ children }: { children: ReactNode }) {
   if (pending && status !== 'signedOut') return <ResetPasswordScreen />;
   if (status === 'ready')
     return (
-      <View style={{ flex: 1 }}>
-        <OfflineBar />
-        <View style={{ flex: 1 }}>{children}</View>
-      </View>
+      <ConsentGate active onSignOut={signOut}>
+        <View style={{ flex: 1 }}>
+          <OfflineBar />
+          <View style={{ flex: 1 }}>{children}</View>
+        </View>
+      </ConsentGate>
     );
   if (status === 'signedOut') return <AuthScreen />;
-  if (status === 'noOffice') return <OfficeSetup />;
+  if (status === 'noOffice')
+    return (
+      <ConsentGate active onSignOut={signOut}>
+        <OfficeSetup />
+      </ConsentGate>
+    );
   if (status === 'error')
     return (
       <View style={st.center}>

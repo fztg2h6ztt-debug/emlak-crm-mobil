@@ -3,6 +3,7 @@
 // Firmaya özel sürüm: EXPO_PUBLIC_BRAND=mostar npm run build:pages
 //   → docs/mostar/ (adres: .../emlak-crm-mobil/mostar/); standart sürüme dokunmaz.
 const { execSync } = require('child_process');
+const { fillLegalPages } = require('./legal-pages');
 const fs = require('fs');
 const path = require('path');
 
@@ -59,6 +60,8 @@ if (brand) {
 }
 
 fs.writeFileSync(index, html);
+// Yasal sayfalara veri sorumlusu bilgisi (legal.json) yazılır.
+fillLegalPages(out);
 // Pages bilinmeyen adreste 404.html verir; uygulama kendi yönlendirmesini yapsın diye aynı sayfa.
 // Firma sürümünde kökteki 404.html standart sürüme aittir, ona dokunulmaz.
 if (!brand) fs.writeFileSync(path.join(out, '404.html'), html);
