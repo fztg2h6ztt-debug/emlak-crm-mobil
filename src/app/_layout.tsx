@@ -98,13 +98,24 @@ export default function RootLayout() {
                 <Stack.Screen name="randevu" options={{ presentation: 'modal' }} />
               </Stack>
             </WhenReady>
-            {intro ? <Intro /> : null}
+            {intro ? <IntroGate /> : null}
           </AppFrame>
           {launch ? <LaunchGlitch onDone={() => setLaunch(false)} /> : null}
         </View>
       </StoreProvider>
     </SafeAreaProvider>
   );
+}
+
+/**
+ * Telefon tanıtımı web'de bilgisayarın giriş ekranında gösterilmez: o ekranın sol bölmesi ValenCRM'i zaten anlatır
+ * ve valencrm.com'dan gelen ziyaretçi (ör. ?mod=kayit) doğrudan hesap açma formunu görür. Telefonda değişiklik yok.
+ */
+function IntroGate() {
+  const { status } = useStore();
+  const desktop = useDesktop();
+  if (Platform.OS === 'web' && desktop && status === 'signedOut') return null;
+  return <Intro />;
 }
 
 /**
