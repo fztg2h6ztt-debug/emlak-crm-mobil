@@ -25,6 +25,7 @@ import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
 import { LaunchGlitch } from '../components/LaunchGlitch';
+import { DesktopShell } from '../components/DesktopShell';
 import { useDesktop } from '../lib/desktop';
 import { BRAND } from '../brand';
 import { ConsentGate } from '../components/ConsentGate';
@@ -126,7 +127,8 @@ function AppFrame({ children }: { children: ReactNode }) {
   const { status } = useStore();
   const { pending } = useRecovery();
   const desktop = useDesktop();
-  const wide = desktop && status === 'signedOut' && !pending;
+  // Giriş ekranı ve oturum açıkken uygulamanın kendisi bilgisayarda tam genişlik kullanır (Mostar demosu hariç).
+  const wide = desktop && !BRAND.id && (status === 'signedOut' || status === 'ready') && !pending;
   return <View style={[st.frame, !wide && st.narrow, topGap > 0 && { paddingTop: topGap }]}>{children}</View>;
 }
 
@@ -137,6 +139,8 @@ function AppFrame({ children }: { children: ReactNode }) {
 function WhenReady({ children }: { children: ReactNode }) {
   const { status, syncError, reconnect, signOut, me } = useStore();
   const { pending } = useRecovery();
+  // Bilgisayar ekranında (web, 1024 px ve üstü) soldaki menülü geniş düzen; telefonda ve Mostar demosunda değişiklik yok.
+  const desktop = useDesktop() && !BRAND.id;
   useWelcomeMessage(status === 'ready' && !pending);
   useInfoEmail(status === 'ready' && !pending);
   usePremiumSync(status === 'ready' && me?.role === 'owner');
@@ -149,7 +153,7 @@ function WhenReady({ children }: { children: ReactNode }) {
   if (status === 'ready')
     return (
       <ConsentGate active onSignOut={signOut}>
-        {children}
+        <DesktopShell desktop={desktop}>{children}</DesktopShell>
       </ConsentGate>
     );
   if (status === 'signedOut') return <AuthScreen />;
