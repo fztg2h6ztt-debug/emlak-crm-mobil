@@ -15,6 +15,7 @@ import { useStore } from '../state/Store';
 import { colors } from '../theme';
 import { tx } from '../lib/i18n';
 import { useMarket } from '../lib/market';
+import { useDesktop } from '../lib/desktop';
 
 function RequestForm({ n, onDone }: { n: NetworkListing; onDone: (msg: string) => void }) {
   const { state } = useStore();
@@ -70,6 +71,8 @@ export function ModerationRow({ officeId, officeName, listing }: { officeId: str
 
 export function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListing; mine: number; open: boolean; onOpen: () => void; onDone: (m: string) => void }) {
   const photo = n.photos[0];
+  // Bilgisayarda fotoğraf kart boyunca gerilmez; en fazla 480 px genişlikte durur.
+  const desktop = useDesktop();
   const market = useMarket();
   const abroad = networkMarket(n) !== market;
   const gv = networkGoldenVisa(n);
@@ -79,7 +82,7 @@ export function NetworkCard({ n, mine, open, onOpen, onDone }: { n: NetworkListi
     : tx('Merhaba, ofisler arası ağda paylaştığınız "{0}" ilanı hakkında yazıyorum.', { 0: n.title });
   return (
     <Card style={{ marginBottom: 10 }}>
-      {photo ? <Image source={{ uri: photo }} style={{ height: 150, borderRadius: 8, marginBottom: 8 }} accessibilityIgnoresInvertColors /> : null}
+      {photo ? <Image source={{ uri: photo }} style={{ height: desktop ? 240 : 150, width: '100%', maxWidth: desktop ? 480 : undefined, borderRadius: 8, marginBottom: 8 }} accessibilityIgnoresInvertColors /> : null}
       <Text style={[ui.bold, { fontSize: 16 }]}>{n.title}</Text>
       <Text style={ui.meta}>{[tx(n.deal), tx(n.type), n.rooms, n.gross ? `${n.gross} m²` : '', [n.district, n.hood].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}</Text>
       <Text style={[ui.bold, { fontSize: 16, marginTop: 4 }]}>{money(n.price, n.currency)}{n.deal === 'Kiralık' ? tx(' /ay') : ''}</Text>

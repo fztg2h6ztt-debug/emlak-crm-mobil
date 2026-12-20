@@ -22,6 +22,7 @@ import { tx } from '../../lib/i18n';
 import { SharedWithMe } from '../../components/SharedWithMe';
 import { SHOW_NETWORK } from '../../lib/storeRules';
 import { BRAND } from '../../brand';
+import { useDesktop } from '../../lib/desktop';
 
 const digits = (v: string) => v.replace(/\D/g, '');
 const num = (v: string) => (v ? Number(v) : undefined);
@@ -34,6 +35,8 @@ const SHARED: TabName = 'Bana paylaşılan';
 
 export default function Portfolio() {
   const { state, plan, dispatch, me } = useStore();
+  // Bilgisayar ekranında ilanlar üç sütunlu ızgarada; fotoğraflar bir şerit gibi gerilip bulanıklaşmaz.
+  const cols = useDesktop() && !BRAND.id ? 3 : 1;
   // Diğer ofislerin ağda paylaştığı ilanlar ayrı üst sekmede (alt çubuğa değil).
   const tabs = TABS.filter((t) => t !== SHARED || (SHOW_NETWORK && !BRAND.demo && !!me));
   const market = useMarket();
@@ -112,13 +115,19 @@ export default function Portfolio() {
         <IconButton name="plus" label={tx('Portföy ekle')} color={colors.brick} onPress={() => router.push('/ilan-formu')} />
       </View>
       <FlatList
+        key={`cols-${cols}`}
+        numColumns={cols}
+        columnWrapperStyle={cols > 1 ? { gap: 14 } : undefined}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         data={sharedTab ? [] : view === 'harita' ? (pickedListing ? [pickedListing] : []) : list}
         scrollEnabled={(view === 'liste' || !!pickedListing || showFilters) && !mapLock}
         canCancelContentTouches={!mapLock}
         keyExtractor={(l) => l.id}
-        renderItem={({ item }) => <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />}
+        renderItem={({ item }) => {
+          const card = <ListingCard l={item} deal={plan === 'premium' && deals.get(item.id) ? dealText(deals.get(item.id)!) : undefined} />;
+          return cols > 1 ? <View style={{ flex: 1 / cols, maxWidth: `${100 / cols}%` as `${number}%` }}>{card}</View> : card;
+        }}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={

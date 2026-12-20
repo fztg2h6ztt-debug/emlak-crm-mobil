@@ -5,6 +5,8 @@ import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { call, shareText, whatsapp } from '../../components/contact';
 import { PremiumLock } from '../../components/Premium';
 import { ListingPhoto } from '../../components/HouseArt';
+import { useDesktop } from '../../lib/desktop';
+import { BRAND } from '../../brand';
 import { ListingTools } from '../../components/ListingTools';
 import { PhotoViewer } from '../../components/PhotoViewer';
 import { PanoramaViewer } from '../../components/PanoramaViewer';
@@ -35,6 +37,7 @@ import { BALCONY, dealLabel, KITCHEN, oneOf, plainFeatures } from '../../lib/fea
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch, plan, logoUrl } = useStore();
+  const desktop = useDesktop() && !BRAND.id;
   const premium = plan === 'premium';
   const { deals } = useAlerts();
   const [viewing, setViewing] = useState<number | null>(null);
@@ -93,12 +96,12 @@ export default function ListingDetail() {
           ))}
         </ScrollView>
       ) : pics.length === 1 ? (
-        <Pressable onPress={() => setViewing(0)} style={({ pressed }) => [s.photo, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={tx('{0}, fotoğrafı büyütmek için dokunun', { 0: l.title })}>
-          <ListingPhoto listing={l} height={220} />
+        <Pressable onPress={() => setViewing(0)} style={({ pressed }) => [s.photo, desktop && s.photoWide, pressed && ui.pressed]} accessibilityRole="button" accessibilityLabel={tx('{0}, fotoğrafı büyütmek için dokunun', { 0: l.title })}>
+          <ListingPhoto listing={l} height={desktop ? 360 : 220} />
         </Pressable>
       ) : (
-        <View style={s.photo}>
-          <ListingPhoto listing={l} height={220} />
+        <View style={[s.photo, desktop && s.photoWide]}>
+          <ListingPhoto listing={l} height={desktop ? 360 : 220} />
         </View>
       )}
       {pics.length > 1 ? <Text style={[ui.meta, { marginTop: 6 }]}>{pics.length} {tx('fotoğraf, kaydırarak bakın, büyütmek için dokunun')}</Text> : null}
@@ -331,6 +334,8 @@ export default function ListingDetail() {
 
 const s = StyleSheet.create({
   photo: { borderRadius: 12, overflow: 'hidden', marginTop: 6 },
+  // Bilgisayarda tek fotoğraf en fazla 640 px genişlikte, büyütülüp bulanıklaşmasın.
+  photoWide: { maxWidth: 640, width: '100%' },
   galleryImg: { width: 300, height: 220, borderRadius: 12, backgroundColor: colors.lineSoft },
   priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   price: { fontFamily: fonts.heavy, fontSize: 28, letterSpacing: -0.6, color: colors.ink, marginRight: 4 },
