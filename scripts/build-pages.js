@@ -45,6 +45,13 @@ try {
 const index = path.join(out, 'index.html');
 let html = fs.readFileSync(index, 'utf8').replaceAll('%BASE%', base);
 
+// Tarayıcılar (özellikle Safari) sekme simgesini uzun süre kendi önbelleğinde tutar. Simge adresine sürüm eklenir;
+// simge değişince ICON_VERSION artırılır ve tarayıcı yenisini indirir.
+const ICON_VERSION = 'valen1';
+html = html
+  .replace(/(href="[^"]*\/(?:favicon\.ico|apple-touch-icon\.png|manifest\.json))"/g, `$1?v=${ICON_VERSION}"`)
+  .replace('<link rel="icon"', `<link rel="icon" type="image/png" sizes="192x192" href="${base}/icon-192.png?v=${ICON_VERSION}" />\n    <link rel="icon"`);
+
 if (brand) {
   // Firma simgeleri, adı ve renkleri: ana ekrana eklenince bu görünsün.
   const theme = require(path.join(brandDir, 'web.json'));
