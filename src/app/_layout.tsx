@@ -25,6 +25,7 @@ import { loadIntro, useIntroVisible } from '../lib/intro';
 import { installGreekFont } from '../lib/greekFont';
 import { Intro } from '../components/Intro';
 import { LaunchGlitch } from '../components/LaunchGlitch';
+import { useDesktop } from '../lib/desktop';
 import { BRAND } from '../brand';
 import { ConsentGate } from '../components/ConsentGate';
 import { useInfoEmail } from '../lib/infoEmail';
@@ -64,7 +65,7 @@ export default function RootLayout() {
       <StoreProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <View style={st.outer}>
-          <View key={lang} style={[st.frame, topGap > 0 && { paddingTop: topGap }]}>
+          <AppFrame key={lang}>
             <WhenReady>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                 <Stack.Screen name="(tabs)" />
@@ -98,12 +99,24 @@ export default function RootLayout() {
               </Stack>
             </WhenReady>
             {intro ? <Intro /> : null}
-          </View>
+          </AppFrame>
           {launch ? <LaunchGlitch onDone={() => setLaunch(false)} /> : null}
         </View>
       </StoreProvider>
     </SafeAreaProvider>
   );
+}
+
+/**
+ * Web'de uygulama telefon genişliğinde ortalanır. Bilgisayarda (1024 px ve üstü) giriş ekranı ise valencrm.com gibi
+ * tam genişlikte açılır (AuthScreen'in iki bölmeli düzeni). Telefonda ve iPhone uygulamasında değişiklik yok.
+ */
+function AppFrame({ children }: { children: ReactNode }) {
+  const { status } = useStore();
+  const { pending } = useRecovery();
+  const desktop = useDesktop();
+  const wide = desktop && status === 'signedOut' && !pending;
+  return <View style={[st.frame, !wide && st.narrow, topGap > 0 && { paddingTop: topGap }]}>{children}</View>;
 }
 
 /**
@@ -155,5 +168,6 @@ const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: colors.background },
   // Web'de geniş ekranlarda uygulamayı telefon genişliğinde ortala.
   outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? (isDark ? '#02040A' : '#D4CFC7') : colors.background, alignItems: 'center' },
-  frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, backgroundColor: colors.background, overflow: 'hidden' },
+  frame: { flex: 1, width: '100%', backgroundColor: colors.background, overflow: 'hidden' },
+  narrow: { maxWidth: Platform.OS === 'web' ? 480 : undefined },
 });
