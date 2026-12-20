@@ -30,8 +30,20 @@ import { ConsentGate } from '../components/ConsentGate';
 import { useInfoEmail } from '../lib/infoEmail';
 
 // iPhone ana ekran uygulamasında iOS'un üstteki buzlu şeridinin altında kalmak için (bkz. lib/homeScreen).
-// ValenCRM açılışı yalnız telefon uygulamasında (web'de valencrm.com kendi açılışını oynatır); önizleme derlemesinde web'de de.
-const LAUNCH = !BRAND.id && (Platform.OS !== 'web' || process.env.EXPO_PUBLIC_LAUNCH_PREVIEW === '1');
+// ValenCRM açılışı: telefonda her açılışta, web'de tarayıcı oturumunda bir kez (sayfa yenilenince tekrar oynamaz).
+// Firmaya özel sürümlerde (Mostar) yok.
+function launchOnce(): boolean {
+  if (BRAND.id) return false;
+  if (Platform.OS !== 'web') return true;
+  try {
+    if (sessionStorage.getItem('valencrm-acilis') === '1') return false;
+    sessionStorage.setItem('valencrm-acilis', '1');
+  } catch {
+    // Tarayıcı depolamaya izin vermiyorsa yine oynar; dokununca geçilir.
+  }
+  return true;
+}
+const LAUNCH = launchOnce();
 
 const topGap = homeScreenTopGap(Platform.OS, typeof navigator !== 'undefined' ? (navigator as { standalone?: boolean }) : undefined);
 
