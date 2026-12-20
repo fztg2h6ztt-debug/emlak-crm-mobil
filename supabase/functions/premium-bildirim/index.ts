@@ -1,4 +1,4 @@
-// App Store Server Notifications V2 (Emlak CRM Premium aboneliği).
+// App Store Server Notifications V2 (ValenCRM Premium aboneliği).
 // Yenileme bitiş tarihini uzatır; iade ya da geri alma Premium'u hemen bitirir. Süre dolması için bir şey yapılmaz:
 // plan_until geçince uygulama ve veritabanı ofisi ücretsiz sayar.
 // App Store Connect > Uygulama > App Information > App Store Server Notifications (Production ve Sandbox) adresine

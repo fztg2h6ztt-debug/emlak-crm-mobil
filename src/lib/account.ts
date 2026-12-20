@@ -75,6 +75,6 @@ export function readAuthLink(hash: string, search = ''): { recovery: boolean; er
 
 /** Hoş geldin mesajındaki metin (WhatsApp şablonu Meta'ya bu metinle gönderilir, {{1}} = ad). */
 export const WELCOME_TEMPLATE_TEXT =
-  'Merhaba {{1}}, Emlak CRM hesabınız açıldı, aramıza hoş geldiniz.\n\n' +
+  'Merhaba {{1}}, ValenCRM hesabınız açıldı, aramıza hoş geldiniz.\n\n' +
   'Kaydınız için teşekkür ederiz. Uygulamayı kullanırken aklınıza takılan bir soru ya da "şu da olsa iyi olur" dediğiniz bir fikir olursa bu numaradan bize her zaman yazabilirsiniz.\n\n' +
   'Bol kazançlı ve keyifli kullanımlar dileriz.';

@@ -51,7 +51,7 @@ export async function startEnroll(): Promise<Enrollment> {
   const sb = client();
   const list = await sb.auth.mfa.listFactors();
   for (const f of (list.data?.all ?? []) as FactorLite[]) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id });
-  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Emlak CRM', friendlyName: `Yönetici ${new Date().toISOString().slice(0, 16)}` });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'ValenCRM', friendlyName: `Yönetici ${new Date().toISOString().slice(0, 16)}` });
   if (error || !data) throw new Error(mfaError(error?.message ?? 'Kurulum başlatılamadı.'));
   return { factorId: data.id, uri: data.totp.uri, secret: data.totp.secret };
 }

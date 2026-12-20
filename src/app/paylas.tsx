@@ -1,5 +1,5 @@
 // /paylas: karşıdaki kişiye gösterilip uygulamayı yükletecek kare kod.
-// Emlak CRM'de App Store sayfasını, markalı sürümlerde (Mostar) kendi web sürümünü açar (config.ts installUrl).
+// ValenCRM'de App Store sayfasını, markalı sürümlerde (Mostar) kendi web sürümünü açar (config.ts installUrl).
 // Alt sekme çubuğuna eklenmez; Panel'in üstündeki "Uygulamayı paylaş" sekmesinden açılır.
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';

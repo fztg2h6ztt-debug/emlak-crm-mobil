@@ -41,18 +41,18 @@ export const PRIVACY_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/g
 /** iPhone'da Premium, Apple uygulama içi aboneliğiyle satılır (Apple 3.1.1). Web'de ödeme ayrı ve henüz kapalı.
  *  1.0.1'de kapalı: Paid Apps sözleşmesi ve abonelik ürünleri kurulunca (1.0.2) true yapılır. Bu arada her yeni ofis 30 gün Premium başlar. */
 export const IOS_PREMIUM = false;
-/** App Store Connect'teki abonelik ürünleri (grup: Emlak CRM Premium). Sunucudaki APPLE_PRODUCT_IDS ile aynı olmalı. */
+/** App Store Connect'teki abonelik ürünleri (grup: Emlak CRM Premium; App Store Connect'teki grup adı). Sunucudaki APPLE_PRODUCT_IDS ile aynı olmalı. */
 export const PREMIUM_PRODUCTS = { monthly: 'emlakcrm_premium_aylik', yearly: 'emlakcrm_premium_yillik' } as const;
 /** Abonelik koşulları: Apple'ın standart kullanım sözleşmesi (EULA). */
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 /** Uygulamanın web sürümü (GitHub Pages). Telefonda açılınca Ana Ekrana eklenerek uygulama gibi kullanılır. */
 export const APP_WEB_URL = 'https://fztg2h6ztt-debug.github.io/emlak-crm-mobil/';
-/** App Store bağlantısı (Emlak CRM: Portföy Takip, 14 Aralık 2026'da yayına girdi). */
+/** App Store bağlantısı (14 Aralık 2026'da Emlak CRM adıyla yayına girdi; 1.0.3'ten itibaren ValenCRM: Portföy Takip). */
 export const APP_STORE_URL = 'https://apps.apple.com/tr/app/id6846528890';
 
 /**
  * Paylaşma kare kodunun açacağı adres: markalı sürümlerde (ör. Mostar) kendi web adresi,
- * Emlak CRM'de mağaza bağlantısı, o da yoksa web sürümü.
+ * ValenCRM'de mağaza bağlantısı, o da yoksa web sürümü.
  */
 export function installUrl(storeUrl: string = APP_STORE_URL): string {
   if (BRAND.id) return `${APP_WEB_URL}${BRAND.id}/`;

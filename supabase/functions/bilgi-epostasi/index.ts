@@ -6,7 +6,7 @@
 // Ortam değişkenleri (Supabase > Edge Functions > Secrets):
 //   BREVO_API_KEY        Brevo > SMTP & API > API Keys'te oluşturulan anahtar (sohbete yazılmaz)
 //   EPOSTA_GONDEREN      Brevo'da doğrulanmış gönderen adresi, varsayılan sggunaydinn@gmail.com
-//   EPOSTA_GONDEREN_AD   Gönderen adı, varsayılan "Emlak CRM"
+//   EPOSTA_GONDEREN_AD   Gönderen adı, varsayılan "ValenCRM"
 //   EPOSTA_BASLANGIC     Bu tarihten önce açılmış hesaplara gönderilmez (ISO), varsayılan 2026-12-19T00:00:00Z
 // Kişi başı bir kez: gönderim zamanı app_metadata.bilgi_epostasi'na yazılır. Hesap 7 günden eskiyse gönderilmez.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
@@ -34,11 +34,11 @@ export function infoEmail(name: string, l: Legal = legal as Legal) {
   // E-postada veri sorumlusunun yalnızca adı soyadı ve e-postası yazar (Salih, 19.12.2026: "sadece ad soyad ve e posta kalsın");
   // posta adresi KVKK aydınlatma metninde ve gizlilik politikasında yer alır.
   const who = [l.ad, l.eposta].filter(Boolean).join(' · ');
-  const subject = 'Emlak CRM hesabınız açıldı: kişisel verileriniz hakkında bilgilendirme';
+  const subject = 'ValenCRM hesabınız açıldı: kişisel verileriniz hakkında bilgilendirme';
   const lines = [
     hi,
     '',
-    'Emlak CRM hesabınız açıldı. Bu e-posta, kayıt olurken okuduğunuzu işaretlediğiniz yasal metinlerin bir kopyasını size iletmek için gönderildi; tanıtım ya da kampanya içermez.',
+    'ValenCRM hesabınız açıldı. Bu e-posta, kayıt olurken okuduğunuzu işaretlediğiniz yasal metinlerin bir kopyasını size iletmek için gönderildi; tanıtım ya da kampanya içermez.',
     '',
     `KVKK Aydınlatma Metni: ${SITE}/kvkk.html`,
     `Gizlilik Politikası: ${SITE}/gizlilik.html`,
@@ -91,7 +91,7 @@ export async function handle(req: Request, deps = { createClient, fetch, now: ()
     method: 'POST',
     headers: { 'api-key': key, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: env('EPOSTA_GONDEREN') || (legal as Legal).eposta, name: env('EPOSTA_GONDEREN_AD') || 'Emlak CRM' },
+      sender: { email: env('EPOSTA_GONDEREN') || (legal as Legal).eposta, name: env('EPOSTA_GONDEREN_AD') || 'ValenCRM' },
       to: [{ email: user.email, ...(name ? { name } : {}) }],
       subject: mail.subject,
       textContent: mail.text,
